@@ -49,45 +49,88 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
       },
       body: '{}'
     });
 
-    let capture: {
+    type PaypalOrderPayload = {
       status?: string;
       purchase_units?: Array<{
         custom_id?: string;
         amount?: { currency_code?: string; value?: string };
-        payments?: { captures?: Array<{ id?: string; status?: string; amount?: { currency_code?: string; value?: string } }> };
+        payments?: {
+          captures?: Array<{
+            id?: string;
+            status?: string;
+            custom_id?: string;
+            amount?: { currency_code?: string; value?: string };
+          }>;
+        };
       }>;
     };
+
+    let capture: PaypalOrderPayload;
     if (!captureResponse.ok) {
+      const captureErrorBody = await captureResponse.text().catch(() => '');
+      console.warn('PayPal capture POST returned non-OK, checking order details:', captureResponse.status, captureErrorBody.slice(0, 400));
       const orderResponse = await fetch(`${baseUrl}/v2/checkout/orders/${encodeURIComponent(orderId)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!orderResponse.ok) {
-        console.error('PayPal order capture failed with status:', captureResponse.status);
+        const orderErrorBody = await orderResponse.text().catch(() => '');
+        console.error('PayPal order lookup failed:', orderResponse.status, orderErrorBody.slice(0, 400));
         return res.status(502).json({ error: 'PayPal no pudo confirmar el pago.' });
       }
-      capture = await orderResponse.json();
+      capture = await orderResponse.json() as PaypalOrderPayload;
     } else {
-      capture = await captureResponse.json();
+      capture = await captureResponse.json() as PaypalOrderPayload;
     }
 
-    const purchaseUnit = capture.purchase_units?.[0];
+    let purchaseUnit = capture.purchase_units?.[0];
     const completedCapture = purchaseUnit?.payments?.captures?.find((item) => item.status === 'COMPLETED');
+    let resolvedCustomId = purchaseUnit?.custom_id || completedCapture?.custom_id;
+
+    // Respaldo verificado si PayPal devolvió representación parcial sin custom_id o amount de unidad
+    if (capture.status === 'COMPLETED' && completedCapture?.id && !resolvedCustomId) {
+      const orderResponse = await fetch(`${baseUrl}/v2/checkout/orders/${encodeURIComponent(orderId)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (orderResponse.ok) {
+        const fullOrder = await orderResponse.json() as PaypalOrderPayload;
+        const fullUnit = fullOrder.purchase_units?.[0];
+        resolvedCustomId = fullUnit?.custom_id || fullUnit?.payments?.captures?.find((item) => item.id === completedCapture?.id)?.custom_id;
+        if (!purchaseUnit?.amount && fullUnit?.amount) {
+          purchaseUnit = { ...purchaseUnit, amount: fullUnit.amount };
+        }
+      }
+    }
+
     const expectedAmount = planId === 'pro_annual' ? '19.99' : '2.99';
+    const expectedCustomId = `${user.uid}:${planId}`;
+    const unitAmountValid = !purchaseUnit?.amount || (
+      purchaseUnit.amount.currency_code === 'USD' &&
+      purchaseUnit.amount.value === expectedAmount
+    );
 
     if (
       capture.status !== 'COMPLETED' ||
-      purchaseUnit?.custom_id !== `${user.uid}:${planId}` ||
-      purchaseUnit.amount?.currency_code !== 'USD' ||
-      purchaseUnit.amount.value !== expectedAmount ||
+      resolvedCustomId !== expectedCustomId ||
+      !unitAmountValid ||
       completedCapture?.amount?.currency_code !== 'USD' ||
       completedCapture.amount.value !== expectedAmount ||
       !completedCapture.id
     ) {
+      console.error('PayPal capture validation mismatch:', {
+        orderId,
+        status: capture.status,
+        customIdMatches: resolvedCustomId === expectedCustomId,
+        unitAmountValid,
+        captureCurrency: completedCapture?.amount?.currency_code,
+        captureValue: completedCapture?.amount?.value,
+        hasCaptureId: Boolean(completedCapture?.id)
+      });
       return res.status(403).json({ error: 'La orden no está pagada o no corresponde al usuario y plan.' });
     }
 

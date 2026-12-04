@@ -297,7 +297,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
                     <span className="text-2xl" aria-hidden="true">🌎</span>
                     <span>
                       <span className="block font-bold text-stone-900 dark:text-stone-100">Pago internacional · USD</span>
-                      <span className="mt-1 block text-sm text-stone-600 dark:text-stone-400">PayPal · pago en dólares</span>
+                      <span className="mt-1 block text-sm text-stone-600 dark:text-stone-400">PayPal · cuentas y tarjetas fuera de Colombia</span>
                     </span>
                   </button>
                 </div>

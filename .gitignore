@@ -8,6 +8,8 @@
 .env*
 !.env.example
 firebase-applet-config.json
+*-firebase-adminsdk-*.json
+serviceAccountKey.json
 
 # Documentación interna y reglas locales
 ROLES_AND_RULES.md
@@ -51,3 +53,13 @@ youtube-automation/
 youtube-branding/
 meta-automation/
 tiktok-automation/
+
+# Skills, videos, imágenes promocionales y documentación de crecimiento local (NUNCA subir a GitHub)
+.agents/
+.aistudio/
+imagenes-redes/
+motion-video/
+PLAN_CRECIMIENTO_REDES.md
+historial_imagenes.md
+historial_videos.md
+reporte_referentes.md

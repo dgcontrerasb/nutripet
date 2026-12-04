@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   ArrowLeft, 
   ArrowRight, 
@@ -18,6 +18,13 @@ import { LoginDogTransitionModal } from '../components/LoginDogTransitionModal';
 export const LoginPage: React.FC = () => {
   const { user, loading, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const preservedPaymentSearch = (() => {
+    const params = new URLSearchParams(location.search);
+    return (params.has('token') || params.has('id') || params.has('transaction_id') || params.has('payment'))
+      ? location.search
+      : '';
+  })();
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -42,9 +49,9 @@ export const LoginPage: React.FC = () => {
   // Si el usuario ya está autenticado y no hay animación en curso, redirigir al inicio
   useEffect(() => {
     if (!loading && user && !showDogTransition && !isLoggingIn) {
-      navigate('/porciones', { replace: true });
+      navigate(`/porciones${preservedPaymentSearch}`, { replace: true });
     }
-  }, [user, loading, navigate, showDogTransition, isLoggingIn]);
+  }, [user, loading, navigate, showDogTransition, isLoggingIn, preservedPaymentSearch]);
 
   const handleGoogleLogin = async () => {
     try {
@@ -65,7 +72,7 @@ export const LoginPage: React.FC = () => {
   };
 
   const handleTransitionComplete = () => {
-    navigate('/porciones', { replace: true });
+    navigate(`/porciones${preservedPaymentSearch}`, { replace: true });
   };
 
   return (
@@ -264,6 +271,7 @@ export const LoginPage: React.FC = () => {
                 rel="noopener noreferrer"
                 className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 p-1.5 border border-stone-200/80 dark:border-stone-700 hover:scale-110 active:scale-95 transition-all shadow-xs flex items-center justify-center hover:border-blue-500 hover:shadow-blue-500/20"
                 title="Síguenos en Facebook (@NutriPet.v2)"
+                aria-label="Facebook NutriPet"
               >
                 <img
                   src="/facebook-logo.png"
@@ -272,17 +280,58 @@ export const LoginPage: React.FC = () => {
                 />
               </a>
               <a
+                href="https://www.instagram.com/nutripet_otb/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 p-1.5 border border-stone-200/80 dark:border-stone-700 hover:scale-110 active:scale-95 transition-all shadow-xs flex items-center justify-center hover:border-pink-500 hover:shadow-pink-500/20"
+                title="Síguenos en Instagram (@nutripet_otb)"
+                aria-label="Instagram NutriPet"
+              >
+                <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="ig-login-grad" cx="30%" cy="107%" r="150%">
+                      <stop offset="0%" stopColor="#fdf497" />
+                      <stop offset="5%" stopColor="#fdf497" />
+                      <stop offset="45%" stopColor="#fd5949" />
+                      <stop offset="60%" stopColor="#d6249f" />
+                      <stop offset="90%" stopColor="#285AEB" />
+                    </radialGradient>
+                  </defs>
+                  <rect width="24" height="24" rx="6" fill="url(#ig-login-grad)" />
+                  <rect x="4.5" y="4.5" width="15" height="15" rx="4.2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                  <circle cx="12" cy="12" r="3.6" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                  <circle cx="16.6" cy="7.4" r="1.15" fill="#FFFFFF" />
+                </svg>
+              </a>
+              <a
                 href="https://www.tiktok.com/@nutripetv2"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 p-1.5 border border-stone-200/80 dark:border-stone-700 hover:scale-110 active:scale-95 transition-all shadow-xs flex items-center justify-center hover:border-stone-900 dark:hover:border-stone-400"
                 title="Síguenos en TikTok (@nutripetv2)"
+                aria-label="TikTok NutriPet"
               >
                 <img
                   src="/tiktok-logo.png"
                   alt="TikTok NutriPet"
                   className="w-full h-full object-contain"
                 />
+              </a>
+              <a
+                href="https://www.youtube.com/channel/UC2X0nvFOdDYcE8t8-o-SNZQ"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 p-1.5 border border-stone-200/80 dark:border-stone-700 hover:scale-110 active:scale-95 transition-all shadow-xs flex items-center justify-center hover:border-red-500 hover:shadow-red-500/20"
+                title="Suscríbete en YouTube (NutriPet OTB)"
+                aria-label="YouTube NutriPet"
+              >
+                <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden="true">
+                  <path
+                    fill="#FF0000"
+                    d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
+                  />
+                  <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                </svg>
               </a>
             </div>
           </div>
