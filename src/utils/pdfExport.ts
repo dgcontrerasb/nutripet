@@ -10,12 +10,6 @@ export async function downloadElementAsPdf(
     throw new Error(`No se encontró el elemento #${String(elementOrId)} para exportar.`);
   }
 
-  console.log('📄 [PDF] Inicio de exportación:', {
-    id: element.id,
-    width: element.offsetWidth,
-    height: element.offsetHeight
-  });
-
   let tempContainer: HTMLDivElement | null = null;
 
   try {
@@ -125,11 +119,6 @@ export async function downloadElementAsPdf(
     }
 
     pdf.save(fileName.endsWith('.pdf') ? fileName : `${fileName}.pdf`);
-
-    console.log('✅ [PDF] Exportación completada:', {
-      filename: fileName,
-      pages: pageNumber
-    });
 
     return true;
   } catch (error) {

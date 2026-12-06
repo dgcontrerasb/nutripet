@@ -63,21 +63,10 @@ if (typeof window !== 'undefined') {
         provider: new ReCaptchaV3Provider(recaptchaSiteKey),
         isTokenAutoRefreshEnabled: true
       });
-      console.log('🛡️ App Check inicializado correctamente');
     } catch (e) {
       console.warn('Nota: App Check no se pudo inicializar en dev:', e);
     }
   }
 }
-
-// Logs seguros de diagnóstico (sin secretos ni claves expuestas)
-console.log('📌 Firebase config:', {
-  projectId: firebaseConfig.projectId,
-  authDomain: firebaseConfig.authDomain
-});
-console.log('🔍 Entorno Firebase: NutriPet Dev');
-console.log('🔍 Firebase key presente:', Boolean(firebaseConfig.apiKey));
-console.log('🔍 Firebase project:', firebaseConfig.projectId);
-console.log('🔍 Firestore database: (default) [Persistent Local Cache]');
 
 export default app;

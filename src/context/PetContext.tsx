@@ -204,7 +204,6 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsProState(Boolean(data.isPro) || remaining > 0);
           if (data.trialStartedAt) setTrialStartedAt(data.trialStartedAt);
           if (data.trialEndsAt) setTrialEndsAt(data.trialEndsAt);
-          console.log(`⏳ [Trial] trial consultado: ${remaining} días restantes para usuario ${currentUser.uid}`);
         }
       }
     } catch (err) {
@@ -323,8 +322,6 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const mergeUserData = async (anonUid: string, googleUid: string) => {
     try {
-      console.log(`[Merge] Iniciando migración de cuenta invitada ${anonUid} a cuenta Google ${googleUid}...`);
-
       const anonDocSnap = await getDoc(doc(db, 'users', anonUid));
       if (anonDocSnap.exists()) {
         // Nota: Las funciones Full y el trial de 15 días son autorizados exclusivamente por el servidor para Google Auth.
@@ -454,7 +451,6 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
       } else {
-        console.log('Sin usuario autenticado, esperando login...');
         setSubscription({ tier: 'free', status: 'active', planName: 'Plan Gratuito' });
         setTrialDaysRemaining(0);
         setIsProState(false);
@@ -490,7 +486,6 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       const sanitizedCloudPets = sanitizePets(cloudPets);
-      console.log(`🐾 Firestore cargó ${sanitizedCloudPets.length} mascotas.`);
 
       // FIRESTORE ES LA ÚNICA FUENTE DE VERDAD:
       // Reemplazar estado React y caché de localStorage directamente.
@@ -607,7 +602,6 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const currentUid = auth.currentUser?.uid || user.uid;
         const petDocRef = doc(db, 'users', currentUid, 'pets', petId);
         await setDoc(petDocRef, { publicId, updatedAt: new Date().toISOString() }, { merge: true });
-        console.log('✅ [PetContext] publicId persistido para la mascota:', petId, publicId);
       } catch (e) {
         console.warn('⚠️ [PetContext] Error persistiendo publicId en Firestore:', e);
       }
@@ -681,9 +675,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (user) {
           const currentUid = auth.currentUser?.uid || user.uid;
           const petDocRef = doc(db, "users", currentUid, "pets", petToSave.id);
-          console.log('💾 [PetContext] Iniciando actualización de mascota en Firestore...', petToSave.id);
           await setDoc(petDocRef, cleanFirestoreData({ ...petToSave, userId: currentUid, updatedAt: new Date().toISOString() }), { merge: true });
-          console.log('✅ [PetContext] Mascota actualizada exitosamente en Firestore:', petToSave.id);
         }
       } catch (e: any) {
         console.error("❌ [PetContext] Error en actualización de mascota en Firestore:", e);
@@ -776,17 +768,10 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (user) {
         const currentUid = auth.currentUser?.uid || user.uid;
         const petDocRef = doc(db, "users", currentUid, "pets", updatedPet.id);
-        console.log('💾 [PetContext] Guardando mascota en Firestore...', updatedPet.id);
         await setDoc(petDocRef, cleanFirestoreData({ ...updatedPet, userId: currentUid, updatedAt: new Date().toISOString() }), { merge: true });
 
         // Sincronizar ficha pública si ya existía para esta mascota (sin duplicar)
         await syncPublicPetCardIfExists(updatedPet, auth.currentUser || user);
-
-        if (!exists) {
-          console.log('✅ [PetContext] Mascota creada exitosamente en Firestore:', updatedPet.id);
-        } else {
-          console.log('✅ [PetContext] Mascota guardada/actualizada exitosamente en Firestore:', updatedPet.id);
-        }
       }
       setSyncError(null);
     } catch (err: any) {
@@ -909,7 +894,6 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Eliminar documento principal de la mascota
         await deleteDoc(doc(db, 'users', currentUid, 'pets', petId));
       }
-      console.log('🗑️ Mascota eliminada:', petId);
       setSyncError(null);
     } catch (err) {
       console.error('Error deleting pet from Firestore:', err);
@@ -1147,7 +1131,6 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSubscription(data.subscription);
         setIsProState(true);
         setTrialDaysRemaining(Math.ceil((validUntil - Date.now()) / (24 * 60 * 60 * 1000)));
-        console.log('Suscripción activada por el backend:', data.subscription);
         return true;
       }
 

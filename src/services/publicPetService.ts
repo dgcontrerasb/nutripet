@@ -127,11 +127,9 @@ export async function ensurePublicPetCard(
 
       // Preservar exactamente el createdAt inmutable existente
       existingCreatedAt = existingData.createdAt || pet.createdAt || (pet as any).created_at || new Date().toISOString();
-      console.log('🔄 [QR] Actualizando ficha pública existente:', publicId);
     } else {
       // Documento nuevo: inicializar createdAt
       existingCreatedAt = pet.createdAt || (pet as any).created_at || new Date().toISOString();
-      console.log('🆕 [QR] Creando nueva ficha pública:', publicId);
     }
 
     // 6. Construir payload con exactamente los 22 campos autorizados
@@ -206,7 +204,6 @@ export async function ensurePublicPetCard(
 
     // Escritura única completa y limpia sobre publicPets/{publicId} SIN merge
     await setDoc(publicPetRef, cleanPayload);
-    console.log('💾 [QR] Ficha pública guardada con éxito:', publicId);
 
   } catch (error: any) {
     console.error('❌ [QR] Error al guardar ficha pública:', error?.message || String(error));
@@ -266,7 +263,6 @@ export async function getPublicPetCard(
 ): Promise<PublicPetEmergencyCard | null> {
   if (!publicIdOrPetId) return null;
   try {
-    console.log('🔍 [QR] Consultando ficha pública:', publicIdOrPetId);
     const publicPetRef = doc(db, 'publicPets', publicIdOrPetId);
     const snap = await getDoc(publicPetRef);
     if (snap.exists()) {
@@ -300,7 +296,6 @@ export async function deletePublicPetCard(
         return;
       }
       await deleteDoc(publicPetRef);
-      console.log('🗑️ [QR] Ficha pública eliminada:', publicIdOrPetId);
     }
   } catch (e) {
     console.warn('Nota eliminando ficha pública en Firestore:', e);

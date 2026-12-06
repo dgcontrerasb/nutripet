@@ -45,7 +45,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         getRedirectResult(auth)
           .then((result) => {
             if (result?.user) {
-              console.log('✅ Auth de redirección exitosa:', result.user.email);
               setUser(result.user);
             }
           })

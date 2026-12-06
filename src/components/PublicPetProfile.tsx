@@ -18,8 +18,6 @@ export const PublicPetProfile: React.FC = () => {
 
   useEffect(() => {
     const fetchPublicCard = async () => {
-      console.log('🔗 [QR Público] Ruta detectada con token:', publicToken);
-
       if (!publicToken) {
         console.warn('⚠️ [QR Público] Token no especificado en URL.');
         setErrorCode('missing');
@@ -28,14 +26,12 @@ export const PublicPetProfile: React.FC = () => {
       }
 
       try {
-        console.log(`📥 [QR Público] Leyendo publicPets/${publicToken}`);
         const docRef = doc(db, 'publicPets', publicToken);
         const docSnap = await getDoc(docRef);
 
         if (docSnap.exists()) {
           const data = docSnap.data() as PublicPetEmergencyCard;
           if (data.active) {
-            console.log('✅ [QR Público] Carnet público activo cargado.');
             setCard(data);
             setLoading(false);
             return;
