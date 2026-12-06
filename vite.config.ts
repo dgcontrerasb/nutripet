@@ -11,26 +11,26 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
+        includeAssets: ['logo-icon.png', 'logo.png'],
         manifest: {
           id: '/',
           name: 'NutriPet - Salud & Nutrición Mascotas',
           short_name: 'NutriPet',
           description: 'Calculadora de dieta, porciones, carnet de vacunas y expediente médico para perros y gatos.',
-          theme_color: '#059669',
-          background_color: '#ffffff',
+          theme_color: '#143826',
+          background_color: '#f5f4f0',
           display: 'standalone',
           start_url: '/',
           scope: '/',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: '/logo-icon.png',
               sizes: '192x192',
               type: 'image/png',
-              purpose: 'any',
+              purpose: 'any maskable',
             },
             {
-              src: '/pwa-512x512.png',
+              src: '/logo.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
@@ -46,6 +46,9 @@ export default defineConfig(() => {
         },
       }),
     ],
+    build: {
+      sourcemap: false,
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
