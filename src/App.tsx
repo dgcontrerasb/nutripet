@@ -208,15 +208,27 @@ export default function App() {
   };
 
   // 🛡️ BLINDAJE DE SEGURIDAD: Transacciones Wompi y PayPal intactas
+  const processedPaymentReturnRef = useRef<string | null>(null);
+
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
+
+    if (urlParams.get('payment') === 'cancelled') {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
+
     const wompiTxId = urlParams.get('id') || urlParams.get('transaction_id');
     if (wompiTxId) {
-      const currentUser = auth.currentUser;
+      const currentUser = user || auth.currentUser;
       if (currentUser) {
-        window.history.replaceState({}, document.title, window.location.pathname);
+        const paymentKey = `wompi:${wompiTxId}`;
+        if (processedPaymentReturnRef.current === paymentKey) return;
+        processedPaymentReturnRef.current = paymentKey;
+
         const planParam = urlParams.get('plan');
         if (planParam !== 'pro_annual' && planParam !== 'pro_monthly') {
+          window.history.replaceState({}, document.title, window.location.pathname);
           alert('No se pudo identificar el plan asociado al pago de Wompi.');
           return;
         }
@@ -224,6 +236,7 @@ export default function App() {
         const planName = planTier === 'pro_annual' ? 'NutriPet Pro Anual' : 'NutriPet Pro Mensual';
 
         updateSubscription(planTier, planName, { wompiTransactionId: wompiTxId }).then(success => {
+          window.history.replaceState({}, document.title, window.location.pathname);
           if (success) {
             alert(`¡Pago exitoso con Wompi! Tu suscripción ${planName} se ha activado automáticamente.`);
           } else {
@@ -231,44 +244,59 @@ export default function App() {
           }
         });
       }
+      return;
     }
 
     const paypalToken = urlParams.get('token');
     if (paypalToken) {
-      const currentUser = auth.currentUser;
+      const currentUser = user || auth.currentUser;
       if (currentUser) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        currentUser.getIdToken().then((idToken: string) => {
-          fetch('/api/paypal/capture-order', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${idToken}`
-            },
-            body: JSON.stringify({
-              orderId: paypalToken,
-              planId: urlParams.get('plan') || 'pro_monthly'
+        const paymentKey = `paypal:${paypalToken}`;
+        if (processedPaymentReturnRef.current === paymentKey) return;
+        processedPaymentReturnRef.current = paymentKey;
+
+        const planParam = urlParams.get('plan');
+        const planId = planParam === 'pro_annual' ? 'pro_annual' : 'pro_monthly';
+
+        currentUser.getIdToken()
+          .then((idToken: string) =>
+            fetch('/api/paypal/capture-order', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`
+              },
+              body: JSON.stringify({
+                orderId: paypalToken,
+                planId
+              })
             })
-          })
-            .then(res => res.json())
-            .then(async data => {
-              if (data && data.success && data.subscription) {
-                const plan = data.subscription.tier || 'pro_monthly';
-                const planName = plan === 'pro_annual' ? 'NutriPet Pro Anual' : 'NutriPet Pro Mensual';
-                alert(`¡Pago con PayPal Exitoso! Tu suscripción ${planName} se ha activado automáticamente.`);
-                window.location.reload();
+          )
+          .then(async (res) => {
+            const data = await res.json().catch(() => null);
+            if (res.ok && data?.success && data?.subscription) {
+              window.history.replaceState({}, document.title, window.location.pathname);
+              const plan = data.subscription.tier || planId;
+              const planName = plan === 'pro_annual' ? 'NutriPet Pro Anual' : 'NutriPet Pro Mensual';
+              alert(`¡Pago con PayPal Exitoso! Tu suscripción ${planName} se ha activado automáticamente.`);
+              window.location.reload();
+            } else {
+              if (res.status === 400 || res.status === 403 || res.status === 409) {
+                window.history.replaceState({}, document.title, window.location.pathname);
               } else {
-                alert(data.error || '🔒 Activación bloqueada: No se pudo capturar o verificar la orden de PayPal.');
+                processedPaymentReturnRef.current = null;
               }
-            })
-            .catch(err => {
-              console.error('Error al capturar orden de PayPal:', err);
-              alert('Error de conexión al confirmar con PayPal.');
-            });
-        });
+              alert(data?.error || '🔒 Activación bloqueada: No se pudo capturar o verificar la orden de PayPal.');
+            }
+          })
+          .catch(err => {
+            processedPaymentReturnRef.current = null;
+            console.error('Error al capturar orden de PayPal:', err);
+            alert('Error de conexión al confirmar con PayPal. Recarga la página para reintentar.');
+          });
       }
     }
-  }, [updateSubscription]);
+  }, [user, updateSubscription]);
 
   const isProfileEmpty = activePet == null;
   const profile: PetProfile = activePet || DEMO_PET_PROFILE;
@@ -1297,7 +1325,7 @@ export default function App() {
             </span>
           </div>
 
-          {/* Redes Sociales Oficiales */}
+          {/* Redes Sociales Oficiales (Solo iconos compactos para desktop y móvil) */}
           <div className="flex items-center gap-2 shrink-0 select-none">
             <span className="text-[10px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider hidden sm:inline">
               Comunidad:
@@ -1306,21 +1334,61 @@ export default function App() {
               href="https://www.facebook.com/NutriPet.v2"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200/90 dark:bg-stone-800 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 text-[11px] font-bold border border-stone-200/90 dark:border-stone-700 hover:border-blue-500 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-blue-500 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
               title="NutriPet en Facebook (@NutriPet.v2)"
+              aria-label="Facebook NutriPet"
             >
-              <img src="/facebook-logo.png" alt="Facebook" className="w-3.5 h-3.5 object-contain" />
-              <span>Facebook</span>
+              <img src="/facebook-logo.png" alt="Facebook" className="w-full h-full object-contain" />
+            </a>
+            <a
+              href="https://www.instagram.com/nutripet_otb/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-pink-500 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
+              title="NutriPet en Instagram (@nutripet_otb)"
+              aria-label="Instagram NutriPet"
+            >
+              <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden="true">
+                <defs>
+                  <radialGradient id="ig-footer-grad" cx="30%" cy="107%" r="150%">
+                    <stop offset="0%" stopColor="#fdf497" />
+                    <stop offset="5%" stopColor="#fdf497" />
+                    <stop offset="45%" stopColor="#fd5949" />
+                    <stop offset="60%" stopColor="#d6249f" />
+                    <stop offset="90%" stopColor="#285AEB" />
+                  </radialGradient>
+                </defs>
+                <rect width="24" height="24" rx="6" fill="url(#ig-footer-grad)" />
+                <rect x="4.5" y="4.5" width="15" height="15" rx="4.2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                <circle cx="12" cy="12" r="3.6" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                <circle cx="16.6" cy="7.4" r="1.15" fill="#FFFFFF" />
+              </svg>
             </a>
             <a
               href="https://www.tiktok.com/@nutripetv2"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200/90 dark:bg-stone-800 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 text-[11px] font-bold border border-stone-200/90 dark:border-stone-700 hover:border-stone-400 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-stone-500 dark:hover:border-stone-400 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
               title="NutriPet en TikTok (@nutripetv2)"
+              aria-label="TikTok NutriPet"
             >
-              <img src="/tiktok-logo.png" alt="TikTok" className="w-3.5 h-3.5 object-contain" />
-              <span>TikTok</span>
+              <img src="/tiktok-logo.png" alt="TikTok" className="w-full h-full object-contain" />
+            </a>
+            <a
+              href="https://www.youtube.com/channel/UC2X0nvFOdDYcE8t8-o-SNZQ"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-red-500 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
+              title="Suscríbete en YouTube (NutriPet OTB)"
+              aria-label="YouTube NutriPet"
+            >
+              <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden="true">
+                <path
+                  fill="#FF0000"
+                  d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
+                />
+                <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+              </svg>
             </a>
           </div>
 

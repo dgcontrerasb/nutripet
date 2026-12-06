@@ -52,10 +52,13 @@ export function getPaypalApiBaseUrl(): string {
 }
 
 export async function getPaypalAccessToken(): Promise<{ token: string; baseUrl: string }> {
-  const clientId = process.env.PAYPAL_CLIENT_ID;
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
+  const clientId = process.env.PAYPAL_CLIENT_ID?.trim();
+  const clientSecret = process.env.PAYPAL_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
     throw new Error('PayPal credentials are not configured.');
+  }
+  if (/\s/.test(clientId) || /\s/.test(clientSecret)) {
+    throw new Error('PayPal credentials contain invalid whitespace characters.');
   }
 
   const baseUrl = getPaypalApiBaseUrl();
@@ -69,6 +72,8 @@ export async function getPaypalAccessToken(): Promise<{ token: string; baseUrl: 
   });
 
   if (!response.ok) {
+    const errorBody = await response.text().catch(() => '');
+    console.error('PayPal OAuth token error:', response.status, errorBody.slice(0, 300));
     throw new Error(`PayPal authentication failed with status ${response.status}.`);
   }
 
