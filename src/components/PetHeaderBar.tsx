@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, X, LogOut, Check, ShieldCheck, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass } from 'lucide-react';
+import { Plus, X, LogOut, Check, ShieldCheck, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass, Settings, Sun, Moon } from 'lucide-react';
 import { PetProfile, PetType } from '../types';
 import { POPULAR_BREEDS } from '../data';
 import {
@@ -54,6 +54,9 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState<boolean>(false);
@@ -76,14 +79,25 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false);
       }
+      if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
+        setIsSettingsOpen(false);
+      }
     };
-    if (isDropdownOpen) {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsDropdownOpen(false);
+        setIsSettingsOpen(false);
+      }
+    };
+    if (isDropdownOpen || isSettingsOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isDropdownOpen]);
+  }, [isDropdownOpen, isSettingsOpen]);
 
   // Bloquear scroll del body cuando hay modales abiertos
   useEffect(() => {
@@ -275,14 +289,15 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-1.5 relative">
           
           {/* Selector Desplegable Inteligente de Mascota Activa */}
-          <div className="relative shrink-0 z-20" ref={dropdownRef}>
+          <div className="relative min-w-0 shrink z-20" ref={dropdownRef}>
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                setIsSettingsOpen(false);
                 setIsDropdownOpen(prev => !prev);
               }}
-              className={`flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 rounded-2xl border transition-all cursor-pointer shadow-2xs group active:scale-95 ${
+              className={`flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1.5 rounded-2xl border transition-all cursor-pointer shadow-2xs group active:scale-95 max-w-full ${
                 isDropdownOpen
                   ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 ring-2 ring-emerald-500/20'
                   : 'bg-stone-50 dark:bg-stone-800/80 hover:bg-stone-100 dark:hover:bg-stone-800 border-stone-200 dark:border-stone-700/80'
@@ -471,13 +486,15 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               </button>
             )}
 
-            <LanguageSwitcher compact />
+            <div className="hidden md:block">
+              <LanguageSwitcher compact />
+            </div>
 
             {user && (
               <button
                 type="button"
                 onClick={onOpenSubscriptionModal}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border text-xs font-black transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-2xl border text-xs font-black transition-all cursor-pointer ${
                   (isPro || trialDaysRemaining > 0)
                     ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-400 shadow-2xs hover:brightness-105'
                     : 'bg-gradient-to-r from-rose-600 via-amber-600 to-amber-500 hover:brightness-110 text-white border-amber-400 shadow-xs ring-2 ring-amber-300/40 animate-pulse'
@@ -504,7 +521,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               onClick={() => window.dispatchEvent(new Event('nutripet_start_tour'))}
               title={isEn ? 'Interactive Tour' : 'Ver Tour Interactivo'}
               aria-label={isEn ? 'Interactive Tour' : 'Ver Tour Interactivo'}
-              className="w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-700 flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs shrink-0"
+              className="hidden md:flex w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-700 items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs shrink-0"
             >
               <Compass className="w-4 h-4" />
             </button>
@@ -515,14 +532,14 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 onClick={onToggleDarkMode}
                 title={darkMode ? (isEn ? 'Switch to light mode' : 'Cambiar a modo claro') : (isEn ? 'Switch to dark mode' : 'Cambiar a modo oscuro')}
                 aria-label={darkMode ? (isEn ? 'Switch to light mode' : 'Cambiar a modo claro') : (isEn ? 'Switch to dark mode' : 'Cambiar a modo oscuro')}
-                className="w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 flex items-center justify-center text-xs transition-all cursor-pointer active:scale-95 shadow-2xs"
+                className="hidden md:flex w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 items-center justify-center text-xs transition-all cursor-pointer active:scale-95 shadow-2xs"
               >
                 {darkMode ? '☀️' : '🌙'}
               </button>
             )}
 
             {user ? (
-              <div className="flex items-center gap-1 bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700/80 p-1 sm:px-2 sm:py-1 rounded-2xl shadow-2xs shrink-0">
+              <div className="hidden md:flex items-center gap-1 bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700/80 p-1 sm:px-2 sm:py-1 rounded-2xl shadow-2xs shrink-0">
                 <div className="w-6 h-6 rounded-full overflow-hidden bg-emerald-200 dark:bg-emerald-800 flex items-center justify-center text-[10px] font-bold text-emerald-800 dark:text-emerald-200 shrink-0 ring-1 ring-emerald-400">
                   {user.photoURL ? (
                     <img src={user.photoURL} alt={user.displayName || 'Google Account'} className="w-full h-full object-cover" />
@@ -557,7 +574,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 type="button"
                 onClick={() => navigate(signInPath)}
                 title={isEn ? 'Sign in with Google to back up your pets' : 'Inicia sesión con tu cuenta de Google para respaldar tus mascotas'}
-                className="flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-2xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-emerald-500 text-stone-800 dark:text-stone-100 text-xs font-black shadow-sm transition-all cursor-pointer ring-2 ring-emerald-400/30 hover:scale-[1.02]"
+                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-2xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-emerald-500 text-stone-800 dark:text-stone-100 text-xs font-black shadow-sm transition-all cursor-pointer ring-2 ring-emerald-400/30 hover:scale-[1.02]"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -569,6 +586,150 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 <span className="sm:hidden font-bold">{isEn ? 'Sign in' : 'Ingresar'}</span>
               </button>
             )}
+
+            {/* Botón Ajustes móvil (Opción 4): agrupa Preferencias y Cuenta sin saturar la cabecera */}
+            <div className="relative md:hidden" ref={settingsRef}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsDropdownOpen(false);
+                  setIsSettingsOpen(prev => !prev);
+                }}
+                aria-expanded={isSettingsOpen}
+                aria-label={isEn ? 'Preferences & Account' : 'Preferencias y Cuenta'}
+                title={isEn ? 'Preferences & Account' : 'Preferencias y Cuenta'}
+                className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs ${
+                  isSettingsOpen
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20'
+                    : 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-700'
+                }`}
+              >
+                <Settings className={`w-4 h-4 transition-transform duration-200 ${isSettingsOpen ? 'rotate-45' : ''}`} />
+              </button>
+
+              {isSettingsOpen && (
+                <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl z-50 p-2.5 space-y-2.5 animate-fade-in ring-1 ring-black/5 dark:ring-white/10">
+                  {/* Sección Preferencias */}
+                  <div className="space-y-1">
+                    <p className="px-2 pt-0.5 text-[10px] font-black uppercase tracking-wider text-stone-400 dark:text-stone-500">
+                      {isEn ? 'Preferences' : 'Preferencias'}
+                    </p>
+
+                    <div className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-stone-50/80 dark:bg-stone-800/60">
+                      <span className="text-xs font-bold text-stone-700 dark:text-stone-200">
+                        {isEn ? 'Language' : 'Idioma'}
+                      </span>
+                      <LanguageSwitcher compact />
+                    </div>
+
+                    {onToggleDarkMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onToggleDarkMode();
+                        }}
+                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-bold">
+                          {darkMode
+                            ? <Sun className="w-4 h-4 text-amber-500" />
+                            : <Moon className="w-4 h-4 text-stone-500 dark:text-stone-400" />}
+                          {isEn ? 'Appearance' : 'Apariencia'}
+                        </span>
+                        <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                          {darkMode ? (isEn ? 'Dark' : 'Oscuro') : (isEn ? 'Light' : 'Claro')}
+                        </span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSettingsOpen(false);
+                        window.dispatchEvent(new Event('nutripet_start_tour'));
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-stone-700 dark:text-stone-200 hover:text-emerald-800 dark:hover:text-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <Compass className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <span>{isEn ? 'Interactive Tour' : 'Ver Tour Interactivo'}</span>
+                    </button>
+
+                    {isAdminUser && onOpenAdminModal && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSettingsOpen(false);
+                          onOpenAdminModal();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-purple-50/80 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/50 text-purple-900 dark:text-purple-200 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                        <span>{isEn ? 'Admin Dashboard' : 'Panel Administrador'}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Sección Cuenta */}
+                  {user && (
+                    <div className="pt-2 border-t border-stone-100 dark:border-stone-800 space-y-1">
+                      <p className="px-2 text-[10px] font-black uppercase tracking-wider text-stone-400 dark:text-stone-500">
+                        {isEn ? 'Account' : 'Cuenta'}
+                      </p>
+
+                      <div className="flex items-center gap-2.5 px-2.5 py-1.5">
+                        <div className="w-7 h-7 rounded-full overflow-hidden bg-emerald-200 dark:bg-emerald-800 flex items-center justify-center text-xs font-bold text-emerald-800 dark:text-emerald-200 shrink-0 ring-1 ring-emerald-400">
+                          {user.photoURL ? (
+                            <img src={user.photoURL} alt={user.displayName || 'Google Account'} className="w-full h-full object-cover" />
+                          ) : (
+                            <span>{(user.email || 'G').charAt(0).toUpperCase()}</span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          {user.displayName && (
+                            <p className="text-xs font-bold text-stone-800 dark:text-stone-100 truncate">
+                              {user.displayName}
+                            </p>
+                          )}
+                          {user.email && (
+                            <p className="text-[10px] text-stone-500 dark:text-stone-400 truncate">
+                              {user.email}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSettingsOpen(false);
+                          logout();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4 text-stone-500 dark:text-stone-400" />
+                        <span>{isEn ? 'Sign out' : 'Cerrar sesión'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSettingsOpen(false);
+                          handleDeleteAccount();
+                        }}
+                        disabled={isDeletingAccount}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {isDeletingAccount
+                          ? <Loader2 className="w-4 h-4 animate-spin" />
+                          : <Trash2 className="w-4 h-4" />}
+                        <span>{isEn ? 'Delete account & data' : 'Eliminar cuenta y datos'}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
         </div>

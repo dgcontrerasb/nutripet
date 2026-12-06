@@ -507,13 +507,13 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen flex flex-col transition-colors duration-300 ${
+      className={`min-h-screen flex flex-col overflow-x-clip transition-colors duration-300 ${
         darkMode ? 'dark bg-[#0f1512] text-stone-100' : 'bg-[#f5f4f0] text-stone-800'
       }`}
     >
 
-      {/* Franja informativa a ancho completo en flujo normal (se oculta al hacer scroll) */}
-      <div className="w-full bg-stone-900 text-stone-300 text-xs py-1.5 px-4 text-center font-medium no-print">
+      {/* Franja informativa a ancho completo en flujo normal (solo sm+ para ganar espacio en móvil) */}
+      <div className="hidden sm:block w-full bg-stone-900 text-stone-300 text-xs py-1.5 px-4 text-center font-medium no-print">
         <span className="inline-flex items-center gap-1.5 text-emerald-400">
           <Sparkles className="w-3.5 h-3.5" />{' '}
           {isEn
@@ -560,7 +560,7 @@ export default function App() {
         </div>
 
         {/* Contenido Principal con Respiro Armónico y Equilibrado */}
-        <main className="flex-grow flex-1 w-full px-3 sm:px-5 lg:pl-3 lg:pr-6 pt-2 sm:pt-3 pb-10 lg:pb-8 space-y-3 sm:space-y-4 overflow-x-hidden">
+        <main className="flex-grow flex-1 w-full px-3 sm:px-5 lg:pl-3 lg:pr-6 pt-2 sm:pt-3 pb-4 lg:pb-6 space-y-3 sm:space-y-4 overflow-x-hidden">
           {/* VISTA 1: PANTALLA PRINCIPAL DISTILL — VARIANTE 3 CON BANDA VERDE BOSQUE */}
           {activeTab === 'calculator' && (() => {
             const pUnit = portionUnit(lang);
@@ -799,33 +799,35 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Barra de 3 pestañas integrada en la base de la misma tarjeta (contraste garantizado) */}
+                    {/* Barra de 3 pestañas integrada: pills en wrap en móvil (sin scroll ni cortes) y underline en sm+ */}
                     <nav
                       aria-label={isEn ? 'Calculator sections' : 'Secciones de calculadora'}
-                      className="flex items-center gap-5 sm:gap-7 px-4 sm:px-6 bg-stone-50/90 dark:bg-stone-900/60 border-t border-stone-900/8 dark:border-white/10 overflow-x-auto no-print"
+                      className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-7 px-3.5 py-2.5 sm:px-6 sm:py-0 bg-stone-50/90 dark:bg-stone-900/60 border-t border-stone-900/8 dark:border-white/10 no-print"
                     >
                       <button
                         type="button"
                         onClick={() => setCalculatorSubTab('budget')}
-                        className={`py-3 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                        className={`px-3 py-1.5 sm:px-0 sm:py-3 rounded-xl sm:rounded-none text-xs sm:text-sm font-bold whitespace-nowrap border sm:border-0 sm:border-b-2 transition-colors cursor-pointer ${
                           calculatorSubTab === 'budget'
-                            ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300'
-                            : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                            ? 'bg-[#143826] text-white border-[#143826] sm:bg-transparent sm:border-[#143826] dark:sm:border-emerald-400 sm:text-[#143826] dark:sm:text-emerald-300'
+                            : 'bg-white dark:bg-stone-800/80 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 sm:bg-transparent sm:dark:bg-transparent sm:border-transparent sm:text-stone-500 sm:dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
                         }`}
                       >
-                        {isEn ? 'Bag & Budget' : 'Presupuesto y saco'}
+                        <span className="sm:hidden">{isEn ? 'Bag & Budget' : 'Presupuesto'}</span>
+                        <span className="hidden sm:inline">{isEn ? 'Bag & Budget' : 'Presupuesto y saco'}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setCalculatorSubTab('biometrics')}
-                        className={`py-3 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 sm:px-0 sm:py-3 rounded-xl sm:rounded-none text-xs sm:text-sm font-bold whitespace-nowrap border sm:border-0 sm:border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           calculatorSubTab === 'biometrics'
-                            ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300'
-                            : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                            ? 'bg-[#143826] text-white border-[#143826] sm:bg-transparent sm:border-[#143826] dark:sm:border-emerald-400 sm:text-[#143826] dark:sm:text-emerald-300'
+                            : 'bg-white dark:bg-stone-800/80 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 sm:bg-transparent sm:dark:bg-transparent sm:border-transparent sm:text-stone-500 sm:dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
                         }`}
                       >
-                        <span>{isEn ? 'Adjust Pet Profile' : 'Ajustar perfil biométrico'}</span>
+                        <span className="sm:hidden">{isEn ? 'Pet Profile' : 'Biometría'}</span>
+                        <span className="hidden sm:inline">{isEn ? 'Adjust Pet Profile' : 'Ajustar perfil biométrico'}</span>
                         {profile.isEstimatedProfile && !isProfileEmpty && (
                           <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
                         )}
@@ -834,13 +836,14 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setCalculatorSubTab('breed')}
-                        className={`py-3 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                        className={`px-3 py-1.5 sm:px-0 sm:py-3 rounded-xl sm:rounded-none text-xs sm:text-sm font-bold whitespace-nowrap border sm:border-0 sm:border-b-2 transition-colors cursor-pointer ${
                           calculatorSubTab === 'breed'
-                            ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300'
-                            : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                            ? 'bg-[#143826] text-white border-[#143826] sm:bg-transparent sm:border-[#143826] dark:sm:border-emerald-400 sm:text-[#143826] dark:sm:text-emerald-300'
+                            : 'bg-white dark:bg-stone-800/80 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 sm:bg-transparent sm:dark:bg-transparent sm:border-transparent sm:text-stone-500 sm:dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
                         }`}
                       >
-                        {isEn ? 'Breed & 7-Day Transition' : 'Raza y transición (7 días)'}
+                        <span className="sm:hidden">{isEn ? 'Breed & Guide' : 'Raza y guía'}</span>
+                        <span className="hidden sm:inline">{isEn ? 'Breed & 7-Day Transition' : 'Raza y transición (7 días)'}</span>
                       </button>
                     </nav>
                   </section>
@@ -1581,112 +1584,133 @@ export default function App() {
         </main>
       </div>
 
-      {/* Footer */}
-      <footer className="mt-auto border-t border-stone-200/80 dark:border-stone-800/80 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md pt-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:py-3.5 no-print transition-colors">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-2.5 text-center md:text-left">
-          {/* Marca y Propósito */}
-          <div className="flex items-center gap-2 shrink-0">
-            <NutriPetLogo size="sm" />
-            <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">•</span>
-            <span className="text-[10.5px] text-stone-500 dark:text-stone-400 font-medium hidden sm:inline">
-              {isEn ? 'Pet Nutrition & Wellness' : 'Nutrición & Bienestar Animal'}
-            </span>
+      {/* Footer compacto y estructurado (redes destacadas + aviso clínico limpio) */}
+      <footer className="mt-auto border-t border-stone-200/80 dark:border-stone-800/80 bg-white/85 dark:bg-[#131a16]/90 backdrop-blur-md pt-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:py-4 no-print transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+          {/* Fila superior: Identidad a la izquierda + Comunidad y Redes destacadas a la derecha */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            {/* Marca y Propósito */}
+            <div className="flex items-center justify-between md:justify-start gap-2.5 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <NutriPetLogo size="sm" />
+                <span className="hidden sm:inline text-stone-300 dark:text-stone-700">·</span>
+                <span className="hidden sm:inline text-xs font-medium text-stone-500 dark:text-stone-400">
+                  {isEn ? 'Pet Nutrition & Wellness' : 'Nutrición y Bienestar Animal'}
+                </span>
+              </div>
+              <span className="md:hidden text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/70 px-2 py-0.5 rounded-full">
+                {isEn ? 'Follow us' : 'Síguenos'}
+              </span>
+            </div>
+
+            {/* Redes Sociales Oficiales Destacadas */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 select-none">
+              <span className="hidden md:inline text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 mr-1">
+                {isEn ? 'Official Community' : 'Síguenos en redes'}
+              </span>
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                <a
+                  href="https://www.facebook.com/NutriPet.v2"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center sm:justify-start gap-2 px-3 py-1.5 rounded-xl bg-stone-50 hover:bg-blue-50/80 dark:bg-stone-800/80 dark:hover:bg-blue-950/40 border border-stone-200/90 dark:border-stone-700 hover:border-blue-400/70 transition-all cursor-pointer shadow-2xs active:scale-95 group"
+                  title={isEn ? 'NutriPet on Facebook (@NutriPet.v2)' : 'NutriPet en Facebook (@NutriPet.v2)'}
+                  aria-label="Facebook NutriPet"
+                >
+                  <img src="/facebook-logo.png" alt="" className="w-4 h-4 object-contain shrink-0" />
+                  <span className="text-xs font-bold text-stone-700 dark:text-stone-200 group-hover:text-blue-700 dark:group-hover:text-blue-300">
+                    Facebook
+                  </span>
+                </a>
+                <a
+                  href="https://www.instagram.com/nutripet_otb/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center sm:justify-start gap-2 px-3 py-1.5 rounded-xl bg-stone-50 hover:bg-pink-50/80 dark:bg-stone-800/80 dark:hover:bg-pink-950/40 border border-stone-200/90 dark:border-stone-700 hover:border-pink-400/70 transition-all cursor-pointer shadow-2xs active:scale-95 group"
+                  title={isEn ? 'NutriPet on Instagram (@nutripet_otb)' : 'NutriPet en Instagram (@nutripet_otb)'}
+                  aria-label="Instagram NutriPet"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="ig-footer-grad" cx="30%" cy="107%" r="150%">
+                        <stop offset="0%" stopColor="#fdf497" />
+                        <stop offset="5%" stopColor="#fdf497" />
+                        <stop offset="45%" stopColor="#fd5949" />
+                        <stop offset="60%" stopColor="#d6249f" />
+                        <stop offset="90%" stopColor="#285AEB" />
+                      </radialGradient>
+                    </defs>
+                    <rect width="24" height="24" rx="6" fill="url(#ig-footer-grad)" />
+                    <rect x="4.5" y="4.5" width="15" height="15" rx="4.2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                    <circle cx="12" cy="12" r="3.6" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                    <circle cx="16.6" cy="7.4" r="1.15" fill="#FFFFFF" />
+                  </svg>
+                  <span className="text-xs font-bold text-stone-700 dark:text-stone-200 group-hover:text-pink-700 dark:group-hover:text-pink-300">
+                    Instagram
+                  </span>
+                </a>
+                <a
+                  href="https://www.tiktok.com/@nutripetv2"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center sm:justify-start gap-2 px-3 py-1.5 rounded-xl bg-stone-50 hover:bg-stone-100 dark:bg-stone-800/80 dark:hover:bg-stone-700/80 border border-stone-200/90 dark:border-stone-700 hover:border-stone-400 dark:hover:border-stone-500 transition-all cursor-pointer shadow-2xs active:scale-95 group"
+                  title={isEn ? 'NutriPet on TikTok (@nutripetv2)' : 'NutriPet en TikTok (@nutripetv2)'}
+                  aria-label="TikTok NutriPet"
+                >
+                  <img src="/tiktok-logo.png" alt="" className="w-4 h-4 object-contain shrink-0" />
+                  <span className="text-xs font-bold text-stone-700 dark:text-stone-200 group-hover:text-stone-950 dark:group-hover:text-white">
+                    TikTok
+                  </span>
+                </a>
+                <a
+                  href="https://www.youtube.com/channel/UC2X0nvFOdDYcE8t8-o-SNZQ"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center sm:justify-start gap-2 px-3 py-1.5 rounded-xl bg-stone-50 hover:bg-red-50/80 dark:bg-stone-800/80 dark:hover:bg-red-950/40 border border-stone-200/90 dark:border-stone-700 hover:border-red-400/70 transition-all cursor-pointer shadow-2xs active:scale-95 group"
+                  title={isEn ? 'Subscribe on YouTube (NutriPet OTB)' : 'Suscríbete en YouTube (NutriPet OTB)'}
+                  aria-label="YouTube NutriPet"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+                    <path
+                      fill="#FF0000"
+                      d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
+                    />
+                    <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                  </svg>
+                  <span className="text-xs font-bold text-stone-700 dark:text-stone-200 group-hover:text-red-700 dark:group-hover:text-red-300">
+                    YouTube
+                  </span>
+                </a>
+              </div>
+            </div>
           </div>
 
-          {/* Redes Sociales Oficiales (Solo iconos compactos para desktop y móvil) */}
-          <div className="flex items-center gap-2 shrink-0 select-none">
-            <span className="text-[10px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider hidden sm:inline">
-              {isEn ? 'Community:' : 'Comunidad:'}
-            </span>
-            <a
-              href="https://www.facebook.com/NutriPet.v2"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-blue-500 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
-              title={isEn ? 'NutriPet on Facebook (@NutriPet.v2)' : 'NutriPet en Facebook (@NutriPet.v2)'}
-              aria-label="Facebook NutriPet"
-            >
-              <img src="/facebook-logo.png" alt="Facebook" className="w-full h-full object-contain" />
-            </a>
-            <a
-              href="https://www.instagram.com/nutripet_otb/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-pink-500 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
-              title={isEn ? 'NutriPet on Instagram (@nutripet_otb)' : 'NutriPet en Instagram (@nutripet_otb)'}
-              aria-label="Instagram NutriPet"
-            >
-              <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden="true">
-                <defs>
-                  <radialGradient id="ig-footer-grad" cx="30%" cy="107%" r="150%">
-                    <stop offset="0%" stopColor="#fdf497" />
-                    <stop offset="5%" stopColor="#fdf497" />
-                    <stop offset="45%" stopColor="#fd5949" />
-                    <stop offset="60%" stopColor="#d6249f" />
-                    <stop offset="90%" stopColor="#285AEB" />
-                  </radialGradient>
-                </defs>
-                <rect width="24" height="24" rx="6" fill="url(#ig-footer-grad)" />
-                <rect x="4.5" y="4.5" width="15" height="15" rx="4.2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
-                <circle cx="12" cy="12" r="3.6" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
-                <circle cx="16.6" cy="7.4" r="1.15" fill="#FFFFFF" />
-              </svg>
-            </a>
-            <a
-              href="https://www.tiktok.com/@nutripetv2"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-stone-500 dark:hover:border-stone-400 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
-              title={isEn ? 'NutriPet on TikTok (@nutripetv2)' : 'NutriPet en TikTok (@nutripetv2)'}
-              aria-label="TikTok NutriPet"
-            >
-              <img src="/tiktok-logo.png" alt="TikTok" className="w-full h-full object-contain" />
-            </a>
-            <a
-              href="https://www.youtube.com/channel/UC2X0nvFOdDYcE8t8-o-SNZQ"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-red-500 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
-              title={isEn ? 'Subscribe on YouTube (NutriPet OTB)' : 'Suscríbete en YouTube (NutriPet OTB)'}
-              aria-label="YouTube NutriPet"
-            >
-              <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden="true">
-                <path
-                  fill="#FF0000"
-                  d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
-                />
-                <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-              </svg>
-            </a>
-          </div>
+          {/* Fila inferior: Aviso Clínico FEDIAF & NRC + Acceso Admin discreto */}
+          <div className="pt-2.5 border-t border-stone-200/70 dark:border-stone-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <p className="text-[10.5px] text-stone-500 dark:text-stone-400 leading-relaxed text-left">
+              {isEn ? (
+                <>
+                  <strong className="text-stone-600 dark:text-stone-300">Clinical Notice:</strong> Informational resource based on FEDIAF & NRC guidelines. Does not constitute a veterinary diagnosis or prescription. If you notice any abnormality, consult a licensed veterinarian.
+                </>
+              ) : (
+                <>
+                  <strong className="text-stone-600 dark:text-stone-300">Aviso Clínico:</strong> Recurso orientativo basado en pautas FEDIAF & NRC. No constituye diagnóstico ni prescripción. Ante cualquier anomalía, consulta a tu médico veterinario colegiado.
+                </>
+              )}
+            </p>
 
-          {/* Descargo Médico Compacto (Cero cajas toscas) */}
-          <p className="text-[9.5px] sm:text-[10px] text-stone-600 dark:text-stone-400 max-w-xl leading-tight">
-            {isEn ? (
-              <>
-                <strong>Clinical Notice:</strong> Informational resource based on FEDIAF & NRC guidelines. Does not constitute a veterinary diagnosis or prescription. If you notice any abnormality, consult a licensed veterinarian.
-              </>
-            ) : (
-              <>
-                <strong>Aviso Clínico:</strong> Recurso orientativo basado en pautas FEDIAF & NRC. No constituye diagnóstico ni prescripción. Ante cualquier anomalía, consulta a tu médico veterinario colegiado.
-              </>
-            )}
-          </p>
-
-          {/* Acceso Privado Propietario (Discreto) */}
-          {isAdminUser && (
-            <div className="flex items-center gap-1.5 shrink-0 opacity-40 hover:opacity-100 transition-opacity">
-              <span className="text-[9px] font-mono text-stone-400">Admin</span>
+            {isAdminUser && (
               <button
                 type="button"
                 onClick={() => setShowAdminModal(true)}
-                className="p-1 rounded text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
+                className="self-end sm:self-auto inline-flex items-center gap-1 shrink-0 px-2 py-0.5 rounded-md text-[10px] font-mono text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 opacity-50 hover:opacity-100 transition-all cursor-pointer"
                 title={isEn ? 'Owner Dashboard' : 'Panel Propietario'}
               >
                 <Lock className="w-2.5 h-2.5" />
+                <span>Admin</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </footer>
 
