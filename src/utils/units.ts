@@ -75,3 +75,70 @@ export function formatWeightRangeString(typicalWeightKgStr: string, lang: Langua
   const maxLb = Math.round(parseFloat(match[2]) * KG_TO_LB);
   return `${minLb} - ${maxLb} lb`;
 }
+
+/**
+ * Realistic clinical weight limits (in kg) by species.
+ */
+export const WEIGHT_LIMITS_KG: Record<'dog' | 'cat', { min: number; max: number }> = {
+  cat: { min: 0.3, max: 18 },
+  dog: { min: 0.5, max: 110 },
+};
+
+/**
+ * Sanitizes raw decimal text allowing digits plus a single '.' or ',' separator.
+ * Keeps intermediate typing states like "4." or "4," intact so the user never gets "45".
+ */
+export function sanitizeDecimalInput(raw: string): string {
+  const cleaned = raw.replace(/[^\d.,]/g, '');
+  const firstSepIdx = cleaned.search(/[.,]/);
+  if (firstSepIdx === -1) return cleaned;
+  const intPart = cleaned.slice(0, firstSepIdx);
+  const sep = cleaned[firstSepIdx];
+  const decPart = cleaned.slice(firstSepIdx + 1).replace(/[.,]/g, '').slice(0, 2);
+  return `${intPart}${sep}${decPart}`;
+}
+
+/**
+ * Parses a decimal string accepting both '.' and ',' into a finite number (or null if empty/incomplete).
+ */
+export function parseDecimalInput(raw: string): number | null {
+  const normalized = raw.trim().replace(',', '.');
+  if (!normalized || normalized === '.') return null;
+  const num = Number(normalized);
+  return Number.isFinite(num) ? num : null;
+}
+
+/**
+ * Validates a weight (in kg) against realistic species bounds.
+ * Returns a localized error message if out of range, or null if valid.
+ */
+export function validateWeightBySpecies(
+  weightKg: number | null,
+  type: 'dog' | 'cat',
+  lang: Language
+): string | null {
+  const { min, max } = WEIGHT_LIMITS_KG[type];
+  const minDisplay = lang === 'en' ? kgToLb(min) : min;
+  const maxDisplay = lang === 'en' ? kgToLb(max) : max;
+  const unit = weightUnit(lang);
+  const speciesLabel =
+    type === 'cat'
+      ? lang === 'en'
+        ? 'cats'
+        : 'gatos'
+      : lang === 'en'
+        ? 'dogs'
+        : 'perros';
+
+  if (weightKg === null || weightKg <= 0) {
+    return lang === 'en'
+      ? `Enter a valid weight (${minDisplay}–${maxDisplay} ${unit}).`
+      : `Ingresa un peso válido (${minDisplay}–${maxDisplay} ${unit}).`;
+  }
+  if (weightKg < min || weightKg > max) {
+    return lang === 'en'
+      ? `Realistic weight for ${speciesLabel}: ${minDisplay}–${maxDisplay} ${unit}.`
+      : `Peso realista para ${speciesLabel}: ${minDisplay}–${maxDisplay} ${unit}.`;
+  }
+  return null;
+}

@@ -41,17 +41,84 @@ const CURRENCIES_ES: Record<string, CurrencyConfig> = {
   ARS: { code: 'ARS', symbol: '$', flagCode: 'AR', defaultKibblePrice: 45000, defaultFreshPricePerUnit: 4800 },
   CLP: { code: 'CLP', symbol: '$', flagCode: 'CL', defaultKibblePrice: 42000, defaultFreshPricePerUnit: 4500 },
   PEN: { code: 'PEN', symbol: 'S/', flagCode: 'PE', defaultKibblePrice: 160, defaultFreshPricePerUnit: 18 },
+  PLN: { code: 'PLN', symbol: 'zł', flagCode: 'PL', defaultKibblePrice: 180, defaultFreshPricePerUnit: 24 },
   EUR: { code: 'EUR', symbol: '€', flagCode: 'EU', defaultKibblePrice: 42, defaultFreshPricePerUnit: 5.5 },
   USD: { code: 'USD', symbol: '$', flagCode: 'US', defaultKibblePrice: 45, defaultFreshPricePerUnit: 6 },
 };
 
 const CURRENCIES_EN: Record<string, CurrencyConfig> = {
   USD: { code: 'USD', symbol: '$', flagCode: 'US', defaultKibblePrice: 65, defaultFreshPricePerUnit: 3.5 },
-  CAD: { code: 'CAD', symbol: '$', flagCode: 'CA', defaultKibblePrice: 85, defaultFreshPricePerUnit: 4.5 },
-  GBP: { code: 'GBP', symbol: '£', flagCode: 'GB', defaultKibblePrice: 52, defaultFreshPricePerUnit: 3.0 },
-  AUD: { code: 'AUD', symbol: '$', flagCode: 'AU', defaultKibblePrice: 95, defaultFreshPricePerUnit: 5.0 },
   EUR: { code: 'EUR', symbol: '€', flagCode: 'EU', defaultKibblePrice: 58, defaultFreshPricePerUnit: 3.2 },
+  PLN: { code: 'PLN', symbol: 'zł', flagCode: 'PL', defaultKibblePrice: 180, defaultFreshPricePerUnit: 12 },
+  GBP: { code: 'GBP', symbol: '£', flagCode: 'GB', defaultKibblePrice: 52, defaultFreshPricePerUnit: 3.0 },
+  CAD: { code: 'CAD', symbol: '$', flagCode: 'CA', defaultKibblePrice: 85, defaultFreshPricePerUnit: 4.5 },
+  AUD: { code: 'AUD', symbol: '$', flagCode: 'AU', defaultKibblePrice: 95, defaultFreshPricePerUnit: 5.0 },
+  COP: { code: 'COP', symbol: '$', flagCode: 'CO', defaultKibblePrice: 180000, defaultFreshPricePerUnit: 5500 },
 };
+
+const CURRENCY_STORAGE_KEY = 'nutripet_preferred_currency_v1';
+
+const EUROZONE_TIMEZONES = new Set([
+  'Europe/Madrid', 'Europe/Berlin', 'Europe/Paris', 'Europe/Rome',
+  'Europe/Amsterdam', 'Europe/Brussels', 'Europe/Vienna', 'Europe/Lisbon',
+  'Europe/Dublin', 'Europe/Helsinki', 'Europe/Athens', 'Europe/Luxembourg',
+  'Europe/Bratislava', 'Europe/Ljubljana', 'Europe/Tallinn', 'Europe/Riga',
+  'Europe/Vilnius', 'Europe/Zagreb', 'Europe/Malta', 'Europe/Nicosia',
+]);
+
+const EUROZONE_REGIONS = new Set([
+  'ES', 'DE', 'FR', 'IT', 'NL', 'BE', 'AT', 'PT', 'IE', 'FI', 'GR',
+  'LU', 'SK', 'SI', 'EE', 'LV', 'LT', 'HR', 'MT', 'CY',
+]);
+
+function detectRegionCurrency(available: Record<string, CurrencyConfig>, fallback: string): string {
+  try {
+    const saved = localStorage.getItem(CURRENCY_STORAGE_KEY);
+    if (saved && available[saved]) return saved;
+  } catch {
+    // ignore storage access issues
+  }
+
+  let detected: string | null = null;
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (tz === 'Europe/Warsaw') detected = 'PLN';
+    else if (tz === 'Europe/London') detected = 'GBP';
+    else if (EUROZONE_TIMEZONES.has(tz)) detected = 'EUR';
+    else if (tz === 'America/Bogota') detected = 'COP';
+    else if (tz.startsWith('America/Mexico') || tz === 'America/Monterrey' || tz === 'America/Cancun' || tz === 'America/Tijuana') detected = 'MXN';
+    else if (tz.startsWith('America/Argentina')) detected = 'ARS';
+    else if (tz === 'America/Santiago') detected = 'CLP';
+    else if (tz === 'America/Lima') detected = 'PEN';
+    else if (tz.startsWith('Australia/')) detected = 'AUD';
+    else if (tz === 'America/Toronto' || tz === 'America/Vancouver' || tz === 'America/Edmonton' || tz === 'America/Winnipeg' || tz === 'America/Halifax') detected = 'CAD';
+    else if (tz.startsWith('America/New_York') || tz.startsWith('America/Chicago') || tz.startsWith('America/Denver') || tz.startsWith('America/Los_Angeles') || tz === 'America/Phoenix') detected = 'USD';
+
+    if (!detected && typeof navigator !== 'undefined') {
+      const locales = [...(navigator.languages || []), navigator.language].filter(Boolean);
+      for (const loc of locales) {
+        const upper = loc.toUpperCase();
+        const region = upper.split(/[-_]/)[1] || '';
+        if (upper === 'PL' || region === 'PL') { detected = 'PLN'; break; }
+        if (region === 'GB') { detected = 'GBP'; break; }
+        if (EUROZONE_REGIONS.has(region)) { detected = 'EUR'; break; }
+        if (region === 'CO') { detected = 'COP'; break; }
+        if (region === 'MX') { detected = 'MXN'; break; }
+        if (region === 'AR') { detected = 'ARS'; break; }
+        if (region === 'CL') { detected = 'CLP'; break; }
+        if (region === 'PE') { detected = 'PEN'; break; }
+        if (region === 'CA') { detected = 'CAD'; break; }
+        if (region === 'AU') { detected = 'AUD'; break; }
+        if (region === 'US') { detected = 'USD'; break; }
+      }
+    }
+  } catch {
+    // fallback safely
+  }
+
+  if (detected && available[detected]) return detected;
+  return fallback;
+}
 
 const BAG_SIZES_ES = [3, 8, 12, 15, 18, 20];
 const BAG_SIZES_EN = [6, 15, 25, 30, 35, 40];
@@ -68,13 +135,17 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
 }) => {
   const { lang, isEn } = useLanguage();
   const currencies = isEn ? CURRENCIES_EN : CURRENCIES_ES;
-  const defaultCurrencyCode = isEn ? 'USD' : 'COP';
+  const fallbackCurrencyCode = isEn ? 'USD' : 'COP';
+  const initialCurrencyCode = useMemo(
+    () => detectRegionCurrency(currencies, fallbackCurrencyCode),
+    [currencies, fallbackCurrencyCode]
+  );
 
   const [activeView, setActiveView] = useState<'report' | 'settings'>('report');
-  const [selectedCurrency, setSelectedCurrency] = useState<string>(defaultCurrencyCode);
+  const [selectedCurrency, setSelectedCurrency] = useState<string>(initialCurrencyCode);
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState<boolean>(false);
   const currencyMenuRef = useRef<HTMLDivElement>(null);
-  const curr = currencies[selectedCurrency] || currencies[defaultCurrencyCode];
+  const curr = currencies[selectedCurrency] || currencies[initialCurrencyCode] || currencies[fallbackCurrencyCode];
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -108,8 +179,11 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
 
   useEffect(() => {
     const nextCurrencies = isEn ? CURRENCIES_EN : CURRENCIES_ES;
-    const nextCode = isEn ? 'USD' : 'COP';
-    const nextCurr = nextCurrencies[nextCode];
+    const nextFallback = isEn ? 'USD' : 'COP';
+    const nextCode = nextCurrencies[selectedCurrency]
+      ? selectedCurrency
+      : detectRegionCurrency(nextCurrencies, nextFallback);
+    const nextCurr = nextCurrencies[nextCode] || nextCurrencies[nextFallback];
     setSelectedCurrency(nextCode);
     setBagWeightUnitVal(isEn ? 30 : 15);
     setFreshBatchUnitVal(isEn ? 20 : 10);
@@ -119,6 +193,11 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
 
   const handleCurrencyChange = (newCode: string) => {
     setSelectedCurrency(newCode);
+    try {
+      localStorage.setItem(CURRENCY_STORAGE_KEY, newCode);
+    } catch {
+      // ignore storage access issues
+    }
     const target = currencies[newCode];
     if (target) {
       setBagPrice(target.defaultKibblePrice);
@@ -199,7 +278,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
   const wUnit = weightUnit(lang);
   const bagSizes = isEn ? BAG_SIZES_EN : BAG_SIZES_ES;
   const batchSizes = isEn ? BATCH_SIZES_EN : BATCH_SIZES_ES;
-  const costDecimals = ['USD', 'CAD', 'GBP', 'AUD', 'EUR'].includes(curr.code) ? 2 : 0;
+  const costDecimals = ['USD', 'CAD', 'GBP', 'AUD', 'EUR', 'PLN'].includes(curr.code) ? 2 : 0;
 
   return (
     <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4 transition-all">

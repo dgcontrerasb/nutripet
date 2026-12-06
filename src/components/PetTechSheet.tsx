@@ -545,7 +545,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         <span className="text-[9.5px] text-stone-400 block truncate">
                           {formData.neutered
                             ? (isEn ? '✅ Spayed/Neutered' : '✅ Esterilizado')
-                            : (isEn ? 'Intact' : 'Entero')}
+                            : (isEn ? 'Not neutered' : 'Sin esterilizar')}
                         </span>
                       </div>
 

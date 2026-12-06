@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type FlagCode = 'CO' | 'MX' | 'AR' | 'CL' | 'PE' | 'ES' | 'US' | 'CA' | 'GB' | 'AU' | 'EU';
+export type FlagCode = 'CO' | 'MX' | 'AR' | 'CL' | 'PE' | 'ES' | 'US' | 'CA' | 'GB' | 'AU' | 'EU' | 'PL';
 
 interface CountryFlagProps {
   code: FlagCode | string;
@@ -112,6 +112,13 @@ export const CountryFlag: React.FC<CountryFlagProps> = ({ code, className = 'w-5
           <circle cx="545" cy="195" r="16" fill="#ffffff" />
           <circle cx="430" cy="225" r="16" fill="#ffffff" />
           <circle cx="485" cy="365" r="20" fill="#ffffff" />
+        </svg>
+      );
+    case 'PL':
+      return (
+        <svg viewBox="0 0 640 480" className={baseClass} aria-label="Poland">
+          <path fill="#ffffff" d="M0 0h640v240H0z" />
+          <path fill="#DC143C" d="M0 240h640v240H0z" />
         </svg>
       );
     case 'EU':

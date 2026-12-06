@@ -5,7 +5,15 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, X, LogIn, LogOut, Check, ShieldCheck, Sparkles, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass } from 'lucide-react';
 import { PetProfile, PetType } from '../types';
 import { POPULAR_BREEDS } from '../data';
-import { formatWeight, displayWeightValue, lbToKg, weightUnit } from '../utils/units';
+import {
+  formatWeight,
+  displayWeightValue,
+  lbToKg,
+  weightUnit,
+  sanitizeDecimalInput,
+  parseDecimalInput,
+  validateWeightBySpecies
+} from '../utils/units';
 import { getLocalizedBreedName, getLocalizedBreed } from '../i18n/breedsEn';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
@@ -54,8 +62,10 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   const [newPetType, setNewPetType] = useState<PetType>('dog');
   const [newPetBreed, setNewPetBreed] = useState<string>('');
   const [newPetWeight, setNewPetWeight] = useState<number>(15);
+  const [newPetWeightText, setNewPetWeightText] = useState<string>(() => String(displayWeightValue(15, lang)));
   const [isCreatingPet, setIsCreatingPet] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [brokenPhotoIds, setBrokenPhotoIds] = useState<Record<string, boolean>>({});
 
   const [petToDelete, setPetToDelete] = useState<PetProfile | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
@@ -89,10 +99,27 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   }, [showAddModal, petToDelete, showAuthModal]);
 
   useEffect(() => {
-    const handleOpenAdd = () => setShowAddModal(true);
+    const handleOpenAdd = (e: Event) => {
+      const detail = (e as CustomEvent<{ type?: PetType }>).detail;
+      if (detail?.type === 'dog' || detail?.type === 'cat') {
+        const suggestedKg = detail.type === 'dog' ? 15 : 4.5;
+        setNewPetType(detail.type);
+        setNewPetBreed('');
+        setNewPetWeight(suggestedKg);
+        setNewPetWeightText(String(displayWeightValue(suggestedKg, lang)));
+      } else {
+        setNewPetWeightText(String(displayWeightValue(newPetWeight, lang)));
+      }
+      setCreateError(null);
+      setShowAddModal(true);
+    };
     window.addEventListener('nutripet_open_add_pet', handleOpenAdd);
     return () => window.removeEventListener('nutripet_open_add_pet', handleOpenAdd);
-  }, []);
+  }, [lang, newPetWeight]);
+
+  useEffect(() => {
+    setNewPetWeightText(String(displayWeightValue(newPetWeight, lang)));
+  }, [lang]);
 
   const activePet = pets.find(p => p.id === activePetId) || (pets.length > 0 ? pets[0] : null);
 
@@ -102,12 +129,13 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   );
 
   const handleWeightChange = (value: string) => {
-    const num = parseFloat(value);
-    if (!isNaN(num) && num > 0) {
-      const kgVal = isEn ? lbToKg(num) : num;
-      if (kgVal > 0 && kgVal <= 200) {
-        setNewPetWeight(kgVal);
-      }
+    const sanitized = sanitizeDecimalInput(value);
+    setNewPetWeightText(sanitized);
+    setCreateError(null);
+    const parsed = parseDecimalInput(sanitized);
+    if (parsed !== null && parsed > 0) {
+      const kgVal = isEn ? lbToKg(parsed) : Number(parsed.toFixed(2));
+      setNewPetWeight(kgVal);
     }
   };
 
@@ -187,10 +215,11 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       return;
     }
 
-    if (newPetWeight <= 0 || newPetWeight > 200) {
-      setCreateError(
-        isEn ? 'Weight must be between 0.2 and 440 lb.' : 'El peso debe estar entre 0.1 y 200 kg.'
-      );
+    const parsedWeight = parseDecimalInput(newPetWeightText);
+    const resolvedWeightKg = parsedWeight !== null ? (isEn ? lbToKg(parsedWeight) : Number(parsedWeight.toFixed(2))) : null;
+    const weightError = validateWeightBySpecies(resolvedWeightKg, newPetType, lang);
+    if (weightError || resolvedWeightKg === null) {
+      setCreateError(weightError || (isEn ? 'Enter a valid weight.' : 'Ingresa un peso válido.'));
       return;
     }
 
@@ -208,7 +237,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
         name: newPetName.trim(),
         type: newPetType,
         breedId: newPetBreed || (defaultBreed ? defaultBreed.id : ''),
-        weightKg: newPetWeight || (newPetType === 'dog' ? 20 : 4.5),
+        weightKg: resolvedWeightKg,
         stage: 'adult',
         ageMonths: 24,
         neutered: true,
@@ -216,6 +245,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
         condition: 'ideal',
         diet: 'kibble',
         kibbleKcalPer100g: 360,
+        isEstimatedProfile: true,
         createdAt: new Date().toISOString()
       };
 
@@ -224,7 +254,9 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       setShowAddModal(false);
       setIsDropdownOpen(false);
       setNewPetName('');
-      setNewPetWeight(newPetType === 'dog' ? 20 : 4.5);
+      const nextDefaultKg = newPetType === 'dog' ? 15 : 4.5;
+      setNewPetWeight(nextDefaultKg);
+      setNewPetWeightText(String(displayWeightValue(nextDefaultKg, lang)));
     } catch (err: any) {
       console.error('Error al crear mascota:', err);
       setCreateError(
@@ -260,8 +292,13 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
             >
               <div className="relative">
                 <div className="w-8 h-8 rounded-full bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 overflow-hidden flex items-center justify-center shrink-0 shadow-2xs">
-                  {activePet?.photoUrl ? (
-                    <img src={activePet.photoUrl} alt={activePet.name} className="w-full h-full object-cover" />
+                  {activePet?.photoUrl && !brokenPhotoIds[activePet.id] ? (
+                    <img
+                      src={activePet.photoUrl}
+                      alt=""
+                      onError={() => setBrokenPhotoIds(prev => ({ ...prev, [activePet.id]: true }))}
+                      className="w-full h-full object-cover"
+                    />
                   ) : activePet ? (
                     <span className="text-sm">{activePet.type === 'dog' ? '🐶' : '🐱'}</span>
                   ) : (
@@ -611,8 +648,12 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                     value={newPetType}
                     onChange={e => {
                       const t = e.target.value as PetType;
+                      const nextKg = t === 'dog' ? 15 : 4.5;
                       setNewPetType(t);
-                      setNewPetWeight(t === 'dog' ? 20 : 4.5);
+                      setNewPetBreed('');
+                      setNewPetWeight(nextKg);
+                      setNewPetWeightText(String(displayWeightValue(nextKg, lang)));
+                      setCreateError(null);
                     }}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   >
@@ -626,14 +667,14 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                     {isEn ? `Approx. weight (${weightUnit(lang)})` : `Peso aprox (${weightUnit(lang)})`}
                   </label>
                   <input
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    max={isEn ? '440' : '200'}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder={newPetType === 'cat' ? (isEn ? 'e.g. 9.5' : 'ej. 4.5') : (isEn ? 'e.g. 33' : 'ej. 15')}
                     required
-                    value={displayWeightValue(newPetWeight, lang)}
+                    value={newPetWeightText}
                     onChange={e => handleWeightChange(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold font-tabular focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   />
                 </div>
               </div>

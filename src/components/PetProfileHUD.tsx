@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PetProfile, CalculationResult, AppTab, DietType } from '../types';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -47,6 +47,10 @@ export const PetProfileHUD: React.FC<Props> = ({
   const { activePet } = usePets();
   const { lang, isEn } = useLanguage();
   const isDemoPet = !activePet || profile.id === 'demo_pet_otb' || profile.id === 'defaultpet';
+  const [imgError, setImgError] = useState<boolean>(false);
+  useEffect(() => {
+    setImgError(false);
+  }, [profile.photoUrl]);
   const [hudDiet, setHudDiet] = useState<DietType>(
     profile.diet === 'barf' ? 'barf' : profile.diet === 'mixed' ? 'mixed' : 'kibble'
   );
@@ -121,10 +125,15 @@ export const PetProfileHUD: React.FC<Props> = ({
         <div id="pet-hud-identity-header" className="relative pb-4 border-b border-stone-100 dark:border-stone-800 flex items-start gap-3.5">
           <div className="relative">
             <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-stone-100 dark:bg-stone-800 border-2 border-emerald-500/30 overflow-hidden flex items-center justify-center shrink-0 shadow-md">
-              {profile.photoUrl ? (
-                <img src={profile.photoUrl} alt={profile.name} className="w-full h-full object-cover" />
+              {profile.photoUrl && !imgError ? (
+                <img
+                  src={profile.photoUrl}
+                  alt=""
+                  onError={() => setImgError(true)}
+                  className="w-full h-full object-cover"
+                />
               ) : (
-                <span className="text-3xl">{isDog ? '🐶' : '🐱'}</span>
+                <span className="text-3xl" aria-hidden="true">{isDog ? '🐶' : '🐱'}</span>
               )}
             </div>
             <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shadow-xs">
@@ -158,7 +167,7 @@ export const PetProfileHUD: React.FC<Props> = ({
                 <ShieldCheck className="w-3 h-3 text-emerald-600" />
                 {profile.neutered
                   ? (isEn ? 'Spayed/Neutered' : 'Esterilizado')
-                  : (isEn ? 'Intact' : 'Entero')}
+                  : (isEn ? 'Not neutered' : 'Sin esterilizar')}
               </span>
               <span>•</span>
               <span>
@@ -176,6 +185,25 @@ export const PetProfileHUD: React.FC<Props> = ({
                 })()}
               </span>
             </div>
+
+            {(profile.isEstimatedProfile || isDemoPet) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isDemoPet) {
+                    window.dispatchEvent(new Event('nutripet_open_add_pet'));
+                  } else if (onEditBiometrics) {
+                    onEditBiometrics();
+                  } else if (onSelectTab) {
+                    onSelectTab('calculator');
+                  }
+                }}
+                className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-950/80 border border-amber-200/80 dark:border-amber-800/60 px-2 py-0.5 rounded-full transition-colors cursor-pointer"
+              >
+                <span>{isEn ? 'Estimated profile · Adjust' : 'Perfil estimado · Ajustar'}</span>
+                <ChevronRight className="w-3 h-3" />
+              </button>
+            )}
           </div>
         </div>
 

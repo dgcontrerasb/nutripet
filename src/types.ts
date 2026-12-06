@@ -88,6 +88,8 @@ export interface PetProfile {
   veterinarian?: string;
   veterinarianPhone?: string;
   notes?: string;
+  /** True when created via 10s quick onboarding with default assumptions (neutered, 2 yrs, moderate). */
+  isEstimatedProfile?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

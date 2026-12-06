@@ -44,7 +44,7 @@ export const DEMO_PET_PROFILE: PetProfile = {
   veterinarian: 'Dra. Camila Morales (Clínica VetCare)',
   veterinarianPhone: '+57 320 000 0000',
   notes: 'Mascota alegre y activa. Secar cuidadosamente las orejas tras cada baño.',
-  photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/4/45/English_Cocker_Spaniel_6.jpg'
+  photoUrl: '/demo-boby.jpg'
 };
 
 /**
