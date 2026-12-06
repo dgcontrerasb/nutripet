@@ -5,12 +5,8 @@ import {
   Calendar,
   CheckCircle2,
   Droplets,
-  Beef,
-  Package,
   SlidersHorizontal,
-  ChevronRight,
-  ChevronDown,
-  Scale
+  ChevronDown
 } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
 import { CountryFlag, FlagCode } from './CountryFlag';
@@ -25,6 +21,8 @@ interface Props {
   petType?: 'dog' | 'cat';
   selectedDiet?: 'kibble' | 'mixed' | 'barf';
   onDietChange?: (diet: 'kibble' | 'mixed' | 'barf') => void;
+  /** Distilled layout: zero card-in-card, omits redundant ration hero when shown above. */
+  distilled?: boolean;
 }
 
 interface CurrencyConfig {
@@ -131,7 +129,8 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
   barfDailyGrams,
   petName,
   selectedDiet = 'kibble',
-  onDietChange
+  onDietChange,
+  distilled = false
 }) => {
   const { lang, isEn } = useLanguage();
   const currencies = isEn ? CURRENCIES_EN : CURRENCIES_ES;
@@ -281,20 +280,30 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
   const costDecimals = ['USD', 'CAD', 'GBP', 'AUD', 'EUR', 'PLN'].includes(curr.code) ? 2 : 0;
 
   return (
-    <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4 transition-all">
+    <div
+      className={
+        distilled
+          ? 'bg-white/95 dark:bg-stone-900/90 border border-stone-900/10 dark:border-white/10 rounded-2xl p-4 sm:p-6 space-y-5 transition-all'
+          : 'bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4 transition-all'
+      }
+    >
 
       {/* Cabecera sin textos cortados */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800 gap-2">
+      <div className="flex flex-wrap items-center justify-between pb-3.5 border-b border-stone-900/8 dark:border-white/10 gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4" />
-          </div>
+          {!distilled && (
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </div>
+          )}
           <div className="min-w-0">
-            <h3 className="font-heading font-extrabold text-sm text-stone-900 dark:text-stone-100 leading-tight">
-              {isEn ? 'Nutrition & Budget' : 'Diagnóstico Nutricional'}
+            <h3 className="font-heading font-extrabold text-sm sm:text-base text-stone-900 dark:text-stone-100 leading-tight">
+              {distilled
+                ? (isEn ? 'Bag Duration & Budget' : 'Duración del Saco y Presupuesto')
+                : (isEn ? 'Nutrition & Budget' : 'Diagnóstico Nutricional')}
             </h3>
-            <p className="text-[10px] text-stone-500 dark:text-stone-400 truncate">
-              {isEn ? `Portions & food cost for ${petName}` : `Rendimiento y costo de comida para ${petName}`}
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              {isEn ? `Food yield & real cost for ${petName}` : `Rendimiento y costo real de comida para ${petName}`}
             </p>
           </div>
         </div>
@@ -351,48 +360,50 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Selector de Esquema de Alimentación */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 bg-stone-100/80 dark:bg-stone-800/80 rounded-xl text-[11px] font-bold">
-        <button
-          type="button"
-          onClick={() => handleDietSelect('kibble')}
-          className={`py-2 px-1.5 rounded-lg transition-all text-center truncate cursor-pointer ${
-            currentDiet === 'kibble'
-              ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          {isEn ? '🥣 Dry Kibble' : '🥣 Croquetas'}
-        </button>
-        <button
-          type="button"
-          onClick={() => handleDietSelect('mixed')}
-          className={`py-2 px-1.5 rounded-lg transition-all text-center truncate cursor-pointer ${
-            currentDiet === 'mixed'
-              ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          {isEn ? '🥩 Mixed Diet' : '🥩 Dieta Mixta'}
-        </button>
-        <button
-          type="button"
-          onClick={() => handleDietSelect('barf')}
-          className={`py-2 px-1.5 rounded-lg transition-all text-center truncate cursor-pointer ${
-            currentDiet === 'barf'
-              ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          {isEn ? '🥗 100% Raw/BARF' : '🥗 100% BARF'}
-        </button>
-      </div>
+      {/* Selector de Esquema de Alimentación (en modo distilled ya vive arriba en la banda protagonista) */}
+      {!distilled && (
+        <div className="grid grid-cols-3 gap-1.5 p-1 bg-stone-100/80 dark:bg-stone-800/80 rounded-xl text-[11px] font-bold">
+          <button
+            type="button"
+            onClick={() => handleDietSelect('kibble')}
+            className={`py-2 px-1.5 rounded-lg transition-all text-center truncate cursor-pointer ${
+              currentDiet === 'kibble'
+                ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+            }`}
+          >
+            {isEn ? '🥣 Dry Kibble' : '🥣 Croquetas'}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDietSelect('mixed')}
+            className={`py-2 px-1.5 rounded-lg transition-all text-center truncate cursor-pointer ${
+              currentDiet === 'mixed'
+                ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+            }`}
+          >
+            {isEn ? '🥩 Mixed Diet' : '🥩 Dieta Mixta'}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDietSelect('barf')}
+            className={`py-2 px-1.5 rounded-lg transition-all text-center truncate cursor-pointer ${
+              currentDiet === 'barf'
+                ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+            }`}
+          >
+            {isEn ? '🥗 100% Raw/BARF' : '🥗 100% BARF'}
+          </button>
+        </div>
+      )}
 {/* VISTA 1: REPORTE PRINCIPAL */}
       {activeView === 'report' ? (
-        <div className="space-y-2.5 sm:space-y-3.5 animate-fade-in">
+        <div className="space-y-4 animate-fade-in">
 
           {/* Ración Diaria: 100% Croquetas */}
-          {currentDiet === 'kibble' && (
+          {!distilled && currentDiet === 'kibble' && (
             <div className="py-2.5 px-3 sm:p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between">
               <div>
                 <span className="text-[9px] sm:text-[10px] uppercase font-bold text-emerald-800 dark:text-emerald-300 block">
@@ -415,7 +426,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           )}
 
           {/* Ración Diaria: Dieta Mixta Compacta (Ahorro del 50% de alto en móvil) */}
-          {currentDiet === 'mixed' && (
+          {!distilled && currentDiet === 'mixed' && (
             <div className="grid grid-cols-2 gap-2">
               <div className="py-2 px-2.5 sm:p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 text-center flex flex-col justify-center">
                 <span className="text-[9px] sm:text-[10px] font-bold text-emerald-800 dark:text-emerald-300 block uppercase tracking-tight">
@@ -450,7 +461,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           )}
 
           {/* Ración Diaria: 100% BARF */}
-          {currentDiet === 'barf' && (
+          {!distilled && currentDiet === 'barf' && (
             <div className="py-2.5 px-3 sm:p-3.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
               <div>
                 <span className="text-[9px] sm:text-[10px] uppercase font-bold text-stone-700 dark:text-stone-300 block">
@@ -511,41 +522,71 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
             </div>
           )}
 
-          {/* Tarjetas de Presupuesto */}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block mb-0.5">
-                {isEn ? 'Duration' : 'Duración'}
+          {/* Métricas de Presupuesto (en modo distilled: fila tipográfica abierta sin card-in-card) */}
+          <div
+            className={
+              distilled
+                ? 'grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x divide-stone-900/10 dark:divide-white/10 py-3 border-y border-stone-900/8 dark:border-white/10'
+                : 'grid grid-cols-3 gap-2'
+            }
+          >
+            <div
+              className={
+                distilled
+                  ? 'sm:pr-5 flex sm:block items-baseline justify-between'
+                  : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center'
+              }
+            >
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block sm:mb-1">
+                {isEn ? 'Bag Duration' : 'Duración del Saco'}
               </span>
-              <span className="text-base font-bold text-stone-900 dark:text-stone-100 font-tabular block leading-tight">
-                <AnimatedCounter value={durationDaysInt} /> {isEn ? 'days' : 'días'}
-              </span>
-              <span className="text-[9px] text-stone-400">~{durationMonths} {isEn ? 'months' : 'meses'}</span>
+              <div className="text-right sm:text-left">
+                <span className={`${distilled ? 'text-xl sm:text-2xl' : 'text-base'} font-extrabold text-stone-900 dark:text-stone-100 font-tabular block leading-tight`}>
+                  <AnimatedCounter value={durationDaysInt} /> {isEn ? 'days' : 'días'}
+                </span>
+                <span className="text-[11px] text-stone-500 dark:text-stone-400">~{durationMonths} {isEn ? 'months' : 'meses'}</span>
+              </div>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block mb-0.5">
+            <div
+              className={
+                distilled
+                  ? 'sm:px-5 flex sm:block items-baseline justify-between border-t sm:border-t-0 border-stone-900/8 dark:border-white/10 pt-3 sm:pt-0'
+                  : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center'
+              }
+            >
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block sm:mb-1">
                 {isEn ? 'Daily Cost' : 'Costo Diario'}
               </span>
-              <span className="text-base font-bold text-stone-900 dark:text-stone-100 font-tabular block leading-tight">
-                {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? costPerDay : Math.round(costPerDay)} decimals={costDecimals} />
-              </span>
-              <span className="text-[9px] text-stone-400">{isEn ? 'Est. spend' : 'Gasto real'}</span>
+              <div className="text-right sm:text-left">
+                <span className={`${distilled ? 'text-xl sm:text-2xl text-emerald-700 dark:text-emerald-400' : 'text-base text-stone-900 dark:text-stone-100'} font-extrabold font-tabular block leading-tight`}>
+                  {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? costPerDay : Math.round(costPerDay)} decimals={costDecimals} />
+                </span>
+                <span className="text-[11px] text-stone-500 dark:text-stone-400">{isEn ? 'Est. spend' : 'Gasto diario'}</span>
+              </div>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block mb-0.5">
-                {isEn ? 'Monthly Budget' : 'Presupuesto Mes'}
+            <div
+              className={
+                distilled
+                  ? 'sm:pl-5 flex sm:block items-baseline justify-between border-t sm:border-t-0 border-stone-900/8 dark:border-white/10 pt-3 sm:pt-0'
+                  : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center'
+              }
+            >
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block sm:mb-1">
+                {isEn ? 'Monthly Budget' : 'Presupuesto Mensual'}
               </span>
-              <span className="text-base font-bold text-stone-900 dark:text-stone-100 font-tabular block leading-tight">
-                {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? monthlyBudget : Math.round(monthlyBudget)} decimals={costDecimals} />
-              </span>
-              <span className="text-[9px] text-stone-400">{isEn ? '30.4 days' : '30.4 días'}</span>
+              <div className="text-right sm:text-left">
+                <span className={`${distilled ? 'text-xl sm:text-2xl' : 'text-base'} font-extrabold text-stone-900 dark:text-stone-100 font-tabular block leading-tight`}>
+                  {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? monthlyBudget : Math.round(monthlyBudget)} decimals={costDecimals} />
+                </span>
+                <span className="text-[11px] text-stone-500 dark:text-stone-400">{isEn ? '30.4 days' : '30.4 días'}</span>
+              </div>
             </div>
           </div>
 
           {/* Fecha Estimada */}
-          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 text-[11px] text-stone-700 dark:text-stone-300 flex items-center gap-2">
+          <div className={distilled ? 'text-xs text-stone-600 dark:text-stone-300 flex items-start sm:items-center gap-2' : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 text-[11px] text-stone-700 dark:text-stone-300 flex items-center gap-2'}>
             <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>
               {isEn ? (

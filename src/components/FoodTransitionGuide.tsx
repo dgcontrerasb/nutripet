@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RefreshCw, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Bell, Sparkles } from 'lucide-react';
+import { RefreshCw, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Bell } from 'lucide-react';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
 

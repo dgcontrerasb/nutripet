@@ -57,8 +57,6 @@ export async function downloadElementAsPdf(
       windowHeight: clone.scrollHeight
     });
 
-    const imageData = canvas.toDataURL('image/jpeg', 0.92);
-
     const pdf = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',

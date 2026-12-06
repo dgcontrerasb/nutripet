@@ -2,25 +2,16 @@ import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom';
 import { auth } from './lib/firebase';
 import {
-  Calculator,
-  Scale,
   Sparkles,
   Camera,
   Trash2,
-  Palette,
-  Image as ImageIcon,
-  X,
   MessageCircle,
-  FileText,
   Lock,
-  Loader2,
-  Save,
-  CheckCircle2,
   Award,
   ChevronRight
 } from 'lucide-react';
 import { PetProfile, CalculationResult, BreedInfo, AppTab } from './types';
-import { calculatePetNutrition, POPULAR_BREEDS } from './data';
+import { calculatePetNutrition, POPULAR_BREEDS, getSuggestedIdealWeight } from './data';
 import { DEMO_PET_PROFILE } from './data/demoPet';
 import { UnifiedFoodCalculator } from './components/UnifiedFoodCalculator';
 import { FoodTransitionGuide } from './components/FoodTransitionGuide';
@@ -51,88 +42,19 @@ const FeedbackModal = React.lazy(() => import('./components/FeedbackModal').then
 const SpotlightTour = React.lazy(() => import('./components/SpotlightTour').then(m => ({ default: m.SpotlightTour })));
 import { usePets } from './context/PetContext';
 import { useLanguage, parseTabFromPath } from './context/LanguageContext';
-import { useBgPreferences } from './hooks/useBgPreferences';
 import {
   displayWeightValue,
+  displayPortionValue,
   formatWeight,
   formatWaterRange,
   lbToKg,
+  portionUnit,
   weightUnit,
   sanitizeDecimalInput,
   parseDecimalInput,
   validateWeightBySpecies
 } from './utils/units';
 import { getLocalizedBreed } from './i18n/breedsEn';
-
-interface BackgroundLayerProps {
-  bgTheme: string;
-  bgIntensity: string;
-  customBgImage: string | null;
-  darkMode: boolean;
-}
-
-const BackgroundLayer = React.memo(function BackgroundLayer({
-  bgTheme,
-  bgIntensity,
-  customBgImage,
-  darkMode
-}: BackgroundLayerProps) {
-  const overlayAlpha1 = bgIntensity === 'vivid' ? 0.35 : bgIntensity === 'bold' ? 0.55 : 0.75;
-  const overlayAlpha2 = bgIntensity === 'vivid' ? 0.45 : bgIntensity === 'bold' ? 0.65 : 0.82;
-  const overlayColor = darkMode ? '12, 10, 9' : '255, 255, 255';
-
-  let customStyle: React.CSSProperties = {};
-  if (bgTheme === 'custom' && customBgImage) {
-    customStyle = {
-      backgroundImage: `linear-gradient(rgba(${overlayColor}, ${overlayAlpha1}), rgba(${overlayColor}, ${overlayAlpha2})), url(${customBgImage})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    };
-  } else if (bgTheme === 'puppies') {
-    customStyle = {
-      backgroundImage: `linear-gradient(rgba(${overlayColor}, ${overlayAlpha1}), rgba(${overlayColor}, ${overlayAlpha2})), url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1920&q=80')`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    };
-  } else if (bgTheme === 'nature') {
-    const col1 = darkMode ? overlayColor : '240, 253, 244';
-    const col2 = darkMode ? overlayColor : '236, 253, 245';
-    customStyle = {
-      backgroundImage: `linear-gradient(rgba(${col1}, ${overlayAlpha1}), rgba(${col2}, ${overlayAlpha2})), url('https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1920&q=80')`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    };
-  }
-
-  let bgClass = darkMode ? 'bg-paws-pattern-dark' : 'bg-paws-pattern';
-  if (bgTheme === 'custom' || bgTheme === 'nature' || bgTheme === 'puppies') {
-    bgClass = '';
-  } else if (bgTheme === 'warm') {
-    bgClass = darkMode ? 'bg-warm-pattern-dark' : 'bg-warm-pattern';
-  } else if (bgTheme === 'mint') {
-    bgClass = darkMode ? 'bg-mint-pattern-dark' : 'bg-mint-pattern';
-  } else if (bgTheme === 'sky') {
-    bgClass = darkMode ? 'bg-sky-pattern-dark' : 'bg-sky-pattern';
-  } else if (bgTheme === 'ocean') {
-    bgClass = darkMode ? 'bg-ocean-pattern-dark' : 'bg-ocean-pattern';
-  } else if (bgTheme === 'sunset') {
-    bgClass = darkMode ? 'bg-sunset-pattern-dark' : 'bg-sunset-pattern';
-  } else if (bgTheme === 'forest') {
-    bgClass = darkMode ? 'bg-forest-pattern-dark' : 'bg-forest-pattern';
-  } else if (bgTheme === 'lavender') {
-    bgClass = darkMode ? 'bg-lavender-pattern-dark' : 'bg-lavender-pattern';
-  } else if (bgTheme === 'night') {
-    bgClass = 'bg-night-pattern text-stone-100';
-  }
-
-  return (
-    <div
-      className={`fixed inset-0 pointer-events-none -z-50 transition-colors duration-300 ${bgClass}`}
-      style={customStyle}
-      aria-hidden="true"
-    />
-  );
-});
 
 const TAB_TITLES: Record<'es' | 'en', Record<AppTab, string>> = {
   es: {
@@ -167,18 +89,6 @@ export default function App() {
   const { lang, isEn, tabPath, signInPath } = useLanguage();
   const { activePet, updatePetLocal, savePet, updateSubscription, isProOrTrial, trialDaysRemaining, user, isSavingPet, loading: isPetsLoading } = usePets();
   const isAdminUser = user?.email?.toLowerCase() === 'dgcontrerasb@gmail.com';
-
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    return localStorage.getItem('nutripet_sidebar_collapsed') === 'true';
-  });
-
-  useEffect(() => {
-    const handleToggle = () => {
-      setIsSidebarCollapsed(localStorage.getItem('nutripet_sidebar_collapsed') === 'true');
-    };
-    window.addEventListener('sidebar_toggle', handleToggle);
-    return () => window.removeEventListener('sidebar_toggle', handleToggle);
-  }, []);
 
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     const saved = localStorage.getItem('nutripet_dark_mode');
@@ -369,12 +279,28 @@ export default function App() {
 
   const handleSelectTab = setActiveTab;
 
-  const [isBiometricsExpanded, setIsBiometricsExpanded] = useState<boolean>(() => !activePet);
+  const [calculatorSubTab, setCalculatorSubTab] = useState<'budget' | 'biometrics' | 'breed'>('budget');
+  const [demoDietPreview, setDemoDietPreview] = useState<'kibble' | 'mixed' | 'barf'>('kibble');
   const [weightInputText, setWeightInputText] = useState<string>(() =>
     profile.weightKg ? String(displayWeightValue(profile.weightKg, lang)) : ''
   );
+  const [idealWeightInputText, setIdealWeightInputText] = useState<string>(() =>
+    profile.idealWeightKg ? String(displayWeightValue(profile.idealWeightKg, lang)) : ''
+  );
   const [weightValidationError, setWeightValidationError] = useState<string | null>(null);
   const [photoLoadError, setPhotoLoadError] = useState<boolean>(false);
+
+  const activeDiet: 'kibble' | 'mixed' | 'barf' = isProfileEmpty
+    ? demoDietPreview
+    : (profile.diet || 'kibble');
+
+  const handleDietSelectGlobal = useCallback((nextDiet: 'kibble' | 'mixed' | 'barf') => {
+    if (isProfileEmpty) {
+      setDemoDietPreview(nextDiet);
+      return;
+    }
+    setProfile(prev => ({ ...prev, diet: nextDiet }));
+  }, [isProfileEmpty]);
 
   const openQuickCreatePet = useCallback((preferredType?: 'dog' | 'cat') => {
     window.dispatchEvent(
@@ -390,17 +316,11 @@ export default function App() {
       return;
     }
     setActiveTab('calculator');
-    setIsBiometricsExpanded(true);
+    setCalculatorSubTab('biometrics');
     setTimeout(() => {
       document.getElementById('calculator-biometrics-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
   }, [isProfileEmpty, openQuickCreatePet, setActiveTab]);
-
-  useEffect(() => {
-    if (activePet) {
-      setIsBiometricsExpanded(false);
-    }
-  }, [activePet?.id]);
 
   useEffect(() => {
     setPhotoLoadError(false);
@@ -408,6 +328,7 @@ export default function App() {
 
   useEffect(() => {
     setWeightInputText(profile.weightKg ? String(displayWeightValue(profile.weightKg, lang)) : '');
+    setIdealWeightInputText(profile.idealWeightKg ? String(displayWeightValue(profile.idealWeightKg, lang)) : '');
     setWeightValidationError(null);
   }, [profile.id, profile.type, lang]);
 
@@ -444,15 +365,12 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
   }, [activeTab]);
 
-  const { bgTheme, setBgTheme, customBgImage, setCustomBgImage, bgIntensity, setBgIntensity } = useBgPreferences(user);
-  const [showBgModal, setShowBgModal] = useState<boolean>(false);
   const [showShareModal, setShowShareModal] = useState<boolean>(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false);
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const bgFileInputRef = useRef<HTMLInputElement>(null);
 
   const result: CalculationResult = useMemo(() => {
     return calculatePetNutrition(profile);
@@ -466,6 +384,11 @@ export default function App() {
   const availableBreeds = useMemo(() => {
     return POPULAR_BREEDS.filter(b => b.type === profile.type).map(b => getLocalizedBreed(b, lang)!);
   }, [profile.type, lang]);
+
+  const suggestedIdealWeightKg = useMemo(
+    () => getSuggestedIdealWeight({ ...profile, idealWeightKg: undefined }),
+    [profile.breedId, profile.weightKg, profile.condition]
+  );
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -582,68 +505,12 @@ export default function App() {
     setWeightValidationError(null);
   };
 
-  const handleBgImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 12 * 1024 * 1024) {
-        alert(
-          isEn
-            ? 'Please select an image under 12MB'
-            : 'Por favor selecciona una imagen de menos de 12MB'
-        );
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const rawBase64 = reader.result as string;
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxDim = 1600;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height && width > maxDim) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else if (height > maxDim) {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            const optimizedBase64 = canvas.toDataURL('image/jpeg', 0.82);
-            setCustomBgImage(optimizedBase64);
-            setBgTheme('custom');
-          } else {
-            setCustomBgImage(rawBase64);
-            setBgTheme('custom');
-          }
-        };
-        img.onerror = () => {
-          setCustomBgImage(rawBase64);
-          setBgTheme('custom');
-        };
-        img.src = rawBase64;
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   return (
     <div
-      className={`min-h-screen flex flex-col transition-colors duration-300 ${darkMode ? 'dark text-stone-100' : 'text-stone-800'}`}
+      className={`min-h-screen flex flex-col transition-colors duration-300 ${
+        darkMode ? 'dark bg-[#0f1512] text-stone-100' : 'bg-[#f5f4f0] text-stone-800'
+      }`}
     >
-      <BackgroundLayer
-        bgTheme={bgTheme}
-        bgIntensity={bgIntensity}
-        customBgImage={customBgImage}
-        darkMode={darkMode}
-      />
 
       {/* Franja informativa a ancho completo en flujo normal (se oculta al hacer scroll) */}
       <div className="w-full bg-stone-900 text-stone-300 text-xs py-1.5 px-4 text-center font-medium no-print">
@@ -681,7 +548,6 @@ export default function App() {
             isProOrTrial={isProOrTrial}
             trialDaysRemaining={trialDaysRemaining}
             onOpenSubscriptionModal={() => setShowSubscriptionModal(true)}
-            onOpenBgModal={() => setShowBgModal(true)}
             onOpenAdminModal={isAdminUser ? () => setShowAdminModal(true) : undefined}
             onOpenFeedbackModal={() => setShowFeedbackModal(true)}
             petName={activePet ? activePet.name : (isEn ? 'Demo preview' : 'Vista de ejemplo')}
@@ -693,547 +559,32 @@ export default function App() {
           />
         </div>
 
-        {/* Modal Selector de Fondo e Imagen */}
-        {showBgModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs no-print animate-fade-in overflow-y-auto">
-            <div className="bg-white dark:bg-stone-900 rounded-3xl p-5 sm:p-7 max-w-md w-full shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4 sm:space-y-5 max-h-[90vh] overflow-y-auto my-auto transition-colors">
-              <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3 sticky top-0 bg-white dark:bg-stone-900 z-10">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                    <Palette className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-base sm:text-lg leading-tight">
-                      {isEn ? 'Customize Background' : 'Personalizar Fondo'}
-                    </h3>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                      {isEn ? 'Built-in themes or your own photo' : 'Diseños marcados o tu propia foto'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setShowBgModal(false)}
-                  className="w-8 h-8 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Subir Imagen Propia */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                  {isEn ? 'Your Custom Background Image' : 'Tu Propia Imagen de Fondo'}
-                </label>
-                <input
-                  ref={bgFileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleBgImageUpload}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => bgFileInputRef.current?.click()}
-                  className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-emerald-300 dark:border-emerald-700/80 hover:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
-                >
-                  <ImageIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span className="text-center">
-                    {isEn ? 'Upload photo from your device' : 'Subir foto desde tu dispositivo'}
-                  </span>
-                </button>
-                {customBgImage && (
-                  <div className="flex items-center justify-between px-3 py-2 bg-stone-50 dark:bg-stone-800/80 rounded-xl border border-stone-200 dark:border-stone-700 text-xs">
-                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold truncate max-w-[200px]">
-                      {isEn ? '✓ Custom image saved' : '✓ Imagen personalizada guardada'}
-                    </span>
-                    <button
-                      onClick={() => {
-                        setCustomBgImage(null);
-                        setBgTheme('paws');
-                      }}
-                      className="text-red-500 hover:text-red-700 dark:hover:text-red-400 font-bold cursor-pointer"
-                    >
-                      {isEn ? 'Remove' : 'Eliminar'}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Temas Listos */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                  {isEn ? 'Themes & Textures' : 'Temas y Texturas'}
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <button
-                    onClick={() => setBgTheme('paws')}
-                    className={`p-2.5 sm:p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                      bgTheme === 'paws'
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-200 font-bold shadow-xs'
-                        : 'border-stone-200 dark:border-stone-700 hover:border-stone-300 text-stone-700 dark:text-stone-300 bg-stone-100/70 dark:bg-stone-800/60'
-                    }`}
-                  >
-                    <div className="text-lg sm:text-xl mb-0.5">🐾</div>
-                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-tight">{isEn ? 'Paws' : 'Huellas'}</div>
-                    <div className="text-[10px] text-stone-600 dark:text-stone-400">{isEn ? 'Subtle paw prints' : 'Patitas visibles'}</div>
-                  </button>
-
-                  <button
-                    onClick={() => setBgTheme('warm')}
-                    className={`p-2.5 sm:p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                      bgTheme === 'warm'
-                        ? 'border-amber-600 bg-amber-50 dark:bg-amber-950/50 text-amber-950 dark:text-amber-200 font-bold shadow-xs'
-                        : 'border-stone-200 dark:border-stone-700 hover:border-stone-300 text-stone-700 dark:text-stone-300 bg-[#f7eedb] dark:bg-stone-800/60'
-                    }`}
-                  >
-                    <div className="text-lg sm:text-xl mb-0.5">☕</div>
-                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-tight">{isEn ? 'Warm Amber' : 'Ámbar Cálido'}</div>
-                    <div className="text-[10px] text-stone-600 dark:text-stone-400">{isEn ? 'Soft sand tone' : 'Arena suave'}</div>
-                  </button>
-
-                  <button
-                    onClick={() => setBgTheme('puppies')}
-                    className={`p-2.5 sm:p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                      bgTheme === 'puppies'
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-200 font-bold shadow-xs'
-                        : 'border-stone-200 dark:border-stone-700 hover:border-stone-300 text-stone-700 dark:text-stone-300 bg-stone-50 dark:bg-stone-800/60'
-                    }`}
-                  >
-                    <div className="text-lg sm:text-xl mb-0.5">🐕❤️</div>
-                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-tight">{isEn ? 'Real Puppy' : 'Perrito Real'}</div>
-                    <div className="text-[10px] text-stone-600 dark:text-stone-400">{isEn ? 'Photo backdrop' : 'Fotografía fondo'}</div>
-                  </button>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setShowBgModal(false)}
-                className="w-full py-2.5 bg-stone-900 hover:bg-stone-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm cursor-pointer transition-colors active:scale-98"
-              >
-                {isEn ? 'Done' : 'Listo'}
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Contenido Principal con Respiro Armónico y Equilibrado */}
         <main className="flex-grow flex-1 w-full px-3 sm:px-5 lg:pl-3 lg:pr-6 pt-2 sm:pt-3 pb-10 lg:pb-8 space-y-3 sm:space-y-4 overflow-x-hidden">
-          {/* VISTA 1: CALCULADORA Y FICHA CLÍNICA OFICIAL */}
-          {activeTab === 'calculator' && (
-            <div className="w-full animate-fade-in flex flex-col xl:flex-row items-start gap-4 sm:gap-6">
+          {/* VISTA 1: PANTALLA PRINCIPAL DISTILL — VARIANTE 3 CON BANDA VERDE BOSQUE */}
+          {activeTab === 'calculator' && (() => {
+            const pUnit = portionUnit(lang);
+            const kibbleDaily = result.kibbleDailyGrams;
+            const barfDaily = result.barfBreakdown?.totalGrams || Math.round(kibbleDaily * 2.1);
+            const mixedKibble = Math.round(kibbleDaily * 0.5);
+            const mixedFresh = Math.round(barfDaily * 0.5);
+            const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
 
-              {/* 🟢 BANNER HERO VERDE EN MÓVIL (PRIMERO EN PANTALLAS PEQUEÑAS) */}
-              <div className="block lg:hidden w-full relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#143826] via-[#1a4a32] to-[#123020] text-[#faf8f5] px-3.5 py-3 border border-[#2a5940] shadow-xs text-center flex-col items-center justify-center no-print">
-                <div className="relative z-10 space-y-1 max-w-lg mx-auto">
-                  <div className="inline-flex items-center justify-center gap-1.5 text-[9.5px] font-mono uppercase tracking-widest text-emerald-200/90 bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                    <Award className="w-3 h-3 text-amber-400 shrink-0" />
-                    <span>{isEn ? 'Official Nutritional Formula' : 'Fórmula Nutricional Oficial'}</span>
-                  </div>
-                  <h1 className="text-sm font-editorial font-semibold tracking-tight text-white leading-tight">
-                    {isEn ? (
-                      <>Clinical Profile & <span className="font-editorial italic font-normal text-amber-300">Official Guidance</span></>
-                    ) : (
-                      <>Ficha Médica & <span className="font-editorial italic font-normal text-amber-300">Recomendaciones Oficiales</span></>
-                    )}
-                  </h1>
-                  <p className="text-[10px] text-emerald-100/80 leading-relaxed font-normal">
-                    {isEn
-                      ? `Certified nutritional profile for ${profile.name} based on FEDIAF & NRC international standards.`
-                      : `Perfil clínico certificado para ${profile.name} según pautas internacionales FEDIAF & NRC.`}
-                  </p>
-                </div>
-              </div>
-              
-              {/* Bloque Calculadora: 5 cols izquierda + 7 cols derecha fluido */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-start flex-1 w-full">
+            return (
+              <div className="w-full animate-fade-in flex flex-col xl:flex-row items-start gap-5">
 
-                {/* 📌 COLUMNA IZQUIERDA (5 COLS): BIOMÉTRICOS LIMPIOS + ASISTENTE CALCULADOR */}
-                <div className="lg:col-span-5 space-y-3 sm:space-y-4">
+                {/* COLUMNA PRINCIPAL FLUIDA (Móvil 100% · Desktop equilibrado junto al rail derecho) */}
+                <div className="flex-1 min-w-0 w-full space-y-4">
 
-                  {/* 1.1 Biométricos Puros */}
-                  <div id="calculator-biometrics-box" className="glass-card dark:bg-stone-900/90 dark:border-stone-800 rounded-2xl p-3 sm:p-5 shadow-2xs space-y-2.5 sm:space-y-3.5 no-print transition-all">
-                    <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-2 sm:pb-2.5">
-                      <div>
-                        <h2 className="font-heading font-extrabold text-xs sm:text-base text-stone-900 dark:text-stone-100 flex items-center gap-1.5 sm:gap-2">
-                          <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />
-                          {isEn ? 'Biometric Profile' : 'Perfil Biométrico'}
-                        </h2>
-                        <p className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">
-                          {isEn ? `Physiological data for ${profile.name}` : `Datos fisiológicos de ${profile.name}`}
-                        </p>
-                      </div>
-
-                      {activePet && (
-                        <button
-                          type="button"
-                          onClick={() => setIsBiometricsExpanded(prev => !prev)}
-                          className="px-2.5 py-1 sm:px-2.5 sm:py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-[11px] sm:text-xs font-bold hover:bg-stone-100 transition-all cursor-pointer shadow-2xs shrink-0"
-                        >
-                          {isBiometricsExpanded ? (isEn ? '✕ Hide' : '✕ Ocultar') : (isEn ? '✏️ Edit' : '✏️ Editar')}
-                        </button>
-                      )}
-                    </div>
-                    {isProfileEmpty && (
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/70 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-[11px] sm:text-xs font-extrabold text-amber-900 dark:text-amber-200 leading-snug">
-                            {isEn
-                              ? 'Demo preview · Create your pet in 10s to edit'
-                              : 'Vista de ejemplo · Crea tu mascota en 10 s para editar'}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => openQuickCreatePet()}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#143826] hover:bg-[#1a4a32] text-white text-[10px] sm:text-[11px] font-bold shrink-0 cursor-pointer transition-colors"
-                        >
-                          {isEn ? 'Create pet' : 'Crear mascota'}
-                        </button>
-                      </div>
-                    )}
-
-                    {!isBiometricsExpanded && activePet ? (
-                      <div
-                        onClick={() => setIsBiometricsExpanded(true)}
-                        className="p-2.5 sm:p-3 rounded-xl bg-stone-50/90 dark:bg-stone-800/70 border border-stone-200 dark:border-stone-750 flex items-center justify-between gap-2.5 animate-fade-in cursor-pointer hover:bg-stone-100/90 transition-colors"
-                      >
-                        <div className="space-y-0.5 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs sm:text-sm font-black text-stone-900 dark:text-stone-100 truncate">{profile.name}</span>
-                            <span className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 shrink-0">
-                              {profile.type === 'dog' ? (isEn ? '🐶 Dog' : '🐶 Perro') : (isEn ? '🐱 Cat' : '🐱 Gato')}
-                            </span>
-                            {profile.isEstimatedProfile && (
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 shrink-0">
-                                {isEn ? 'Estimated profile · Adjust' : 'Perfil estimado · Ajustar'}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[10px] sm:text-[11px] text-stone-600 dark:text-stone-400 truncate">
-                            {formatWeight(profile.weightKg, lang)} • {selectedBreedInfo ? selectedBreedInfo.name : (isEn ? 'Unspecified breed' : 'Raza no definida')}
-                          </p>
-                        </div>
-                        <span className="text-[11px] sm:text-xs text-stone-400 dark:text-stone-500 font-semibold shrink-0 select-none">
-                          {isEn ? 'Edit →' : 'Modificar →'}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5 sm:space-y-3 animate-fade-in">
-                        {/* Foto Oficial */}
-                        <div className="p-2.5 sm:p-3 bg-stone-50/80 dark:bg-stone-800/60 rounded-xl border border-stone-200 dark:border-stone-750 space-y-1.5 sm:space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 flex items-center gap-1 sm:gap-1.5">
-                              <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600 dark:text-emerald-400" />
-                              {isEn ? 'Profile Photo' : 'Foto Oficial'}
-                            </span>
-                            {profile.photoUrl && (
-                              <button
-                                type="button"
-                                onClick={removePhoto}
-                                className="text-[9px] sm:text-[10px] font-semibold text-red-600 dark:text-red-400 hover:text-red-700 flex items-center gap-1 cursor-pointer"
-                              >
-                                <Trash2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> {isEn ? 'Remove' : 'Quitar'}
-                              </button>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2.5 sm:gap-3">
-                            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white dark:bg-stone-900 border border-dashed border-stone-300 dark:border-stone-700 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
-                              {profile.photoUrl && !photoLoadError ? (
-                                <img
-                                  src={profile.photoUrl}
-                                  alt=""
-                                  onError={() => setPhotoLoadError(true)}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <span className="text-lg sm:text-xl" aria-hidden="true">
-                                  {profile.type === 'dog' ? '🐶' : '🐱'}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex-1">
-                              <input
-                                type="file"
-                                ref={fileInputRef}
-                                accept="image/*"
-                                onChange={handlePhotoUpload}
-                                className="hidden"
-                                id="upload-pet-photo"
-                              />
-                              <label
-                                htmlFor={isProfileEmpty ? undefined : 'upload-pet-photo'}
-                                onClick={(e) => {
-                                  if (isProfileEmpty) {
-                                    e.preventDefault();
-                                    openQuickCreatePet(profile.type);
-                                  }
-                                }}
-                                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-100 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 text-[11px] sm:text-xs font-bold transition-all cursor-pointer shadow-2xs w-full"
-                              >
-                                <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-stone-600 dark:text-stone-400" />
-                                {profile.photoUrl
-                                  ? (isEn ? 'Change Photo' : 'Cambiar Foto')
-                                  : (isEn ? 'Upload Photo' : 'Subir Foto')}
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Especie */}
-                        <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleTypeChange('dog')}
-                            className={`py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl border-2 flex items-center justify-center gap-1 sm:gap-1.5 font-bold text-[11px] sm:text-xs transition-all cursor-pointer ${
-                              profile.type === 'dog'
-                                ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 shadow-2xs'
-                                : 'border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 bg-white dark:bg-stone-900'
-                            }`}
-                          >
-                            <span>{isEn ? '🐶 Dog' : '🐶 Perro'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleTypeChange('cat')}
-                            className={`py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl border-2 flex items-center justify-center gap-1 sm:gap-1.5 font-bold text-[11px] sm:text-xs transition-all cursor-pointer ${
-                              profile.type === 'cat'
-                                ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 shadow-2xs'
-                                : 'border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 bg-white dark:bg-stone-900'
-                            }`}
-                          >
-                            <span>{isEn ? '🐱 Cat' : '🐱 Gato'}</span>
-                          </button>
-                        </div>
-
-                        {/* Nombre y Raza */}
-                        <div className="space-y-1.5 sm:space-y-2">
-                          <input
-                            type="text"
-                            value={profile.name}
-                            readOnly={isProfileEmpty}
-                            onClick={() => {
-                              if (isProfileEmpty) openQuickCreatePet(profile.type);
-                            }}
-                            onChange={e => {
-                              if (isProfileEmpty) {
-                                openQuickCreatePet(profile.type);
-                                return;
-                              }
-                              setProfile(prev => ({ ...prev, name: e.target.value }));
-                            }}
-                            placeholder={isEn ? 'Pet name' : 'Nombre de la mascota'}
-                            className="w-full px-2.5 sm:px-3 py-1.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-stone-800 text-xs sm:text-sm"
-                          />
-                          <select
-                            value={profile.breedId}
-                            onChange={e => {
-                              if (isProfileEmpty) {
-                                openQuickCreatePet(profile.type);
-                                return;
-                              }
-                              setProfile(prev => ({ ...prev, breedId: e.target.value }));
-                            }}
-                            className="w-full px-2.5 sm:px-3 py-1.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-stone-800 text-[11px] sm:text-xs bg-white cursor-pointer"
-                          >
-                            {availableBreeds.map(b => (
-                              <option key={b.id} value={b.id}>
-                                {b.name} ({b.typicalWeight})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        {/* Peso Actual en Tiempo Real */}
-                        <div className="space-y-1">
-                          <div className="p-2 sm:p-2.5 bg-stone-50/80 dark:bg-stone-800/80 rounded-xl border border-stone-200 dark:border-stone-750 flex items-center justify-between gap-1.5 sm:gap-2">
-                            <span className="text-[10px] sm:text-[11px] font-bold uppercase text-stone-600 dark:text-stone-300">
-                              {isEn ? 'Current Weight:' : 'Peso Actual:'}
-                            </span>
-                            <div className="flex items-center gap-1 sm:gap-1.5">
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                autoComplete="off"
-                                readOnly={isProfileEmpty}
-                                onClick={() => {
-                                  if (isProfileEmpty) openQuickCreatePet(profile.type);
-                                }}
-                                value={weightInputText}
-                                onChange={handleWeightInputChange}
-                                aria-label={isEn ? 'Current Weight' : 'Peso Actual'}
-                                className="w-16 sm:w-18 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg border border-stone-300 dark:border-stone-600 font-extrabold font-tabular text-xs sm:text-sm text-center bg-white dark:bg-stone-900"
-                              />
-                              <span className="text-[11px] sm:text-xs font-bold text-stone-500">{weightUnit(lang)}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleWeightAdjust(isEn ? -1 : -0.5)}
-                                aria-label={isEn ? 'Decrease weight' : 'Disminuir peso'}
-                                className="w-6 h-6 bg-white dark:bg-stone-700 border border-stone-300 rounded font-black text-xs cursor-pointer"
-                              >
-                                -
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleWeightAdjust(isEn ? 1 : 0.5)}
-                                aria-label={isEn ? 'Increase weight' : 'Aumentar peso'}
-                                className="w-6 h-6 bg-white dark:bg-stone-700 border border-stone-300 rounded font-black text-xs cursor-pointer"
-                              >
-                                +
-                              </button>
-                            </div>
-                          </div>
-                          {weightValidationError && (
-                            <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 px-1">
-                              {weightValidationError}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Parámetros Fisiológicos (visibles y editables para evitar suposiciones ocultas) */}
-                        {!isProfileEmpty && (
-                          <div className="p-2.5 rounded-xl bg-stone-50/80 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-750 space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                {isEn ? 'Metabolic Details' : 'Parámetros Metabólicos'}
-                              </span>
-                              {profile.isEstimatedProfile && (
-                                <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
-                                  {isEn ? 'Estimated profile · Adjust' : 'Perfil estimado · Ajustar'}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-                              <button
-                                type="button"
-                                onClick={() => setProfile(prev => ({ ...prev, neutered: !prev.neutered, isEstimatedProfile: false }))}
-                                className="px-2 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer text-center truncate"
-                                title={isEn ? 'Toggle spayed/neutered status' : 'Cambiar estado de esterilización'}
-                              >
-                                {profile.neutered
-                                  ? (isEn ? 'Neutered' : 'Esterilizado')
-                                  : (isEn ? 'Not neutered' : 'Sin esterilizar')}
-                              </button>
-
-                              <select
-                                value={Math.max(1, Math.round((profile.ageMonths || 24) / 12))}
-                                onChange={e => {
-                                  const yrs = Number(e.target.value);
-                                  const stage = yrs < 1 ? 'puppy_kitten' : yrs >= 7 ? 'senior' : 'adult';
-                                  setProfile(prev => ({ ...prev, ageMonths: yrs * 12, stage, isEstimatedProfile: false }));
-                                }}
-                                aria-label={isEn ? 'Age in years' : 'Edad en años'}
-                                className="px-2 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer"
-                              >
-                                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15].map(y => (
-                                  <option key={y} value={y}>
-                                    {isEn ? `${y} ${y === 1 ? 'yr' : 'yrs'}` : `${y} ${y === 1 ? 'año' : 'años'}`}
-                                  </option>
-                                ))}
-                              </select>
-
-                              <select
-                                value={profile.activity || 'moderate'}
-                                onChange={e => setProfile(prev => ({ ...prev, activity: e.target.value as PetProfile['activity'], isEstimatedProfile: false }))}
-                                aria-label={isEn ? 'Activity level' : 'Nivel de actividad'}
-                                className="px-2 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer"
-                              >
-                                <option value="low">{isEn ? 'Calm' : 'Tranquilo'}</option>
-                                <option value="moderate">{isEn ? 'Moderate' : 'Moderado'}</option>
-                                <option value="high">{isEn ? 'Very Active' : 'Muy Activo'}</option>
-                              </select>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Botón Guardar o Registrar Mascota */}
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (isProfileEmpty || !activePet) {
-                              openQuickCreatePet(profile.type);
-                              return;
-                            }
-                            const parsed = parseDecimalInput(weightInputText);
-                            const resolvedKg = parsed !== null ? (isEn ? lbToKg(parsed) : Number(parsed.toFixed(2))) : null;
-                            const err = validateWeightBySpecies(resolvedKg, profile.type, lang);
-                            if (err || resolvedKg === null) {
-                              setWeightValidationError(err);
-                              return;
-                            }
-                            const updatedProfile: PetProfile = {
-                              ...profile,
-                              weightKg: resolvedKg,
-                              isEstimatedProfile: false,
-                            };
-                            setProfile(updatedProfile);
-                            await savePet(updatedProfile);
-                            setSaveSuccessMessage(isEn ? 'Profile saved!' : '¡Perfil guardado!');
-                            setTimeout(() => setSaveSuccessMessage(null), 3000);
-                          }}
-                          disabled={isSavingPet}
-                          className="w-full py-2 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-black text-[11px] sm:text-xs shadow-xs transition-all cursor-pointer"
-                        >
-                          {isProfileEmpty
-                            ? (isEn ? '+ Register my real pet' : '+ Registrar mi mascota real')
-                            : (isSavingPet
-                                ? (isEn ? 'Saving...' : 'Guardando...')
-                                : (isEn ? 'Save Biometric Data' : 'Guardar Datos Biométricos'))}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 1.2 Calculadora Unificada y Diagnóstico Nutricional */}
-                  <div id="unified-food-calculator-section" className="no-print">
-                    <UnifiedFoodCalculator
-                      kibbleDailyGrams={result.kibbleDailyGrams}
-                      barfDailyGrams={result.barfBreakdown?.totalGrams || Math.round(result.kibbleDailyGrams * 2.1)}
-                      petName={profile.name}
-                      petType={profile.type}
-                      selectedDiet={profile.diet || 'kibble'}
-                      onDietChange={(newDiet) => setProfile(prev => ({ ...prev, diet: newDiet }))}
-                    />
-                  </div>
-
-                </div>
-
-                {/* 📋 COLUMNA DERECHA (7 COLS): HERO ELEGANTE + FICHA CLÍNICA + REGLAS DE TRANSICIÓN */}
-                <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
-
-                  {/* 2.1 Hero Verde Editorial Centrado (ESTRICTAMENTE OCULTO EN MÓVIL, SOLO VISIBLE EN PC) */}
-                  <div className="hidden lg:block relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#143826] via-[#1a4a32] to-[#123020] text-[#faf8f5] px-4 py-3.5 sm:px-6 sm:py-4 border border-[#2a5940] shadow-xs text-center no-print">
-                    <div className="relative z-10 space-y-1 max-w-lg mx-auto">
-                      <div className="inline-flex items-center justify-center gap-1.5 text-[9.5px] sm:text-[10px] font-mono uppercase tracking-widest text-emerald-200/90 bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                        <Award className="w-3 h-3 text-amber-400 shrink-0" />
-                        <span>{isEn ? 'Official Nutritional Formula' : 'Fórmula Nutricional Oficial'}</span>
-                      </div>
-                      <h1 className="text-sm sm:text-lg font-editorial font-semibold tracking-tight text-white leading-tight">
-                        {isEn ? (
-                          <>Clinical Profile & <span className="font-editorial italic font-normal text-amber-300">Official Guidance</span></>
-                        ) : (
-                          <>Ficha Médica & <span className="font-editorial italic font-normal text-amber-300">Recomendaciones Oficiales</span></>
-                        )}
-                      </h1>
-                      <p className="text-[10px] sm:text-xs text-emerald-100/80 leading-relaxed font-normal">
-                        {isEn
-                          ? `Certified nutritional profile for ${profile.name} based on FEDIAF & NRC international standards.`
-                          : `Perfil clínico certificado para ${profile.name} según pautas internacionales FEDIAF & NRC.`}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* 2.2 Ficha Clínica Oficial */}
-                  <div
+                  {/* 1. IDEA B: CABECERA VERDE DELGADA (#143826) + CUERPO BLANCO COMPACTO + PESTAÑAS INTEGRADAS */}
+                  <section
                     id="print-pet-sheet"
-                    className="bg-white dark:bg-[#1a231d] border border-stone-200/90 dark:border-stone-800 rounded-2xl p-3.5 sm:p-5 shadow-2xs space-y-3 sm:space-y-4 relative overflow-hidden transition-all"
+                    className="overflow-hidden rounded-2xl bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 shadow-2xs"
                   >
-                    {/* Cabecera Mascota */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-3.5 border-b border-stone-100 dark:border-stone-800 gap-3">
+                    {/* Franja superior verde bosque delgada (~56px): solo identidad + acciones */}
+                    <div className="bg-gradient-to-r from-[#143826] via-[#1a4a32] to-[#123020] text-[#faf8f5] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs">
+                        <div className="w-10 h-10 rounded-xl bg-white/12 border border-white/20 overflow-hidden shrink-0 flex items-center justify-center">
                           {profile.photoUrl && !photoLoadError ? (
                             <img
                               src={profile.photoUrl}
@@ -1242,165 +593,753 @@ export default function App() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <span className="text-2xl" aria-hidden="true">
+                            <span className="text-xl" aria-hidden="true">
                               {profile.type === 'dog' ? '🐶' : '🐱'}
                             </span>
                           )}
                         </div>
 
                         <div className="min-w-0">
-                          <div className="flex items-baseline gap-1.5">
-                            <h3 className="font-editorial text-lg sm:text-xl font-medium text-stone-900 dark:text-stone-100 leading-tight truncate">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <h1 className="font-editorial text-lg sm:text-xl font-semibold text-white leading-tight">
                               {profile.name || (isEn ? 'My Pet' : 'Mi Mascota')}
-                            </h3>
-                            <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                              ({profile.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino')})
-                            </span>
+                            </h1>
+                            {isProfileEmpty && (
+                              <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-200 border border-amber-300/30">
+                                {isEn ? 'Demo preview' : 'Vista de ejemplo'}
+                              </span>
+                            )}
+                            {(profile.isEstimatedProfile || isProfileEmpty) && (
+                              <button
+                                type="button"
+                                onClick={handleOpenBiometricsEditor}
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/12 hover:bg-white/20 text-amber-200 border border-white/15 transition-colors cursor-pointer"
+                              >
+                                <span>{isEn ? 'Estimated profile · Adjust' : 'Perfil estimado · Ajustar'}</span>
+                                <ChevronRight className="w-3 h-3" />
+                              </button>
+                            )}
                           </div>
-
-                          <div className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
-                            <p className="font-medium text-stone-700 dark:text-stone-300">
-                              {selectedBreedInfo ? selectedBreedInfo.name : (isEn ? 'Breed / Build' : 'Raza / Contextura')}
-                            </p>
-                            <p className="text-[11px] text-stone-500">
-                              {isEn ? 'Current Weight: ' : 'Peso Actual: '}
-                              <strong className="text-stone-900 dark:text-stone-100 font-semibold">{formatWeight(profile.weightKg, lang)}</strong> ·{' '}
-                              {profile.condition === 'ideal'
-                                ? (isEn ? 'Ideal Weight' : 'Peso Ideal')
-                                : profile.condition === 'overweight'
-                                ? (isEn ? 'Overweight' : 'Sobrepeso')
-                                : (isEn ? 'Underweight' : 'Bajo Peso')}
-                            </p>
-                          </div>
+                          <p className="text-[11px] sm:text-xs text-emerald-100/85 leading-snug">
+                            {selectedBreedInfo ? selectedBreedInfo.name : (profile.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino'))}
+                            {' · '}
+                            <strong className="font-tabular text-white font-semibold">{formatWeight(profile.weightKg, lang)}</strong>
+                          </p>
                         </div>
                       </div>
 
-                      <button
-                        onClick={() => setShowShareModal(true)}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium transition-all shadow-2xs cursor-pointer self-start sm:self-auto shrink-0"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5 fill-current text-[#25D366]" />
-                        <span>{isEn ? 'Share Profile' : 'Compartir Ficha'}</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">
+                        {isProfileEmpty && (
+                          <button
+                            type="button"
+                            onClick={() => openQuickCreatePet()}
+                            className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#143826] text-xs font-extrabold transition-colors cursor-pointer"
+                          >
+                            {isEn ? '+ Create my pet (10s)' : '+ Crear mi mascota (10 s)'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowShareModal(true)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/12 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5 fill-current text-[#25D366]" />
+                          <span>{isEn ? 'Share Profile' : 'Compartir Ficha'}</span>
+                        </button>
+                      </div>
                     </div>
 
-                    {/* Métricas Energéticas Clínicas Compactas (Ahorro del 40% vertical) */}
-                    {(() => {
-                      const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
-                      return (
-                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-0.5 animate-fade-in">
-                          <div className="py-1.5 px-1 sm:p-2.5 rounded-xl bg-[#faf8f5] dark:bg-[#151c17] border border-stone-200/90 dark:border-stone-800 text-center flex flex-col justify-center">
-                            <span className="text-[8px] sm:text-[9px] font-mono uppercase text-stone-500 leading-none mb-1">RER (Base)</span>
-                            <div className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 font-tabular leading-tight">
-                              {result.rer} <span className="text-[8.5px] sm:text-[10px] font-normal text-stone-400">kcal</span>
-                            </div>
-                          </div>
-
-                          <div className="py-1.5 px-1 sm:p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/60 text-center flex flex-col justify-center">
-                            <span className="text-[8px] sm:text-[9px] font-mono uppercase text-emerald-800 dark:text-emerald-300 leading-none mb-1">MER (Total)</span>
-                            <div className="text-xs sm:text-sm font-bold text-emerald-900 dark:text-emerald-200 font-tabular leading-tight">
-                              {result.mer} <span className="text-[8.5px] sm:text-[10px] font-normal text-emerald-700">kcal</span>
-                            </div>
-                          </div>
-
-                          <div className="py-1.5 px-1 sm:p-2.5 rounded-xl bg-[#faf8f5] dark:bg-[#151c17] border border-stone-200/90 dark:border-stone-800 text-center flex flex-col justify-center">
-                            <span className="text-[8px] sm:text-[9px] font-mono uppercase text-stone-500 leading-none mb-1">
-                              {isEn ? 'Daily Water' : 'Agua Diaria'}
+                    {/* Cuerpo blanco compacto: Protagonista único + calorías y agua en línea */}
+                    <div className="px-4 sm:px-6 pt-4 pb-4 space-y-4">
+                      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+                            <Award className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                            <span>
+                              {isEn ? 'Official Daily Ration · FEDIAF / NRC' : 'Ración Diaria Oficial · FEDIAF / NRC'}
                             </span>
-                            <div className="text-[10.5px] sm:text-sm font-bold text-stone-900 dark:text-stone-100 font-tabular leading-tight">
-                              {waterRange.text} <span className="text-[8.5px] sm:text-[10px] font-normal text-stone-400">{waterRange.unit}</span>
-                            </div>
                           </div>
+
+                          {activeDiet === 'kibble' && (
+                            <div>
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <span className="font-tabular text-4xl sm:text-[44px] font-black tracking-tight text-[#143826] dark:text-emerald-300 leading-none">
+                                  {displayPortionValue(kibbleDaily, lang)}
+                                </span>
+                                <span className="text-base font-bold text-stone-600 dark:text-stone-300">
+                                  {pUnit} / {isEn ? 'day' : 'día'}
+                                </span>
+                                <span className="font-editorial italic text-sm sm:text-base text-stone-500 dark:text-stone-400">
+                                  {isEn ? 'dry kibble' : 'de croquetas'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                                {isEn
+                                  ? `Split into ${result.mealsPerDay} meals of ${displayPortionValue(result.gramsPerMeal, lang)} ${pUnit}`
+                                  : `Dividido en ${result.mealsPerDay} tomas de ${result.gramsPerMeal} ${pUnit}`}
+                              </p>
+                            </div>
+                          )}
+
+                          {activeDiet === 'mixed' && (
+                            <div>
+                              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                                <span className="font-tabular text-3xl sm:text-4xl font-black tracking-tight text-[#143826] dark:text-emerald-300 leading-none">
+                                  {displayPortionValue(mixedKibble, lang)} {pUnit}
+                                </span>
+                                <span className="text-xs sm:text-sm font-semibold text-stone-500 dark:text-stone-400">
+                                  {isEn ? 'kibble +' : 'croquetas +'}
+                                </span>
+                                <span className="font-tabular text-3xl sm:text-4xl font-black tracking-tight text-emerald-700 dark:text-amber-300 leading-none">
+                                  {displayPortionValue(mixedFresh, lang)} {pUnit}
+                                </span>
+                                <span className="text-xs sm:text-sm font-semibold text-stone-500 dark:text-stone-400">
+                                  {isEn ? 'fresh / day' : 'natural / día'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                                {isEn ? 'Balanced 50 / 50 mixed ration' : 'Combinación balanceada 50 / 50 diaria'}
+                              </p>
+                            </div>
+                          )}
+
+                          {activeDiet === 'barf' && (
+                            <div>
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <span className="font-tabular text-4xl sm:text-[44px] font-black tracking-tight text-[#143826] dark:text-emerald-300 leading-none">
+                                  {displayPortionValue(barfDaily, lang)}
+                                </span>
+                                <span className="text-base font-bold text-stone-600 dark:text-stone-300">
+                                  {pUnit} / {isEn ? 'day' : 'día'}
+                                </span>
+                                <span className="font-editorial italic text-sm sm:text-base text-stone-500 dark:text-stone-400">
+                                  {isEn ? '100% raw / BARF' : 'dieta natural BARF'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                                {isEn
+                                  ? `Split into ${result.mealsPerDay} meals of ${displayPortionValue(Math.round(barfDaily / result.mealsPerDay), lang)} ${pUnit}`
+                                  : `Dividido en ${result.mealsPerDay} tomas de ${Math.round(barfDaily / result.mealsPerDay)} ${pUnit}`}
+                              </p>
+                            </div>
+                          )}
                         </div>
-                      );
-                    })()}
 
-                    {/* Fórmulas Recomendadas */}
-                    {selectedBreedInfo && (
-                      <div className="space-y-1.5 pt-2 border-t border-stone-100 dark:border-stone-800">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="w-5 h-5 rounded-md bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                              <Award className="w-3.5 h-3.5" />
-                            </span>
-                            <h4 className="font-heading font-black text-xs text-stone-900 dark:text-stone-100 truncate">
-                              {isEn ? 'Breed-Specific Nutrition · ' : 'Nutrición Específica · '}
-                              <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">{selectedBreedInfo.name}</span>
-                            </h4>
-                          </div>
-                          <span className="text-[9px] font-mono font-black uppercase text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200/50 dark:border-emerald-800/50 shrink-0">
-                            FEDIAF/NRC
+                        {/* Selector de dieta limpio sobre superficie clara */}
+                        <div className="inline-grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100 dark:bg-stone-800/90 border border-stone-900/8 dark:border-white/10 self-start md:self-auto shrink-0 no-print">
+                          {(['kibble', 'mixed', 'barf'] as const).map((dietOpt) => {
+                            const isSelected = activeDiet === dietOpt;
+                            const label =
+                              dietOpt === 'kibble'
+                                ? (isEn ? 'Kibble' : 'Croquetas')
+                                : dietOpt === 'mixed'
+                                  ? (isEn ? 'Mixed' : 'Mixta')
+                                  : 'BARF';
+                            return (
+                              <button
+                                key={dietOpt}
+                                type="button"
+                                onClick={() => handleDietSelectGlobal(dietOpt)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                                  isSelected
+                                    ? 'bg-[#143826] text-white shadow-2xs'
+                                    : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Tira horizontal de métricas en línea (sin sub-cajas) */}
+                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-8 gap-y-2.5 pt-3.5 border-t border-stone-900/8 dark:border-white/10">
+                        <div>
+                          <span className="block text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                            {isEn ? 'Daily Energy (MER)' : 'Calorías (MER)'}
+                          </span>
+                          <span className="font-tabular text-sm sm:text-base font-extrabold text-emerald-700 dark:text-emerald-400">
+                            {result.mer} <span className="text-[11px] font-normal text-stone-500">kcal/d</span>
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {selectedBreedInfo.recommendedFoodTypes.map((tier, idx) => {
-                            const isSuper = tier.tier.includes('Súper Premium') || tier.tier.includes('Super Premium');
-                            return (
-                              <div
-                                key={idx}
-                                className={`relative p-2.5 rounded-xl border flex flex-col justify-between shadow-2xs ${
-                                  isSuper
-                                    ? 'bg-gradient-to-br from-emerald-50/40 via-white to-stone-50/60 dark:from-emerald-950/25 dark:via-stone-900 dark:to-stone-900 border-emerald-500/25 dark:border-emerald-700/40'
-                                    : 'bg-gradient-to-br from-stone-100/60 via-white to-stone-50/60 dark:from-stone-800/60 dark:via-stone-900 dark:to-stone-900 border-stone-300/80 dark:border-stone-700'
+                        <div>
+                          <span className="block text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                            {isEn ? 'Resting (RER)' : 'Basal (RER)'}
+                          </span>
+                          <span className="font-tabular text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100">
+                            {result.rer} <span className="text-[11px] font-normal text-stone-500">kcal</span>
+                          </span>
+                        </div>
+
+                        <div>
+                          <span className="block text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                            {isEn ? 'Daily Water' : 'Agua Diaria'}
+                          </span>
+                          <span className="font-tabular text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100">
+                            {waterRange.text} <span className="text-[11px] font-normal text-stone-500">{waterRange.unit}</span>
+                          </span>
+                        </div>
+
+                        <div>
+                          <span className="block text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                            {isEn ? 'Metabolism' : 'Metabolismo'}
+                          </span>
+                          <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200">
+                            {profile.neutered
+                              ? (isEn ? 'Neutered' : 'Esterilizado')
+                              : (isEn ? 'Not neutered' : 'Sin esterilizar')}
+                            {' · '}
+                            {profile.ageMonths
+                              ? (isEn ? `${Math.max(1, Math.round(profile.ageMonths / 12))} yrs` : `${Math.max(1, Math.round(profile.ageMonths / 12))} años`)
+                              : (isEn ? 'Adult' : 'Adulto')}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Barra de 3 pestañas integrada en la base de la misma tarjeta (contraste garantizado) */}
+                    <nav
+                      aria-label={isEn ? 'Calculator sections' : 'Secciones de calculadora'}
+                      className="flex items-center gap-5 sm:gap-7 px-4 sm:px-6 bg-stone-50/90 dark:bg-stone-900/60 border-t border-stone-900/8 dark:border-white/10 overflow-x-auto no-print"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setCalculatorSubTab('budget')}
+                        className={`py-3 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                          calculatorSubTab === 'budget'
+                            ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300'
+                            : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                        }`}
+                      >
+                        {isEn ? 'Bag & Budget' : 'Presupuesto y saco'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setCalculatorSubTab('biometrics')}
+                        className={`py-3 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                          calculatorSubTab === 'biometrics'
+                            ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300'
+                            : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                        }`}
+                      >
+                        <span>{isEn ? 'Adjust Pet Profile' : 'Ajustar perfil biométrico'}</span>
+                        {profile.isEstimatedProfile && !isProfileEmpty && (
+                          <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setCalculatorSubTab('breed')}
+                        className={`py-3 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                          calculatorSubTab === 'breed'
+                            ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300'
+                            : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                        }`}
+                      >
+                        {isEn ? 'Breed & 7-Day Transition' : 'Raza y transición (7 días)'}
+                      </button>
+                    </nav>
+                  </section>
+
+                  {/* Banner claro de modo ejemplo fuera del hero para máxima visibilidad */}
+                  {isProfileEmpty && (
+                    <div className="px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 no-print">
+                      <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 leading-snug">
+                        {isEn
+                          ? 'Demo preview (Boby) · Create your pet in 10s to unlock weight, species, and personalized portions.'
+                          : 'Vista de ejemplo (Boby) · Crea tu mascota en 10 s para editar especie, peso y raciones personalizadas.'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => openQuickCreatePet()}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#143826] hover:bg-[#1a4a32] text-white text-xs font-bold shrink-0 self-start sm:self-auto cursor-pointer transition-colors"
+                      >
+                        {isEn ? 'Create pet' : 'Crear mascota'}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* 2. CONTENIDO DE LA PESTAÑA ACTIVA */}
+                  <div id="calculator-biometrics-box" className="no-print">
+
+                    {/* SUB-VISTA 1: PRESUPUESTO Y SACO (DISTILLED, CERO CARD-IN-CARD) */}
+                    {calculatorSubTab === 'budget' && (
+                      <div id="unified-food-calculator-section" className="animate-fade-in">
+                        <UnifiedFoodCalculator
+                          distilled
+                          kibbleDailyGrams={result.kibbleDailyGrams}
+                          barfDailyGrams={barfDaily}
+                          petName={profile.name}
+                          petType={profile.type}
+                          selectedDiet={activeDiet}
+                          onDietChange={handleDietSelectGlobal}
+                        />
+                      </div>
+                    )}
+
+                    {/* SUB-VISTA 2: EDITOR BIOMÉTRICO LIMPIO (UNA SOLA SUPERFICIE, CERO CARD-IN-CARD) */}
+                    {calculatorSubTab === 'biometrics' && (
+                      <div className="bg-white/95 dark:bg-stone-900/90 border border-stone-900/10 dark:border-white/10 rounded-2xl p-4 sm:p-6 space-y-5 animate-fade-in">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-stone-900/8 dark:border-white/10">
+                          <div>
+                            <h2 className="font-heading font-extrabold text-sm sm:text-base text-stone-900 dark:text-stone-100">
+                              {isEn ? 'Biometric & Metabolic Profile' : 'Perfil Biométrico y Metabólico'}
+                            </h2>
+                            <p className="text-xs text-stone-500 dark:text-stone-400">
+                              {isEn ? `Adjust ${profile.name}’s real physiological data` : `Ajusta los datos fisiológicos reales de ${profile.name}`}
+                            </p>
+                          </div>
+                          {profile.isEstimatedProfile && !isProfileEmpty && (
+                            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                              {isEn ? 'Estimated profile · Adjust' : 'Perfil estimado · Ajustar'}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                          {/* Columna A: Foto + Especie + Nombre + Raza */}
+                          <div className="space-y-3.5">
+                            <div className="flex items-center gap-3">
+                              <div className="w-12 h-12 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-900/10 dark:border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                                {profile.photoUrl && !photoLoadError ? (
+                                  <img
+                                    src={profile.photoUrl}
+                                    alt=""
+                                    onError={() => setPhotoLoadError(true)}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-xl" aria-hidden="true">
+                                    {profile.type === 'dog' ? '🐶' : '🐱'}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <input
+                                  type="file"
+                                  ref={fileInputRef}
+                                  accept="image/*"
+                                  onChange={handlePhotoUpload}
+                                  className="hidden"
+                                  id="upload-pet-photo"
+                                />
+                                <label
+                                  htmlFor={isProfileEmpty ? undefined : 'upload-pet-photo'}
+                                  onClick={(e) => {
+                                    if (isProfileEmpty) {
+                                      e.preventDefault();
+                                      openQuickCreatePet(profile.type);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-bold transition-colors cursor-pointer"
+                                >
+                                  <Camera className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
+                                  {profile.photoUrl
+                                    ? (isEn ? 'Change Photo' : 'Cambiar Foto')
+                                    : (isEn ? 'Upload Photo' : 'Subir Foto')}
+                                </label>
+                                {profile.photoUrl && !isProfileEmpty && (
+                                  <button
+                                    type="button"
+                                    onClick={removePhoto}
+                                    className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" /> {isEn ? 'Remove' : 'Quitar'}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleTypeChange('dog')}
+                                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                                  profile.type === 'dog'
+                                    ? 'border-[#143826] bg-emerald-50/80 dark:bg-emerald-950/60 text-[#143826] dark:text-emerald-200'
+                                    : 'border-stone-900/12 dark:border-white/10 text-stone-600 dark:text-stone-300 bg-transparent hover:bg-stone-50 dark:hover:bg-stone-800'
                                 }`}
                               >
-                                <div className="space-y-1">
-                                  <div className="flex items-center justify-between">
+                                <span>{isEn ? '🐶 Dog' : '🐶 Perro'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleTypeChange('cat')}
+                                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                                  profile.type === 'cat'
+                                    ? 'border-[#143826] bg-emerald-50/80 dark:bg-emerald-950/60 text-[#143826] dark:text-emerald-200'
+                                    : 'border-stone-900/12 dark:border-white/10 text-stone-600 dark:text-stone-300 bg-transparent hover:bg-stone-50 dark:hover:bg-stone-800'
+                                }`}
+                              >
+                                <span>{isEn ? '🐱 Cat' : '🐱 Gato'}</span>
+                              </button>
+                            </div>
+
+                            <div className="space-y-2">
+                              <input
+                                type="text"
+                                value={profile.name}
+                                readOnly={isProfileEmpty}
+                                onClick={() => {
+                                  if (isProfileEmpty) openQuickCreatePet(profile.type);
+                                }}
+                                onChange={e => {
+                                  if (isProfileEmpty) {
+                                    openQuickCreatePet(profile.type);
+                                    return;
+                                  }
+                                  setProfile(prev => ({ ...prev, name: e.target.value }));
+                                }}
+                                placeholder={isEn ? 'Pet name' : 'Nombre de la mascota'}
+                                className="w-full px-3 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-bold text-stone-900 dark:text-stone-100 text-sm"
+                              />
+                              <select
+                                value={profile.breedId}
+                                onChange={e => {
+                                  if (isProfileEmpty) {
+                                    openQuickCreatePet(profile.type);
+                                    return;
+                                  }
+                                  setProfile(prev => ({ ...prev, breedId: e.target.value }));
+                                }}
+                                className="w-full px-3 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-stone-800 dark:text-stone-100 text-xs cursor-pointer"
+                              >
+                                {availableBreeds.map(b => (
+                                  <option key={b.id} value={b.id}>
+                                    {b.name} ({b.typicalWeight})
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+
+                          {/* Columna B: Peso decimal + Parámetros Metabólicos */}
+                          <div className="space-y-4">
+                            <div className="space-y-1.5">
+                              <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                {isEn ? 'Current Weight' : 'Peso Actual'}
+                              </label>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  autoComplete="off"
+                                  readOnly={isProfileEmpty}
+                                  onClick={() => {
+                                    if (isProfileEmpty) openQuickCreatePet(profile.type);
+                                  }}
+                                  value={weightInputText}
+                                  onChange={handleWeightInputChange}
+                                  aria-label={isEn ? 'Current Weight' : 'Peso Actual'}
+                                  className="w-24 px-3 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 font-extrabold font-tabular text-sm text-center bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100"
+                                />
+                                <span className="text-xs font-bold text-stone-500">{weightUnit(lang)}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleWeightAdjust(isEn ? -1 : -0.5)}
+                                  aria-label={isEn ? 'Decrease weight' : 'Disminuir peso'}
+                                  className="w-8 h-8 rounded-lg border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-800 hover:bg-stone-100 font-black text-sm cursor-pointer"
+                                >
+                                  -
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleWeightAdjust(isEn ? 1 : 0.5)}
+                                  aria-label={isEn ? 'Increase weight' : 'Aumentar peso'}
+                                  className="w-8 h-8 rounded-lg border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-800 hover:bg-stone-100 font-black text-sm cursor-pointer"
+                                >
+                                  +
+                                </button>
+                              </div>
+                              {weightValidationError && (
+                                <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                                  {weightValidationError}
+                                </p>
+                              )}
+                            </div>
+
+                            {!isProfileEmpty && (
+                              <div className="space-y-1.5">
+                                <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                  {isEn ? 'Metabolic Details' : 'Parámetros Metabólicos'}
+                                </span>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                                  <button
+                                    type="button"
+                                    onClick={() => setProfile(prev => ({ ...prev, neutered: !prev.neutered, isEstimatedProfile: false }))}
+                                    className="px-2.5 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-stone-800 dark:text-stone-200 cursor-pointer text-center"
+                                  >
+                                    {profile.neutered
+                                      ? (isEn ? 'Neutered' : 'Esterilizado')
+                                      : (isEn ? 'Not neutered' : 'Sin esterilizar')}
+                                  </button>
+
+                                  <select
+                                    value={Math.max(1, Math.round((profile.ageMonths || 24) / 12))}
+                                    onChange={e => {
+                                      const yrs = Number(e.target.value);
+                                      const stage = yrs < 1 ? 'puppy_kitten' : yrs >= 7 ? 'senior' : 'adult';
+                                      setProfile(prev => ({ ...prev, ageMonths: yrs * 12, stage, isEstimatedProfile: false }));
+                                    }}
+                                    aria-label={isEn ? 'Age in years' : 'Edad en años'}
+                                    className="px-2.5 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer"
+                                  >
+                                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15].map(y => (
+                                      <option key={y} value={y}>
+                                        {isEn ? `${y} ${y === 1 ? 'yr' : 'yrs'}` : `${y} ${y === 1 ? 'año' : 'años'}`}
+                                      </option>
+                                    ))}
+                                  </select>
+
+                                  <select
+                                    value={profile.activity || 'moderate'}
+                                    onChange={e => setProfile(prev => ({ ...prev, activity: e.target.value as PetProfile['activity'], isEstimatedProfile: false }))}
+                                    aria-label={isEn ? 'Activity level' : 'Nivel de actividad'}
+                                    className="px-2.5 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer"
+                                  >
+                                    <option value="low">{isEn ? 'Calm' : 'Tranquilo'}</option>
+                                    <option value="moderate">{isEn ? 'Moderate' : 'Moderado'}</option>
+                                    <option value="high">{isEn ? 'Very Active' : 'Muy Activo'}</option>
+                                  </select>
+                                </div>
+                              </div>
+                            )}
+
+                            {!isProfileEmpty && (
+                              <div className="space-y-3 pt-1">
+                                <div className="space-y-1.5">
+                                  <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                    {isEn ? 'Body Condition' : 'Condición Corporal'}
+                                  </span>
+                                  <div className="grid grid-cols-3 gap-1.5 text-xs">
+                                    {(
+                                      [
+                                        { id: 'underweight', es: 'Bajo peso', en: 'Underweight' },
+                                        { id: 'ideal', es: 'Ideal', en: 'Ideal' },
+                                        { id: 'overweight', es: 'Sobrepeso', en: 'Overweight' },
+                                      ] as const
+                                    ).map(opt => {
+                                      const active = (profile.condition || 'ideal') === opt.id;
+                                      return (
+                                        <button
+                                          key={opt.id}
+                                          type="button"
+                                          onClick={() =>
+                                            setProfile(prev => ({
+                                              ...prev,
+                                              condition: opt.id,
+                                              isEstimatedProfile: false,
+                                            }))
+                                          }
+                                          className={`px-2 py-2 rounded-xl border font-bold transition-colors cursor-pointer text-center ${
+                                            active
+                                              ? 'border-[#143826] bg-emerald-50/80 dark:bg-emerald-950/60 text-[#143826] dark:text-emerald-200'
+                                              : 'border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800'
+                                          }`}
+                                        >
+                                          {isEn ? opt.en : opt.es}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <label
+                                      htmlFor="ideal-weight-input"
+                                      className="block text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400"
+                                    >
+                                      {isEn ? 'Target Weight (optional)' : 'Peso Meta (opcional)'}
+                                    </label>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setProfile(prev => ({ ...prev, idealWeightKg: suggestedIdealWeightKg }));
+                                        setIdealWeightInputText(String(displayWeightValue(suggestedIdealWeightKg, lang)));
+                                      }}
+                                      className="text-[11px] font-bold text-[#143826] dark:text-emerald-400 hover:underline cursor-pointer"
+                                    >
+                                      {isEn
+                                        ? `Breed avg (${formatWeight(suggestedIdealWeightKg, lang)})`
+                                        : `Sugerir (${formatWeight(suggestedIdealWeightKg, lang)})`}
+                                    </button>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      id="ideal-weight-input"
+                                      type="text"
+                                      inputMode="decimal"
+                                      autoComplete="off"
+                                      value={idealWeightInputText}
+                                      placeholder={String(displayWeightValue(suggestedIdealWeightKg, lang))}
+                                      onChange={e => {
+                                        const sanitized = sanitizeDecimalInput(e.target.value);
+                                        setIdealWeightInputText(sanitized);
+                                        if (!sanitized.trim()) {
+                                          setProfile(prev => ({ ...prev, idealWeightKg: undefined }));
+                                          return;
+                                        }
+                                        const parsed = parseDecimalInput(sanitized);
+                                        if (parsed !== null && parsed > 0) {
+                                          const kg = isEn ? lbToKg(parsed) : Number(parsed.toFixed(2));
+                                          setProfile(prev => ({ ...prev, idealWeightKg: kg }));
+                                        }
+                                      }}
+                                      className="w-24 px-3 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 font-extrabold font-tabular text-sm text-center bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100"
+                                    />
+                                    <span className="text-xs font-bold text-stone-500">{weightUnit(lang)}</span>
+                                    {idealWeightInputText && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setIdealWeightInputText('');
+                                          setProfile(prev => ({ ...prev, idealWeightKg: undefined }));
+                                        }}
+                                        className="text-[11px] font-semibold text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 underline cursor-pointer"
+                                      >
+                                        {isEn ? 'Auto' : 'Automático'}
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="pt-1 flex flex-wrap items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (isProfileEmpty || !activePet) {
+                                    openQuickCreatePet(profile.type);
+                                    return;
+                                  }
+                                  const parsed = parseDecimalInput(weightInputText);
+                                  const resolvedKg = parsed !== null ? (isEn ? lbToKg(parsed) : Number(parsed.toFixed(2))) : null;
+                                  const err = validateWeightBySpecies(resolvedKg, profile.type, lang);
+                                  if (err || resolvedKg === null) {
+                                    setWeightValidationError(err);
+                                    return;
+                                  }
+                                  let resolvedIdealKg: number | undefined = undefined;
+                                  if (idealWeightInputText.trim()) {
+                                    const parsedIdeal = parseDecimalInput(idealWeightInputText);
+                                    const candidateIdealKg = parsedIdeal !== null
+                                      ? (isEn ? lbToKg(parsedIdeal) : Number(parsedIdeal.toFixed(2)))
+                                      : null;
+                                    const idealErr = validateWeightBySpecies(candidateIdealKg, profile.type, lang);
+                                    if (idealErr || candidateIdealKg === null) {
+                                      setWeightValidationError(idealErr);
+                                      return;
+                                    }
+                                    resolvedIdealKg = candidateIdealKg;
+                                  }
+                                  const updatedProfile: PetProfile = {
+                                    ...profile,
+                                    weightKg: resolvedKg,
+                                    idealWeightKg: resolvedIdealKg,
+                                    isEstimatedProfile: false,
+                                  };
+                                  setProfile(updatedProfile);
+                                  await savePet(updatedProfile);
+                                  setSaveSuccessMessage(isEn ? 'Profile saved!' : '¡Perfil guardado!');
+                                  setTimeout(() => setSaveSuccessMessage(null), 3000);
+                                }}
+                                disabled={isSavingPet}
+                                className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                              >
+                                {isProfileEmpty
+                                  ? (isEn ? '+ Register my real pet' : '+ Registrar mi mascota real')
+                                  : (isSavingPet
+                                      ? (isEn ? 'Saving...' : 'Guardando...')
+                                      : (isEn ? 'Save Biometric Data' : 'Guardar Datos Biométricos'))}
+                              </button>
+                              {saveSuccessMessage && (
+                                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                                  {saveSuccessMessage}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* SUB-VISTA 3: NUTRICIÓN POR RAZA + REGLA DE LOS 7 DÍAS */}
+                    {calculatorSubTab === 'breed' && (
+                      <div className="space-y-4 animate-fade-in">
+                        {selectedBreedInfo && (
+                          <div className="bg-white/95 dark:bg-stone-900/90 border border-stone-900/10 dark:border-white/10 rounded-2xl p-4 sm:p-6 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-900/8 dark:border-white/10">
+                              <h3 className="font-heading font-extrabold text-sm sm:text-base text-stone-900 dark:text-stone-100">
+                                {isEn ? 'Breed-Specific Nutrition · ' : 'Nutrición Específica · '}
+                                <span className="text-emerald-700 dark:text-emerald-400">{selectedBreedInfo.name}</span>
+                              </h3>
+                              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                                FEDIAF / NRC
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:divide-x divide-stone-900/10 dark:divide-white/10">
+                              {selectedBreedInfo.recommendedFoodTypes.map((tier, idx) => {
+                                const isSuper = tier.tier.includes('Súper Premium') || tier.tier.includes('Super Premium');
+                                return (
+                                  <div
+                                    key={idx}
+                                    className={`space-y-2.5 ${idx > 0 ? 'md:pl-5 pt-4 md:pt-0 border-t md:border-t-0 border-stone-900/8 dark:border-white/10' : ''}`}
+                                  >
                                     <span
-                                      className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow-2xs ${
+                                      className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                                         isSuper
-                                          ? 'bg-emerald-700 text-white'
-                                          : 'bg-stone-700 text-white'
+                                          ? 'bg-[#143826] text-white'
+                                          : 'bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200'
                                       }`}
                                     >
                                       {isSuper
                                         ? (isEn ? '★ Super Premium' : '★ Súper Premium')
                                         : (isEn ? '⚖ Best Value' : '⚖ Calidad-Precio')}
                                     </span>
+                                    <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed max-w-prose">
+                                      {tier.why}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5 pt-1">
+                                      {tier.brands.map((brand, bIdx) => (
+                                        <span
+                                          key={bIdx}
+                                          className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-[11px] font-bold text-stone-800 dark:text-stone-200"
+                                        >
+                                          {brand}
+                                        </span>
+                                      ))}
+                                    </div>
                                   </div>
-                                  <p className="text-[10px] text-stone-600 dark:text-stone-300 leading-snug line-clamp-2">
-                                    {tier.why}
-                                  </p>
-                                </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
 
-                                <div className="flex flex-wrap gap-1 pt-1.5 mt-1 border-t border-stone-200/60 dark:border-stone-800">
-                                  {tier.brands.map((brand, bIdx) => (
-                                    <span
-                                      key={bIdx}
-                                      className="px-1.5 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-[9.5px] font-black text-stone-800 dark:text-stone-100 shadow-2xs"
-                                    >
-                                      {brand}
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                        <FoodTransitionGuide
+                          petName={profile.name}
+                          petType={profile.type}
+                        />
                       </div>
                     )}
                   </div>
-
-                  {/* 2.3 Regla de los 7 Días */}
-                  <div className="no-print">
-                    <FoodTransitionGuide
-                      petName={profile.name}
-                      petType={profile.type}
-                    />
-                  </div>
-
                 </div>
 
-              </div>
+                {/* RAIL DERECHO EN PANTALLAS GRANDES: MEDIDOR RADIAL + TIMELINE CLÍNICO (CERO ESPACIOS VACÍOS) */}
+                <aside className="hidden xl:block w-80 shrink-0 xl:sticky xl:top-0">
+                  <PetHealthTimeline profile={profile} onSelectTab={handleSelectTab} />
+                </aside>
 
-              {/* MEDIDOR DE SALUD + LÍNEA DE TIEMPO CLÍNICA */}
-              <div className="hidden xl:block w-72 shrink-0 xl:sticky xl:top-0">
-                <PetHealthTimeline profile={profile} onSelectTab={handleSelectTab} />
               </div>
-
-            </div>
-          )}
+            );
+          })()}
 
           {/* VISTAS MODULARES CON CARGA DIFERIDA BAJO DEMANDA */}
           <React.Suspense

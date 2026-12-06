@@ -13,7 +13,6 @@ import {
   ChevronRight,
   Menu,
   X,
-  Palette,
   Clock,
   Utensils,
   Star
@@ -28,7 +27,6 @@ interface SidebarProps {
   isProOrTrial: boolean;
   trialDaysRemaining: number;
   onOpenSubscriptionModal: () => void;
-  onOpenBgModal: () => void;
   onOpenAdminModal?: () => void;
   onOpenFeedbackModal?: () => void;
   petName: string;
@@ -81,7 +79,6 @@ const getMenuSections = (isEn: boolean): MenuSection[] => [
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   onSelectTab,
-  onOpenBgModal,
   onOpenFeedbackModal,
   petName,
   petType,
@@ -340,54 +337,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {renderNavLinks(handleSelectTab, !isCollapsed)}
         </nav>
 
-        {/* Panel Inferior Compacto: únicamente acciones propias del sidebar (Opinión y Fondo) */}
-        <div className="p-2 border-t border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-850/50 shrink-0 select-none">
-          {!isCollapsed ? (
-            <div className={`grid gap-1.5 ${onOpenFeedbackModal ? 'grid-cols-2' : 'grid-cols-1'}`}>
-              {onOpenFeedbackModal && (
-                <button
-                  type="button"
-                  onClick={onOpenFeedbackModal}
-                  className="py-1.5 px-2 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-750 text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
-                  title={isEn ? 'Rate & Feedback' : 'Calificar y Opinión'}
-                >
-                  <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
-                  <span className="truncate">{isEn ? 'Feedback' : 'Opinión'}</span>
-                </button>
-              )}
+        {/* Panel Inferior Compacto: acción propia del sidebar (Opinión) */}
+        {onOpenFeedbackModal && (
+          <div className="p-2 border-t border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-850/50 shrink-0 select-none">
+            {!isCollapsed ? (
               <button
                 type="button"
-                onClick={onOpenBgModal}
-                className="py-1.5 px-2 rounded-xl border border-stone-200 dark:border-stone-750 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
-                title={isEn ? 'Change background or upload your photo' : 'Cambiar fondo o subir tu foto'}
+                onClick={onOpenFeedbackModal}
+                className="w-full py-1.5 px-2 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-750 text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+                title={isEn ? 'Rate & Feedback' : 'Calificar y Opinión'}
               >
-                <Palette className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span className="truncate">{isEn ? 'Theme' : 'Fondo'}</span>
+                <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
+                <span className="truncate">{isEn ? 'Feedback' : 'Opinión'}</span>
               </button>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-1.5">
-              {onOpenFeedbackModal && (
-                <button
-                  type="button"
-                  onClick={onOpenFeedbackModal}
-                  className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 flex items-center justify-center mx-auto border border-stone-200 dark:border-stone-750 cursor-pointer shadow-2xs transition-all active:scale-95"
-                  title={isEn ? 'Rate & Feedback' : 'Calificar y Opinión'}
-                >
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                </button>
-              )}
+            ) : (
               <button
                 type="button"
-                onClick={onOpenBgModal}
-                className="w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-750 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 flex items-center justify-center mx-auto cursor-pointer shadow-2xs transition-all active:scale-95"
-                title={isEn ? 'Change background or upload your photo' : 'Cambiar fondo o subir tu foto'}
+                onClick={onOpenFeedbackModal}
+                className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 flex items-center justify-center mx-auto border border-stone-200 dark:border-stone-750 cursor-pointer shadow-2xs transition-all active:scale-95"
+                title={isEn ? 'Rate & Feedback' : 'Calificar y Opinión'}
               >
-                <Palette className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
               </button>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </aside>
 
       {/* 📱 Cajón modal móvil independiente */}
@@ -438,35 +412,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {renderNavLinks(handleSelectTab, true)}
               </nav>
 
-              <div className="px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-stone-100 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/90 shrink-0">
-                <div className={`grid gap-2 ${onOpenFeedbackModal ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                  {onOpenFeedbackModal && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMobileOpen(false);
-                        onOpenFeedbackModal();
-                      }}
-                      className="py-2 px-2.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-750 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
-                    >
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                      <span className="truncate">{isEn ? 'Feedback' : 'Opinión'}</span>
-                    </button>
-                  )}
-
+              {onOpenFeedbackModal && (
+                <div className="px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-stone-100 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/90 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
                       setIsMobileOpen(false);
-                      onOpenBgModal();
+                      onOpenFeedbackModal();
                     }}
-                    className="py-2 px-2.5 rounded-xl border border-stone-200 dark:border-stone-750 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
+                    className="w-full py-2 px-2.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-750 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
                   >
-                    <Palette className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="truncate">{isEn ? 'Theme' : 'Fondo'}</span>
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                    <span className="truncate">{isEn ? 'Feedback' : 'Opinión'}</span>
                   </button>
                 </div>
-              </div>
+              )}
             </motion.div>
           </div>
         )}

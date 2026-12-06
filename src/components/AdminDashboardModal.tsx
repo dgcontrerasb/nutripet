@@ -1,18 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Users, 
   Crown, 
-  DollarSign, 
   Search, 
   ShieldCheck, 
   RefreshCw, 
   CheckCircle2, 
   Clock, 
-  AlertCircle, 
-  UserCheck, 
   X, 
-  Sparkles, 
-  TrendingUp, 
   CreditCard, 
   Trash2, 
   Edit2, 
@@ -20,10 +15,7 @@ import {
   Eye, 
   MessageSquare, 
   Star, 
-  Activity,
-  UserPlus,
-  ArrowUpRight,
-  Filter
+  UserPlus
 } from 'lucide-react';
 import { 
   collection, 
@@ -304,7 +296,7 @@ const EditSubscriptionModal: React.FC<EditSubscriptionModalProps> = ({ user, onC
 };
 
 export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen, onClose }) => {
-  const { user, loginWithGoogle } = usePets();
+  const { user } = usePets();
   
   const ADMIN_EMAIL = 'dgcontrerasb@gmail.com';
   const isEmailAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
@@ -312,7 +304,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
   const [activeAdminTab, setActiveAdminTab] = useState<'users' | 'feedback' | 'manual'>('users');
   const [usersList, setUsersList] = useState<UserSummary[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterType, setFilterType] = useState<'all' | 'paying' | 'trial' | 'free'>('all');
 

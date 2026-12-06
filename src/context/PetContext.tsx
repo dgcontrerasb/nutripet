@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useRef, useMemo, useCallback } from 'react';
-import { User, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, signInAnonymously } from 'firebase/auth';
+import { User, onAuthStateChanged, signInWithRedirect, signOut } from 'firebase/auth';
 import { useAuth } from './AuthContext';
 import {
   collection,
@@ -8,9 +8,7 @@ import {
   getDocs,
   setDoc,
   deleteDoc,
-  onSnapshot,
-  query,
-  serverTimestamp
+  onSnapshot
 } from 'firebase/firestore';
 import { auth, googleProvider, db } from '../lib/firebase';
 import { PetProfile, MedicalRecord, Reminder, WeightLog, BathLog, UserSubscription, SubscriptionTier } from '../types';
@@ -140,7 +138,7 @@ export const isValidPersistablePet = (pet: any): boolean => {
 export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loginWithGoogle, logout } = useAuth();
   const [loading, setLoading] = useState<boolean>(true);
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const [, setSyncError] = useState<string | null>(null);
 
   // Referencias para control de guardados y prevención de condiciones de carrera
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -148,12 +146,11 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deletedPetIdsRef = useRef<Set<string>>(new Set());
   const loadedPetsRef = useRef<Set<string>>(new Set());
   const petCreateInFlightRef = useRef<number>(0);
-  const trialStartDateSyncedRef = useRef<boolean>(false);
 
   const [trialDaysRemaining, setTrialDaysRemaining] = useState<number>(0);
   const [isProState, setIsProState] = useState<boolean>(false);
-  const [trialStartedAt, setTrialStartedAt] = useState<string | null>(null);
-  const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
+  const [, setTrialStartedAt] = useState<string | null>(null);
+  const [, setTrialEndsAt] = useState<string | null>(null);
 
   const [subscription, setSubscription] = useState<UserSubscription>({
     tier: 'free',

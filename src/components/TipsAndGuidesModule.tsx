@@ -13,7 +13,6 @@ import {
   Pill,
   BookOpen,
   Tag,
-  Scale,
   ShieldCheck,
   Award
 } from 'lucide-react';

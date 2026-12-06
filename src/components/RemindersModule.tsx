@@ -13,7 +13,6 @@ import {
   Clock,
   X,
   AlertTriangle,
-  HeartPulse,
   LayoutList,
   CalendarDays,
   Droplets,

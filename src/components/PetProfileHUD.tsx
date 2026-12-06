@@ -13,17 +13,10 @@ import {
 } from '../utils/units';
 import {
   Scale,
-  Sparkles,
   Droplets,
   Flame,
-  Activity,
   ChevronRight,
-  ShieldCheck,
-  Heart,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Utensils
+  ShieldCheck
 } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
 import { RadialHealthGauge } from './RadialHealthGauge';

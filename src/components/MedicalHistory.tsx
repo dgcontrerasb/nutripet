@@ -15,11 +15,9 @@ import {
   Scale,
   TrendingUp,
   TrendingDown,
-  Clock,
   User,
   X,
   CheckCircle2,
-  AlertCircle,
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';

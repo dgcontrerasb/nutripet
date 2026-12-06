@@ -16,33 +16,22 @@ import {
   Trash2,
   Edit3,
   Camera,
-  Heart,
-  Activity,
   AlertCircle,
   AlertTriangle,
   ShieldCheck,
-  User,
   Phone,
   FileText,
   Save,
   X,
   Sparkles,
   CheckCircle2,
-  Download,
   Loader2,
   Scale,
-  TrendingUp,
-  TrendingDown,
-  Minus,
   RotateCw,
   QrCode,
-  Target,
   ChevronLeft,
   ChevronRight,
-  Droplets,
-  Thermometer,
-  Clock,
-  Sparkle
+  Droplets
 } from 'lucide-react';
 import { PetProfile, PetType, ActivityLevel, Gender } from '../types';
 import { POPULAR_BREEDS, getSuggestedIdealWeight } from '../data';
@@ -88,9 +77,8 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
   const [newDate, setNewDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [newNotes, setNewNotes] = useState<string>('');
 
-  // Inputs de texto para peso en el formulario de edición (evita saltos de redondeo al escribir en lb)
+  // Input de texto para peso en el formulario de edición (evita saltos de redondeo al escribir en lb)
   const [editWeightInput, setEditWeightInput] = useState<string>('');
-  const [editIdealWeightInput, setEditIdealWeightInput] = useState<string>('');
 
   // Sincronizar estado cuando cambia la mascota activa
   useEffect(() => {
@@ -112,7 +100,6 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
   useEffect(() => {
     if (isEditing && formData) {
       setEditWeightInput(formData.weightKg ? String(displayWeightValue(formData.weightKg, lang)) : '');
-      setEditIdealWeightInput(formData.idealWeightKg ? String(displayWeightValue(formData.idealWeightKg, lang)) : '');
     }
   }, [isEditing, lang]);
 
@@ -1474,57 +1461,24 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                   {isEn ? 'Weight & Condition' : 'Peso y Condición'}
                 </span>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      {isEn ? 'Current Weight (lb) *' : 'Peso Actual (kg) *'}
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      required
-                      placeholder={isEn ? 'Weight in lb' : 'Peso en kg'}
-                      value={editWeightInput}
-                      onChange={e => {
-                        const raw = e.target.value;
-                        setEditWeightInput(raw);
-                        const num = parseFloat(raw) || 0;
-                        setFormData({ ...formData, weightKg: isEn ? lbToKg(num) : num });
-                      }}
-                      className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
-                        {isEn ? 'Ideal Weight (lb)' : 'Peso Ideal (kg)'}
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFormData({ ...formData, idealWeightKg: suggestedIdealWeight });
-                          setEditIdealWeightInput(String(displayWeightValue(suggestedIdealWeight, lang)));
-                        }}
-                        className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                        title={isEn ? 'Suggest by breed standard' : 'Sugerir por estándar de raza'}
-                      >
-                        {isEn ? `Suggest (${formatWeight(suggestedIdealWeight, lang)})` : `Sugerir (${formatWeight(suggestedIdealWeight, lang)})`}
-                      </button>
-                    </div>
-                    <input
-                      type="number"
-                      step="0.1"
-                      placeholder={isEn ? `Suggested: ${formatWeight(suggestedIdealWeight, lang)}` : `Sugerido: ${formatWeight(suggestedIdealWeight, lang)}`}
-                      value={editIdealWeightInput}
-                      onChange={e => {
-                        const raw = e.target.value;
-                        setEditIdealWeightInput(raw);
-                        const num = parseFloat(raw);
-                        setFormData({ ...formData, idealWeightKg: num > 0 ? (isEn ? lbToKg(num) : num) : undefined });
-                      }}
-                      className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Current Weight (lb) *' : 'Peso Actual (kg) *'}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    required
+                    placeholder={isEn ? 'Weight in lb' : 'Peso en kg'}
+                    value={editWeightInput}
+                    onChange={e => {
+                      const raw = e.target.value;
+                      setEditWeightInput(raw);
+                      const num = parseFloat(raw) || 0;
+                      setFormData({ ...formData, weightKg: isEn ? lbToKg(num) : num });
+                    }}
+                    className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                  />
                 </div>
 
                 <div>
