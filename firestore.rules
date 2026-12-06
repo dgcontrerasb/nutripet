@@ -11,7 +11,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && request.auth.token.email.lower() == 'dgcontrerasb@gmail.com';
+      return isAuthenticated()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'dgcontrerasb@gmail.com';
     }
 
     function hasNoClientManagedSubscriptionFields() {
@@ -63,21 +65,31 @@ service cloud.firestore {
       );
       allow update: if isAdmin() || (
         isAuthenticated() &&
-        (!('ownerId' in resource.data) || resource.data.ownerId == request.auth.uid) &&
+        resource.data.ownerId == request.auth.uid &&
         request.resource.data.ownerId == request.auth.uid &&
         request.resource.data.publicToken == petId
       );
       allow delete: if isAdmin() || (
         isAuthenticated() &&
-        (!('ownerId' in resource.data) || resource.data.ownerId == request.auth.uid)
+        resource.data.ownerId == request.auth.uid
       );
     }
 
     // Feedbacks y opiniones
     match /feedbacks/{feedbackId} {
-      allow create: if request.resource.data.rating >= 1 
-                    && request.resource.data.rating <= 5 
-                    && request.resource.data.comment.size() > 0;
+      allow create: if isAuthenticated()
+                    && request.resource.data.keys().hasOnly([
+                      'rating', 'category', 'comment', 'device',
+                      'userId', 'userEmail', 'userName', 'createdAt', 'source'
+                    ])
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.rating is number
+                    && request.resource.data.rating >= 1
+                    && request.resource.data.rating <= 5
+                    && request.resource.data.category in ['general', 'bug', 'feature', 'recipe']
+                    && request.resource.data.comment is string
+                    && request.resource.data.comment.size() > 0
+                    && request.resource.data.comment.size() <= 1000;
       allow read, delete: if isAdmin();
       allow update: if false;
     }
@@ -85,6 +97,11 @@ service cloud.firestore {
     // Métricas del sistema
     match /admin_metrics/{document} {
       allow read, write: if isAdmin();
+    }
+
+    // Bloqueo explícito por defecto para cualquier colección no declarada
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

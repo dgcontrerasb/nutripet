@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { AppTab } from '../types';
 import { NutriPetLogo } from './NutriPetLogo';
+import { useLanguage } from '../context/LanguageContext';
 
 interface SidebarProps {
   activeTab: AppTab;
@@ -52,27 +53,27 @@ interface MenuSection {
   items: MenuItem[];
 }
 
-const MENU_SECTIONS: MenuSection[] = [
+const getMenuSections = (isEn: boolean): MenuSection[] => [
   {
-    title: 'HERRAMIENTAS BÁSICAS',
+    title: isEn ? 'CORE TOOLS' : 'HERRAMIENTAS BÁSICAS',
     icon: '🥣',
     items: [
-      { id: 'calculator', label: 'Porciones & Dieta', icon: Calculator },
-      { id: 'foods', label: 'Semáforo Alimentos', icon: AlertTriangle },
-      { id: 'routine', label: 'Horarios & Rutina', icon: Clock },
-      { id: 'guides', label: 'Tips & Emergencias', icon: BookOpen },
-      { id: 'breeds', label: 'Razas & Susceptibilidad', icon: Tag },
+      { id: 'calculator', label: isEn ? 'Portions & Diet' : 'Porciones & Dieta', icon: Calculator },
+      { id: 'foods', label: isEn ? 'Food Safety Guide' : 'Semáforo Alimentos', icon: AlertTriangle },
+      { id: 'routine', label: isEn ? 'Schedule & Routine' : 'Horarios & Rutina', icon: Clock },
+      { id: 'guides', label: isEn ? 'Tips & First Aid' : 'Tips & Emergencias', icon: BookOpen },
+      { id: 'breeds', label: isEn ? 'Breeds & Health Risks' : 'Razas & Susceptibilidad', icon: Tag },
     ]
   },
   {
-    title: 'FUNCIONES PRO 👑',
+    title: isEn ? 'PRO FEATURES 👑' : 'FUNCIONES PRO 👑',
     icon: '✨',
     items: [
-      { id: 'recipes', label: 'Dietas BARF & Recetas', icon: Utensils, isPro: true },
-      { id: 'sheet', label: 'Ficha & QR Emergencia', icon: FileText, isPro: true },
-      { id: 'medical', label: 'Expediente & Peso', icon: Stethoscope, isPro: true },
-      { id: 'reminders', label: 'Vacunas y Notificaciones', icon: Bell, isPro: true },
-      { id: 'advisor', label: 'Marcas x País & Transición', icon: Award, isPro: true },
+      { id: 'recipes', label: isEn ? 'BARF & Homemade Meals' : 'Dietas BARF & Recetas', icon: Utensils, isPro: true },
+      { id: 'sheet', label: isEn ? 'Pet ID & Emergency QR' : 'Ficha & QR Emergencia', icon: FileText, isPro: true },
+      { id: 'medical', label: isEn ? 'Medical & Weight Log' : 'Expediente & Peso', icon: Stethoscope, isPro: true },
+      { id: 'reminders', label: isEn ? 'Vaccines & Alerts' : 'Vacunas y Notificaciones', icon: Bell, isPro: true },
+      { id: 'advisor', label: isEn ? 'Brands & Transition' : 'Marcas x País & Transición', icon: Award, isPro: true },
     ]
   }
 ];
@@ -87,6 +88,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   petPhotoUrl,
   hasActivePet = true
 }) => {
+  const { isEn } = useLanguage();
+  const MENU_SECTIONS = getMenuSections(isEn);
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('nutripet_sidebar_collapsed') === 'true';
   });
@@ -210,17 +213,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* 📱 Barra flotante inferior de acceso rápido: visible únicamente en móvil */}
       <nav 
-        aria-label="Navegación rápida móvil"
+        aria-label={isEn ? 'Mobile quick navigation' : 'Navegación rápida móvil'}
         className={`lg:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 no-print transition-transform duration-300 ease-in-out ${
           isVisible ? 'translate-y-0' : 'translate-y-28 pointer-events-none'
         }`}
       >
         <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border border-stone-200/90 dark:border-stone-800 rounded-full shadow-2xl ring-1 ring-black/5 dark:ring-white/10">
           {[
-            { id: 'calculator', label: 'Porciones', icon: Calculator },
-            { id: 'foods', label: 'Alimentos', icon: AlertTriangle },
-            { id: 'sheet', label: 'Ficha', icon: FileText, isPro: true },
-            { id: 'medical', label: 'Salud', icon: Stethoscope, isPro: true },
+            { id: 'calculator', label: isEn ? 'Portions' : 'Porciones', icon: Calculator },
+            { id: 'foods', label: isEn ? 'Foods' : 'Alimentos', icon: AlertTriangle },
+            { id: 'sheet', label: isEn ? 'ID Card' : 'Ficha', icon: FileText, isPro: true },
+            { id: 'medical', label: isEn ? 'Health' : 'Salud', icon: Stethoscope, isPro: true },
           ].map(item => {
             const isActive = activeTab === item.id;
             const Icon = item.icon;
@@ -250,8 +253,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => setIsMobileOpen(true)}
-            title="Abrir menú completo"
-            aria-label="Abrir menú completo"
+            title={isEn ? 'Open full menu' : 'Abrir menú completo'}
+            aria-label={isEn ? 'Open full menu' : 'Abrir menú completo'}
             className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-stone-100 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-stone-700 dark:text-stone-200 hover:text-emerald-600 flex items-center justify-center cursor-pointer transition-all active:scale-90 shadow-2xs"
           >
             <Menu className="w-5 h-5" />
@@ -287,7 +290,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={() => setIsCollapsed(false)}
                 className="w-7 h-7 rounded-full bg-white dark:bg-stone-800 border-2 border-stone-200 dark:border-stone-700 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer shadow-md active:scale-90 transition-all hover:border-emerald-500 shrink-0"
-                title="Expandir menú"
+                title={isEn ? 'Expand menu' : 'Expandir menú'}
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -300,7 +303,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => setIsCollapsed(true)}
               className="absolute right-2 top-4.5 w-7 h-7 rounded-full bg-white dark:bg-stone-800 border-2 border-stone-200 dark:border-stone-700 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer shadow-md active:scale-90 transition-all z-20 hover:border-emerald-500"
-              title="Contraer menú"
+              title={isEn ? 'Collapse menu' : 'Contraer menú'}
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -322,10 +325,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {!isCollapsed && (
               <div className="truncate">
                 <span className="text-[10px] font-bold text-stone-400 block uppercase tracking-wide">
-                  {hasActivePet ? 'Mascota Activa' : 'Sin Mascota'}
+                  {hasActivePet ? (isEn ? 'Active Pet' : 'Mascota Activa') : (isEn ? 'No Pet Yet' : 'Sin Mascota')}
                 </span>
                 <span className={`text-xs font-black leading-tight block truncate ${hasActivePet ? 'text-stone-800 dark:text-stone-100' : 'text-amber-600 dark:text-amber-400 font-bold'}`}>
-                  {hasActivePet ? petName : 'Vista de ejemplo'}
+                  {hasActivePet ? petName : (isEn ? 'Demo preview' : 'Vista de ejemplo')}
                 </span>
               </div>
             )}
@@ -346,20 +349,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={onOpenFeedbackModal}
                   className="py-1.5 px-2 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-750 text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
-                  title="Calificar y Opinión"
+                  title={isEn ? 'Rate & Feedback' : 'Calificar y Opinión'}
                 >
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
-                  <span className="truncate">Opinión</span>
+                  <span className="truncate">{isEn ? 'Feedback' : 'Opinión'}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={onOpenBgModal}
                 className="py-1.5 px-2 rounded-xl border border-stone-200 dark:border-stone-750 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
-                title="Cambiar fondo o subir tu foto"
+                title={isEn ? 'Change background or upload your photo' : 'Cambiar fondo o subir tu foto'}
               >
                 <Palette className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span className="truncate">Fondo</span>
+                <span className="truncate">{isEn ? 'Theme' : 'Fondo'}</span>
               </button>
             </div>
           ) : (
@@ -369,7 +372,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={onOpenFeedbackModal}
                   className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 flex items-center justify-center mx-auto border border-stone-200 dark:border-stone-750 cursor-pointer shadow-2xs transition-all active:scale-95"
-                  title="Calificar y Opinión"
+                  title={isEn ? 'Rate & Feedback' : 'Calificar y Opinión'}
                 >
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                 </button>
@@ -378,7 +381,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={onOpenBgModal}
                 className="w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-750 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 flex items-center justify-center mx-auto cursor-pointer shadow-2xs transition-all active:scale-95"
-                title="Cambiar fondo o subir tu foto"
+                title={isEn ? 'Change background or upload your photo' : 'Cambiar fondo o subir tu foto'}
               >
                 <Palette className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               </button>
@@ -417,14 +420,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                   <div className="truncate">
                     <span className="text-xs font-black text-stone-900 dark:text-stone-100 block leading-tight truncate">{petName}</span>
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block uppercase tracking-wider">Menú NutriPet</span>
+                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block uppercase tracking-wider">{isEn ? 'NutriPet Menu' : 'Menú NutriPet'}</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setIsMobileOpen(false)}
-                  aria-label="Cerrar menú lateral"
+                  aria-label={isEn ? 'Close navigation menu' : 'Cerrar menú lateral'}
                   className="w-9 h-9 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 cursor-pointer active:scale-95 transition-all"
                 >
                   <X className="w-5 h-5" />
@@ -447,7 +450,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       className="py-2 px-2.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-750 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
                     >
                       <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                      <span className="truncate">Opinión</span>
+                      <span className="truncate">{isEn ? 'Feedback' : 'Opinión'}</span>
                     </button>
                   )}
 
@@ -460,7 +463,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className="py-2 px-2.5 rounded-xl border border-stone-200 dark:border-stone-750 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
                   >
                     <Palette className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="truncate">Fondo</span>
+                    <span className="truncate">{isEn ? 'Theme' : 'Fondo'}</span>
                   </button>
                 </div>
               </div>

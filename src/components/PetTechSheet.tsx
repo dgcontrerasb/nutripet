@@ -49,12 +49,17 @@ import { POPULAR_BREEDS, getSuggestedIdealWeight } from '../data';
 import { ExportPetCardModal } from './ExportPetCardModal';
 import { ProFeatureLock } from './ProFeatureLock';
 import { DEMO_PET_PROFILE, DEMO_WEIGHT_LOGS } from '../data/demoPet';
+import { useLanguage } from '../context/LanguageContext';
+import { displayWeightValue, formatWeight, lbToKg, weightUnit, mlToFlOz, gToOz } from '../utils/units';
+import { getLocalizedBreedName } from '../i18n/breedsEn';
 
 interface Props {
   onOpenSubscriptionModal?: () => void;
 }
 
 export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
+  const { lang, isEn } = useLanguage();
+  const unit = weightUnit(lang);
   const { activePet, savePet, isSavingPet, weightLogs, addWeightLog, deleteWeightLog, isProOrTrial } = usePets();
   const handleOpenSub = onOpenSubscriptionModal || (() => {});
 
@@ -79,9 +84,13 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
   // Estados para Ritmo de Peso FEDIAF y Registro de Peso
   const [weeklyLossRate, setWeeklyLossRate] = useState<0.8 | 1.0 | 1.5>(1.0);
   const [showAddWeightForm, setShowAddWeightForm] = useState<boolean>(false);
-  const [newWeight, setNewWeight] = useState<number>(targetPet?.weightKg || 13.5);
+  const [newWeight, setNewWeight] = useState<number>(displayWeightValue(targetPet?.weightKg || 13.5, lang));
   const [newDate, setNewDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [newNotes, setNewNotes] = useState<string>('');
+
+  // Inputs de texto para peso en el formulario de edición (evita saltos de redondeo al escribir en lb)
+  const [editWeightInput, setEditWeightInput] = useState<string>('');
+  const [editIdealWeightInput, setEditIdealWeightInput] = useState<string>('');
 
   // Sincronizar estado cuando cambia la mascota activa
   useEffect(() => {
@@ -89,9 +98,23 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
     setIsEditing(false);
     setIsFlipped(false);
     if (targetPet?.weightKg) {
-      setNewWeight(targetPet.weightKg);
+      setNewWeight(displayWeightValue(targetPet.weightKg, lang));
     }
   }, [activePet?.id]);
+
+  // Sincronizar inputs de peso cuando cambia el idioma o se abre el modo edición
+  useEffect(() => {
+    if (targetPet?.weightKg) {
+      setNewWeight(displayWeightValue(targetPet.weightKg, lang));
+    }
+  }, [lang]);
+
+  useEffect(() => {
+    if (isEditing && formData) {
+      setEditWeightInput(formData.weightKg ? String(displayWeightValue(formData.weightKg, lang)) : '');
+      setEditIdealWeightInput(formData.idealWeightKg ? String(displayWeightValue(formData.idealWeightKg, lang)) : '');
+    }
+  }, [isEditing, lang]);
 
   // Generar miniatura QR 100% en memoria local del cliente (Cero costo / Cero red)
   useEffect(() => {
@@ -123,7 +146,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
   if (!formData) {
     return (
       <div className="p-8 text-center bg-white rounded-3xl border border-stone-200">
-        <p className="text-stone-500 font-medium">No hay ninguna mascota seleccionada.</p>
+        <p className="text-stone-500 font-medium">{isEn ? 'No pet selected.' : 'No hay ninguna mascota seleccionada.'}</p>
       </div>
     );
   }
@@ -146,18 +169,26 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
     if (years === 0 && months === 0) {
       const diffTime = Math.abs(now.getTime() - birth.getTime());
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return `${diffDays} días de nacido`;
+      return isEn
+        ? `${diffDays} ${diffDays === 1 ? 'day' : 'days'} old`
+        : `${diffDays} ${diffDays === 1 ? 'día' : 'días'} de nacido`;
     }
 
     if (years === 0) {
-      return `${months} ${months === 1 ? 'mes' : 'meses'}`;
+      return isEn
+        ? `${months} ${months === 1 ? 'month' : 'months'}`
+        : `${months} ${months === 1 ? 'mes' : 'meses'}`;
     }
 
     if (months === 0) {
-      return `${years} ${years === 1 ? 'año' : 'años'}`;
+      return isEn
+        ? `${years} ${years === 1 ? 'year' : 'years'}`
+        : `${years} ${years === 1 ? 'año' : 'años'}`;
     }
 
-    return `${years} ${years === 1 ? 'año' : 'años'} y ${months} ${months === 1 ? 'mes' : 'meses'}`;
+    return isEn
+      ? `${years} ${years === 1 ? 'year' : 'years'} and ${months} ${months === 1 ? 'month' : 'months'}`
+      : `${years} ${years === 1 ? 'año' : 'años'} y ${months} ${months === 1 ? 'mes' : 'meses'}`;
   };
 
   const autoAge = calculateAge(formData.birthDate);
@@ -211,13 +242,13 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
     }
     if (!formData) return;
 
-    const cleanName = formData.name.trim() || activePet?.name || 'Mi Mascota';
+    const cleanName = formData.name.trim() || activePet?.name || (isEn ? 'My Pet' : 'Mi Mascota');
     const finalFormData = { ...formData, name: cleanName };
 
     await savePet(finalFormData);
     setFormData(finalFormData);
     setIsEditing(false);
-    setSaveFeedback(`¡Datos de ${cleanName} guardados exitosamente!`);
+    setSaveFeedback(isEn ? `${cleanName}'s profile saved successfully!` : `¡Datos de ${cleanName} guardados exitosamente!`);
     setTimeout(() => setSaveFeedback(null), 4000);
   };
 
@@ -229,9 +260,10 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
     }
     if (!newWeight || newWeight <= 0) return;
 
+    const weightKgToSave = isEn ? lbToKg(Number(newWeight)) : Number(newWeight);
     await addWeightLog({
       date: newDate,
-      weightKg: Number(newWeight),
+      weightKg: weightKgToSave,
       notes: newNotes.trim() || undefined
     });
 
@@ -247,13 +279,27 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
   };
 
   const currentBreedInfo = POPULAR_BREEDS.find(b => b.id === formData.breedId);
-  const fullBreedName = currentBreedInfo ? currentBreedInfo.name : (formData.breedCustom || 'Mestizo / Criollo');
+  const fullBreedName = currentBreedInfo
+    ? getLocalizedBreedName(formData.breedId, POPULAR_BREEDS, lang, formData.type)
+    : (formData.breedCustom || (isEn ? 'Mixed Breed' : 'Mestizo / Criollo'));
 
   const suggestedIdealWeight = getSuggestedIdealWeight(formData);
   const effectiveIdealWeight = formData.idealWeightKg || suggestedIdealWeight || formData.weightKg;
 
+  // Localización de notas de ejemplo para la mascota demo en inglés
+  const demoWeightNotesEn: Record<string, string> = {
+    'demo-w1': 'Initial weigh-in. Diagnosed as overweight (+6.2 lb above ideal target).',
+    'demo-w2': 'Portion adjusted to 6.3 oz/day. Steady favorable reduction.',
+    'demo-w3': 'Good digestive response and higher energy on walks.',
+    'demo-w4': 'Current weigh-in. Only 3.3 lb away from optimal weight target.',
+  };
+
   // Datos de curva de peso e historial
-  const activeWeightLogs = isDemo ? DEMO_WEIGHT_LOGS : weightLogs.filter(w => w.petId === targetPet.id);
+  const activeWeightLogs = isDemo
+    ? (isEn
+        ? DEMO_WEIGHT_LOGS.map(w => ({ ...w, notes: demoWeightNotesEn[w.id] ?? w.notes }))
+        : DEMO_WEIGHT_LOGS)
+    : weightLogs.filter(w => w.petId === targetPet.id);
   const sortedWeightLogs = activeWeightLogs.length > 0
     ? [...activeWeightLogs].sort((a, b) => a.date.localeCompare(b.date))
     : [{
@@ -264,10 +310,12 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
       }];
 
   const currentWeight = sortedWeightLogs[sortedWeightLogs.length - 1].weightKg;
-  const initialWeight = sortedWeightLogs[0].weightKg;
-  const diffKg = Number((currentWeight - initialWeight).toFixed(2));
+  const displayCurrentWeight = displayWeightValue(currentWeight, lang);
+  const displayIdealWeight = displayWeightValue(effectiveIdealWeight, lang);
   const diffFromIdeal = Number((currentWeight - effectiveIdealWeight).toFixed(1));
   const absDiffFromIdeal = Number(Math.abs(diffFromIdeal).toFixed(1));
+  const displayDiffFromIdeal = Number((displayCurrentWeight - displayIdealWeight).toFixed(1));
+  const displayAbsDiffFromIdeal = Number(Math.abs(displayDiffFromIdeal).toFixed(1));
 
   // Pauta hídrica calculada en cliente
   const dailyWaterMl = Math.round(formData.weightKg * 55);
@@ -286,34 +334,39 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
 
     if (pct > 10) {
       return {
-        label: `Sobrepeso (+${diff.toFixed(1)} kg)`,
+        label: isEn
+          ? `Overweight (+${displayWeightValue(diff, lang)} lb)`
+          : `Sobrepeso (+${diff.toFixed(1)} kg)`,
         color: 'text-amber-800 bg-amber-50 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
       };
     }
     if (pct < -10) {
       return {
-        label: `Bajo peso (-${Math.abs(diff).toFixed(1)} kg)`,
+        label: isEn
+          ? `Underweight (-${displayWeightValue(Math.abs(diff), lang)} lb)`
+          : `Bajo peso (-${Math.abs(diff).toFixed(1)} kg)`,
         color: 'text-blue-800 bg-blue-50 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800'
       };
     }
     return {
-      label: 'Peso Óptimo ✨',
+      label: isEn ? 'Optimal Weight ✨' : 'Peso Óptimo ✨',
       color: 'text-emerald-800 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
     };
   };
 
   const weightStatus = getWeightStatus();
+  const locale = isEn ? 'en-US' : 'es-ES';
 
   const formatDisplayDate = (dateStr: string) => {
     try {
       const d = new Date(dateStr + 'T12:00:00');
       if (isNaN(d.getTime())) return dateStr;
       const day = d.getDate();
-      const month = d.toLocaleDateString('es-ES', { month: 'short' });
+      const month = d.toLocaleDateString(locale, { month: 'short' });
       const year = d.getFullYear();
       const cleanMonth = month.replace('.', '');
       const capitalizedMonth = cleanMonth.charAt(0).toUpperCase() + cleanMonth.slice(1);
-      return `${day} ${capitalizedMonth} ${year}`;
+      return isEn ? `${capitalizedMonth} ${day}, ${year}` : `${day} ${capitalizedMonth} ${year}`;
     } catch {
       return dateStr;
     }
@@ -327,7 +380,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
       };
     }
     const prevLog = sortedWeightLogs[index - 1];
-    const diff = Number((log.weightKg - prevLog.weightKg).toFixed(1));
+    const diff = Number((displayWeightValue(log.weightKg, lang) - displayWeightValue(prevLog.weightKg, lang)).toFixed(1));
     return {
       ...log,
       diff
@@ -336,23 +389,35 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
 
   const chartData = sortedWeightLogs.map(l => ({
     date: l.date,
-    displayDate: new Date(l.date + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }),
-    peso: l.weightKg,
-    ideal: effectiveIdealWeight,
+    displayDate: new Date(l.date + 'T12:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
+    peso: displayWeightValue(l.weightKg, lang),
+    ideal: displayIdealWeight,
     notes: l.notes
   }));
 
-  const allWeights = sortedWeightLogs.map(l => l.weightKg);
-  if (effectiveIdealWeight) allWeights.push(effectiveIdealWeight);
-  const minWeight = Math.max(0, Math.floor(Math.min(...allWeights) - 1));
-  const maxWeight = Math.ceil(Math.max(...allWeights) + 1.5);
+  const allWeights = sortedWeightLogs.map(l => displayWeightValue(l.weightKg, lang));
+  if (displayIdealWeight) allWeights.push(displayIdealWeight);
+  const minWeight = Math.max(0, Math.floor(Math.min(...allWeights) - (isEn ? 2 : 1)));
+  const maxWeight = Math.ceil(Math.max(...allWeights) + (isEn ? 3 : 1.5));
 
-  // Datos de contacto SOS con fallback seguro
-  const vetName = formData.veterinarian?.trim() || 'Pepito Perez';
+  // Datos de contacto SOS con fallback seguro y localización demo en inglés
+  const vetName = isDemo && isEn
+    ? 'Dr. Camila Morales (VetCare Clinic)'
+    : (formData.veterinarian?.trim() || (isEn ? 'Dr. Alex Rivera' : 'Pepito Perez'));
   const vetPhone = formData.veterinarianPhone?.trim() || '3213902708';
-  const ownerName = formData.ownerName?.trim() || 'Tutor Responsable';
+  const ownerName = isDemo && isEn
+    ? 'NutriPet Demo Family'
+    : (formData.ownerName?.trim() || (isEn ? 'Responsible Owner' : 'Tutor Responsable'));
   const ownerPhone = formData.ownerPhone?.trim() || vetPhone || '3213902708';
-  const allergyText = formData.allergies?.trim() || 'Al pollo';
+  const allergyText = isDemo && isEn
+    ? 'Sensitivity to chicken proteins and gluten grains'
+    : (formData.allergies?.trim() || (isEn ? 'Chicken' : 'Al pollo'));
+  const emergencyContactText = isDemo && isEn
+    ? '+57 310 000 0000 (Emergency Contact)'
+    : formData.emergencyContact;
+  const notesText = isDemo && isEn
+    ? 'Cheerful and active pet. Carefully dry ears after every bath.'
+    : (formData.notes || (isEn ? 'Sociable pet with a good temperament. No reactive behaviors recorded.' : 'Paciente sociable y de buen temperamento. Sin conductas reactivas registradas.'));
 
   return (
     <div className="space-y-4 animate-fade-in pb-8">
@@ -380,7 +445,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 <button
                   type="button"
                   onClick={() => setIsFlipped(prev => !prev)}
-                  title="Girar carnet (Anverso / Reverso SOS)"
+                  title={isEn ? 'Flip ID card (Front / SOS Back)' : 'Girar carnet (Anverso / Reverso SOS)'}
                   className="absolute -left-2.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 rounded-full bg-white dark:bg-stone-850 shadow-md border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:border-emerald-500/50 hover:scale-105 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -390,7 +455,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 <button
                   type="button"
                   onClick={() => setIsFlipped(prev => !prev)}
-                  title="Girar carnet (Anverso / Reverso SOS)"
+                  title={isEn ? 'Flip ID card (Front / SOS Back)' : 'Girar carnet (Anverso / Reverso SOS)'}
                   className="absolute -right-2.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 rounded-full bg-white dark:bg-stone-850 shadow-md border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:border-emerald-500/50 hover:scale-105 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -412,7 +477,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                     <div className="flex justify-center">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span>🏅 Credencial Clínica Oficial</span>
+                        <span>{isEn ? '🏅 Official Clinical ID Card' : '🏅 Credencial Clínica Oficial'}</span>
                       </span>
                     </div>
 
@@ -437,7 +502,13 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
 
                       <div className="flex items-center justify-center gap-1.5 flex-wrap pt-0.5">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
-                          {formData.type === 'dog' ? '🐶 Canino' : '🐱 Felino'} • {formData.gender === 'female' ? 'Hembra ♀️' : 'Macho ♂️'}
+                          {formData.type === 'dog'
+                            ? (isEn ? '🐶 Canine' : '🐶 Canino')
+                            : (isEn ? '🐱 Feline' : '🐱 Felino')}{' '}
+                          •{' '}
+                          {formData.gender === 'female'
+                            ? (isEn ? 'Female ♀️' : 'Hembra ♀️')
+                            : (isEn ? 'Male ♂️' : 'Macho ♂️')}
                         </span>
                         {weightStatus && (
                           <span className={`text-[9.5px] font-extrabold px-2 py-0.5 rounded-full border ${weightStatus.color}`}>
@@ -451,25 +522,30 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                     <div className="grid grid-cols-2 gap-2 text-left pt-1">
                       <div className="p-2 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
                         <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
-                          Edad
+                          {isEn ? 'Age' : 'Edad'}
                         </span>
                         <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 truncate">
-                          {autoAge || `${formData.ageMonths} meses`}
+                          {autoAge || (isEn ? `${formData.ageMonths} ${formData.ageMonths === 1 ? 'month' : 'months'}` : `${formData.ageMonths} meses`)}
                         </span>
                         <span className="text-[9.5px] text-stone-400 block truncate">
-                          Nac: {formData.birthDate || 'N/A'}
+                          {isEn ? 'DOB:' : 'Nac:'} {formData.birthDate || 'N/A'}
                         </span>
                       </div>
 
                       <div className="p-2 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
                         <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
-                          Peso / Meta
+                          {isEn ? 'Weight / Goal' : 'Peso / Meta'}
                         </span>
                         <span className="text-sm font-black font-tabular text-stone-900 dark:text-stone-100 block mt-0.5 truncate">
-                          {formData.weightKg} kg <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">/ {effectiveIdealWeight} kg</span>
+                          {formatWeight(formData.weightKg, lang)}{' '}
+                          <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                            / {formatWeight(effectiveIdealWeight, lang)}
+                          </span>
                         </span>
                         <span className="text-[9.5px] text-stone-400 block truncate">
-                          {formData.neutered ? '✅ Esterilizado' : 'Entero'}
+                          {formData.neutered
+                            ? (isEn ? '✅ Spayed/Neutered' : '✅ Esterilizado')
+                            : (isEn ? 'Intact' : 'Entero')}
                         </span>
                       </div>
 
@@ -478,16 +554,16 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                           Microchip ISO
                         </span>
                         <span className="text-xs font-mono font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 truncate">
-                          {formData.microchip || 'Sin registro'}
+                          {formData.microchip || (isEn ? 'Unregistered' : 'Sin registro')}
                         </span>
                         <span className="text-[9.5px] text-stone-400 block truncate">
-                          ID Oficial
+                          {isEn ? 'Official ID' : 'ID Oficial'}
                         </span>
                       </div>
 
                       <div className="p-2 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
                         <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
-                          Veterinario
+                          {isEn ? 'Veterinarian' : 'Veterinario'}
                         </span>
                         <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 truncate">
                           {vetName}
@@ -509,7 +585,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 font-bold text-[11px] transition-all cursor-pointer active:scale-95"
                       >
                         <RotateCw className="w-3 h-3 text-rose-600" />
-                        <span>🔄 Girar Ficha SOS</span>
+                        <span>{isEn ? '🔄 Flip to SOS Card' : '🔄 Girar Ficha SOS'}</span>
                       </button>
                     </div>
 
@@ -521,7 +597,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         className="flex-1 bg-[#143826] hover:bg-[#1a4a32] text-white py-2 px-3 rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
                       >
                         <QrCode className="w-3.5 h-3.5 shrink-0" />
-                        <span>Ver Ficha QR</span>
+                        <span>{isEn ? 'View QR Card' : 'Ver Ficha QR'}</span>
                       </button>
 
                       <button
@@ -530,7 +606,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         className="bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 py-2 px-3 rounded-xl text-xs font-bold border border-stone-200 dark:border-stone-700 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shrink-0"
                       >
                         <Edit3 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{isDemo ? 'Registrar mi mascota' : 'Editar'}</span>
+                        <span>{isDemo ? (isEn ? 'Register my pet' : 'Registrar mi mascota') : (isEn ? 'Edit' : 'Editar')}</span>
                       </button>
                     </div>
                   </div>
@@ -545,7 +621,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                     <div className="text-center pb-1 border-b border-stone-100 dark:border-stone-800">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-900/60 text-[10px] font-mono font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
                         <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />
-                        <span>MODO FICHA SOS • {formData.name}</span>
+                        <span>{isEn ? `SOS CARD MODE • ${formData.name}` : `MODO FICHA SOS • ${formData.name}`}</span>
                       </span>
                     </div>
 
@@ -553,7 +629,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                     <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-emerald-200/80 dark:border-emerald-800/60 space-y-1.5 text-left">
                       <div>
                         <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 block">
-                          🩺 Veterinario
+                          {isEn ? '🩺 Veterinarian' : '🩺 Veterinario'}
                         </span>
                         <p className="text-xs font-extrabold text-stone-900 dark:text-stone-100 truncate">
                           {vetName}
@@ -564,7 +640,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         className="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-tabular font-extrabold text-xs sm:text-[13px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
                       >
                         <Phone className="w-3.5 h-3.5" />
-                        <span>Llamar ({vetPhone})</span>
+                        <span>{isEn ? `Call (${vetPhone})` : `Llamar (${vetPhone})`}</span>
                       </a>
                     </div>
 
@@ -572,7 +648,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                     <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-emerald-200/80 dark:border-emerald-800/60 space-y-1.5 text-left">
                       <div>
                         <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 block">
-                          👤 Tutor Responsable
+                          {isEn ? '👤 Responsible Owner' : '👤 Tutor Responsable'}
                         </span>
                         <p className="text-xs font-extrabold text-stone-900 dark:text-stone-100 truncate">
                           {ownerName}
@@ -583,28 +659,32 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         className="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-tabular font-extrabold text-xs sm:text-[13px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
                       >
                         <Phone className="w-3.5 h-3.5" />
-                        <span>Llamar Tutor ({ownerPhone})</span>
+                        <span>{isEn ? `Call Owner (${ownerPhone})` : `Llamar Tutor (${ownerPhone})`}</span>
                       </a>
                     </div>
 
                     {/* Alerta Médica Alergia */}
                     <div className="p-2.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/70 text-left space-y-0.5">
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-600 text-white text-[8.5px] font-black uppercase">
-                        Alerta Médica
+                        {isEn ? 'Medical Alert' : 'Alerta Médica'}
                       </span>
                       <p className="text-xs font-black text-rose-950 dark:text-rose-200">
-                        Alergia: {allergyText}
+                        {isEn ? `Allergy: ${allergyText}` : `Alergia: ${allergyText}`}
                       </p>
                       <p className="text-[10px] text-rose-800 dark:text-rose-300 leading-tight">
-                        {formData.emergencyContact ? `Contacto respaldo: ${formData.emergencyContact}` : 'Evitar suministrar esta proteína'}
+                        {emergencyContactText
+                          ? (isEn ? `Backup contact: ${emergencyContactText}` : `Contacto respaldo: ${emergencyContactText}`)
+                          : (isEn ? 'Avoid feeding this protein' : 'Evitar suministrar esta proteína')}
                       </p>
                     </div>
 
                     {/* Mini QR de Emergencia */}
                     <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-900/40 border border-stone-200/80 dark:border-stone-800">
                       <div className="text-left text-[10px] text-stone-500">
-                        <span className="font-bold text-stone-800 dark:text-stone-200 block">Pasaporte QR SOS</span>
-                        <span>Escaneo rápido de auxilio</span>
+                        <span className="font-bold text-stone-800 dark:text-stone-200 block">
+                          {isEn ? 'SOS QR Passport' : 'Pasaporte QR SOS'}
+                        </span>
+                        <span>{isEn ? 'Quick emergency scan' : 'Escaneo rápido de auxilio'}</span>
                       </div>
                       <button
                         type="button"
@@ -627,7 +707,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         className="w-full py-1.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                       >
                         <RotateCw className="w-3 h-3 text-emerald-600" />
-                        <span>Volver a Credencial</span>
+                        <span>{isEn ? 'Back to ID Card' : 'Volver a Credencial'}</span>
                       </button>
                     </div>
                   </div>
@@ -648,14 +728,22 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-[10px] font-mono font-black uppercase tracking-wider text-rose-800 dark:text-rose-300">
-                      Alergia & Restricción Alimentaria Activa
+                      {isEn ? 'Active Allergy & Dietary Restriction' : 'Alergia & Restricción Alimentaria Activa'}
                     </span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800">
                       {allergyText}
                     </span>
                   </div>
                   <p className="text-xs text-stone-700 dark:text-stone-300 mt-1 leading-relaxed">
-                    <strong>Alerta para guarderías, veterinarios y cuidadores:</strong> {formData.name} no debe consumir premios, snacks ni piensos formulados con esta proteína o subproductos derivados para prevenir cuadros dérmicos o digestivos agudos.
+                    {isEn ? (
+                      <>
+                        <strong>Alert for daycares, veterinarians, and caregivers:</strong> {formData.name} must not consume treats, snacks, or kibble made with this protein or its by-products to prevent acute skin or digestive reactions.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Alerta para guarderías, veterinarios y cuidadores:</strong> {formData.name} no debe consumir premios, snacks ni piensos formulados con esta proteína o subproductos derivados para prevenir cuadros dérmicos o digestivos agudos.
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -665,10 +753,10 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase tracking-wide text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>Plan de Cuidado Preventivo Mensual</span>
+                    <span>{isEn ? 'Monthly Preventive Care Plan' : 'Plan de Cuidado Preventivo Mensual'}</span>
                   </span>
                   <span className="text-[10px] text-stone-400 font-mono">
-                    Toca para actualizar estado
+                    {isEn ? 'Tap to update status' : 'Toca para actualizar estado'}
                   </span>
                 </div>
 
@@ -685,14 +773,18 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-base">💊</span>
-                      <span className="font-bold text-stone-800 dark:text-stone-200">Desparasitación Interna</span>
+                      <span className="font-bold text-stone-800 dark:text-stone-200">
+                        {isEn ? 'Internal Deworming' : 'Desparasitación Interna'}
+                      </span>
                     </div>
                     <span className={`text-[9.5px] font-black px-2 py-0.5 rounded-full border ${
                       preventiveChecks.deworming
                         ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300'
                         : 'bg-amber-100 text-amber-800 border-amber-200'
                     }`}>
-                      {preventiveChecks.deworming ? 'Al día ✓' : 'Pendiente'}
+                      {preventiveChecks.deworming
+                        ? (isEn ? 'Up to date ✓' : 'Al día ✓')
+                        : (isEn ? 'Pending' : 'Pendiente')}
                     </span>
                   </button>
 
@@ -708,14 +800,18 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-base">🛡️</span>
-                      <span className="font-bold text-stone-800 dark:text-stone-200">Pipeta / Antipulgas</span>
+                      <span className="font-bold text-stone-800 dark:text-stone-200">
+                        {isEn ? 'Flea & Tick Prevention' : 'Pipeta / Antipulgas'}
+                      </span>
                     </div>
                     <span className={`text-[9.5px] font-black px-2 py-0.5 rounded-full border ${
                       preventiveChecks.pipette
                         ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300'
                         : 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300'
                     }`}>
-                      {preventiveChecks.pipette ? 'Al día ✓' : 'Próxima dosis'}
+                      {preventiveChecks.pipette
+                        ? (isEn ? 'Up to date ✓' : 'Al día ✓')
+                        : (isEn ? 'Next dose' : 'Próxima dosis')}
                     </span>
                   </button>
 
@@ -731,14 +827,18 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-base">🦷</span>
-                      <span className="font-bold text-stone-800 dark:text-stone-200">Higiene Dental & Sarro</span>
+                      <span className="font-bold text-stone-800 dark:text-stone-200">
+                        {isEn ? 'Dental & Tartar Care' : 'Higiene Dental & Sarro'}
+                      </span>
                     </div>
                     <span className={`text-[9.5px] font-black px-2 py-0.5 rounded-full border ${
                       preventiveChecks.dental
                         ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300'
                         : 'bg-amber-100 text-amber-800 border-amber-200'
                     }`}>
-                      {preventiveChecks.dental ? 'Al día ✓' : 'Pendiente'}
+                      {preventiveChecks.dental
+                        ? (isEn ? 'Up to date ✓' : 'Al día ✓')
+                        : (isEn ? 'Pending' : 'Pendiente')}
                     </span>
                   </button>
 
@@ -754,14 +854,18 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-base">✨</span>
-                      <span className="font-bold text-stone-800 dark:text-stone-200">Cepillado de Manto</span>
+                      <span className="font-bold text-stone-800 dark:text-stone-200">
+                        {isEn ? 'Coat Brushing' : 'Cepillado de Manto'}
+                      </span>
                     </div>
                     <span className={`text-[9.5px] font-black px-2 py-0.5 rounded-full border ${
                       preventiveChecks.grooming
                         ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300'
                         : 'bg-amber-100 text-amber-800 border-amber-200'
                     }`}>
-                      {preventiveChecks.grooming ? 'Al día ✓' : 'Pendiente'}
+                      {preventiveChecks.grooming
+                        ? (isEn ? 'Up to date ✓' : 'Al día ✓')
+                        : (isEn ? 'Pending' : 'Pendiente')}
                     </span>
                   </button>
                 </div>
@@ -772,29 +876,39 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase tracking-wide text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
                     <Droplets className="w-3.5 h-3.5 text-blue-500" />
-                    <span>Pauta Hídrica & Signos Fisiológicos de Referencia</span>
+                    <span>{isEn ? 'Hydration Guide & Reference Vital Signs' : 'Pauta Hídrica & Signos Fisiológicos de Referencia'}</span>
                   </span>
                   <span className="text-[10px] font-mono font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md border border-blue-200/80 dark:border-blue-800/60">
-                    ~{dailyWaterMl} ml / día
+                    {isEn ? `~${mlToFlOz(dailyWaterMl)} fl oz / day` : `~${dailyWaterMl} ml / día`}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="p-2.5 rounded-xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 leading-snug">
                     <span className="font-bold text-blue-950 dark:text-blue-200 block text-[11px]">
-                      💧 Hidratación sugerida:
+                      {isEn ? '💧 Suggested Hydration:' : '💧 Hidratación sugerida:'}
                     </span>
                     <p className="text-[11px] text-stone-600 dark:text-stone-300 mt-0.5">
-                      ~<strong>{dailyWaterMl} ml diarios</strong> (~3 a 4 tazones de agua limpia y fresca al día para sus {formData.weightKg} kg).
+                      {isEn ? (
+                        <>
+                          ~<strong>{mlToFlOz(dailyWaterMl)} fl oz daily</strong> (~3 to 4 bowls of clean, fresh water per day for {formatWeight(formData.weightKg, lang)}).
+                        </>
+                      ) : (
+                        <>
+                          ~<strong>{dailyWaterMl} ml diarios</strong> (~3 a 4 tazones de agua limpia y fresca al día para sus {formatWeight(formData.weightKg, lang)}).
+                        </>
+                      )}
                     </p>
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800 leading-snug">
                     <span className="font-bold text-stone-900 dark:text-stone-100 block text-[11px]">
-                      🌡️ Signos Vitales Típicos:
+                      {isEn ? '🌡️ Typical Vital Signs:' : '🌡️ Signos Vitales Típicos:'}
                     </span>
                     <p className="text-[10.5px] text-stone-600 dark:text-stone-400 mt-0.5 font-mono">
-                      Temp: 38.0 - 39.0 °C • Resp: 15-30 rpm (reposo)
+                      {isEn
+                        ? 'Temp: 100.4 - 102.2 °F • Resp: 15-30 bpm (resting)'
+                        : 'Temp: 38.0 - 39.0 °C • Resp: 15-30 rpm (reposo)'}
                     </p>
                   </div>
                 </div>
@@ -807,10 +921,10 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 </div>
                 <div className="min-w-0 flex-1">
                   <span className="text-[10px] font-mono font-black uppercase tracking-wider text-stone-400 block">
-                    Notas del Tutor & Observaciones de Comportamiento
+                    {isEn ? 'Owner Notes & Behavioral Observations' : 'Notas del Tutor & Observaciones de Comportamiento'}
                   </span>
                   <p className="text-xs text-stone-700 dark:text-stone-300 font-medium mt-1 leading-relaxed">
-                    {formData.notes || 'Paciente sociable y de buen temperamento. Sin conductas reactivas registradas.'}
+                    {notesText}
                   </p>
                 </div>
               </div>
@@ -831,10 +945,12 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 </span>
                 <div>
                   <h3 className="font-editorial text-base sm:text-lg font-medium text-stone-900 dark:text-stone-100 leading-tight">
-                    Control de Peso & Meta Saludable
+                    {isEn ? 'Weight Control & Healthy Goal' : 'Control de Peso & Meta Saludable'}
                   </h3>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                    Evolución biométrica y acompañamiento para {formData.name}
+                    {isEn
+                      ? `Biometric tracking and guidance for ${formData.name}`
+                      : `Evolución biométrica y acompañamiento para ${formData.name}`}
                   </p>
                 </div>
               </div>
@@ -845,7 +961,11 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 className="bg-[#143826] hover:bg-[#1a4a32] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>{isDemo ? '+ Registrar mi mascota' : 'Registrar Peso'}</span>
+                <span>
+                  {isDemo
+                    ? (isEn ? '+ Register my pet' : '+ Registrar mi mascota')
+                    : (isEn ? 'Log Weight' : 'Registrar Peso')}
+                </span>
               </button>
             </div>
 
@@ -854,20 +974,22 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               <form onSubmit={handleAddWeight} className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 space-y-3 animate-fade-in">
                 <div className="flex items-center justify-between">
                   <h4 className="font-heading font-extrabold text-xs text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
-                    Nuevo Registro de Peso para {formData.name}
+                    {isEn ? `New Weight Entry for ${formData.name}` : `Nuevo Registro de Peso para ${formData.name}`}
                   </h4>
                   <button
                     type="button"
                     onClick={() => setShowAddWeightForm(false)}
                     className="text-stone-400 hover:text-stone-700 text-xs font-bold cursor-pointer"
                   >
-                    Cancelar
+                    {isEn ? 'Cancel' : 'Cancelar'}
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                   <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Peso en kg *</label>
+                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Weight in lb *' : 'Peso en kg *'}
+                    </label>
                     <input
                       type="number"
                       step="0.1"
@@ -879,7 +1001,9 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                   </div>
 
                   <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Fecha de pesaje *</label>
+                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Weigh-in date *' : 'Fecha de pesaje *'}
+                    </label>
                     <input
                       type="date"
                       required
@@ -890,10 +1014,12 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                   </div>
 
                   <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Observación</label>
+                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Notes' : 'Observación'}
+                    </label>
                     <input
                       type="text"
-                      placeholder="Ej. Control mensual..."
+                      placeholder={isEn ? 'e.g., Monthly checkup...' : 'Ej. Control mensual...'}
                       value={newNotes}
                       onChange={e => setNewNotes(e.target.value)}
                       className="w-full px-3 py-1.5 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl font-medium text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -906,7 +1032,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                     type="submit"
                     className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-2xs cursor-pointer"
                   >
-                    Guardar Peso
+                    {isEn ? 'Save Weight' : 'Guardar Peso'}
                   </button>
                 </div>
               </form>
@@ -917,19 +1043,23 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-black text-stone-900 dark:text-stone-100">
-                    Camino al Peso Ideal:
+                    {isEn ? 'Path to Ideal Weight:' : 'Camino al Peso Ideal:'}
                   </span>
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold">
                     <span className="px-2 py-0.5 rounded-md bg-white dark:bg-stone-850 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200">
-                      Actual: <strong>{currentWeight} kg</strong>
+                      {isEn ? 'Current:' : 'Actual:'} <strong>{formatWeight(currentWeight, lang)}</strong>
                     </span>
                     <span className="text-stone-400">➔</span>
                     <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-950/80 dark:text-amber-300 dark:border-amber-800">
-                      {diffFromIdeal === 0 ? 'Meta alcanzada' : diffFromIdeal > 0 ? `Faltan -${absDiffFromIdeal} kg` : `Faltan +${absDiffFromIdeal} kg`}
+                      {displayDiffFromIdeal === 0
+                        ? (isEn ? 'Goal reached' : 'Meta alcanzada')
+                        : displayDiffFromIdeal > 0
+                          ? (isEn ? `-${displayAbsDiffFromIdeal} ${unit} to go` : `Faltan -${displayAbsDiffFromIdeal} ${unit}`)
+                          : (isEn ? `+${displayAbsDiffFromIdeal} ${unit} to go` : `Faltan +${displayAbsDiffFromIdeal} ${unit}`)}
                     </span>
                     <span className="text-stone-400">➔</span>
                     <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-300 dark:border-emerald-800">
-                      Meta: <strong>{effectiveIdealWeight} kg</strong>
+                      {isEn ? 'Goal:' : 'Meta:'} <strong>{formatWeight(effectiveIdealWeight, lang)}</strong>
                     </span>
                   </div>
                 </div>
@@ -945,7 +1075,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
                     }`}
                   >
-                    Gradual
+                    {isEn ? 'Gradual' : 'Gradual'}
                   </button>
                   <button
                     type="button"
@@ -956,7 +1086,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
                     }`}
                   >
-                    Recomendado
+                    {isEn ? 'Recommended' : 'Recomendado'}
                   </button>
                   <button
                     type="button"
@@ -967,7 +1097,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
                     }`}
                   >
-                    Activo
+                    {isEn ? 'Active' : 'Activo'}
                   </button>
                 </div>
               </div>
@@ -976,20 +1106,34 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               <div className="pt-2 border-t border-emerald-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs">
                 <p className="font-bold text-emerald-950 dark:text-emerald-200 leading-snug">
                   {estimatedWeeks > 0 ? (
-                    <>
-                      ⏱️ A este ritmo ({weeklyLossRate}%), alcanzará su condición óptima en aproximadamente{' '}
-                      <span className="text-emerald-700 dark:text-emerald-300 font-black underline decoration-emerald-500/40">
-                        {estimatedWeeks} semanas
-                      </span>{' '}
-                      (~{weeklyGramsChange} g por semana).
-                    </>
+                    isEn ? (
+                      <>
+                        ⏱️ At this pace ({weeklyLossRate}%), optimal condition will be reached in approximately{' '}
+                        <span className="text-emerald-700 dark:text-emerald-300 font-black underline decoration-emerald-500/40">
+                          {estimatedWeeks} {estimatedWeeks === 1 ? 'week' : 'weeks'}
+                        </span>{' '}
+                        (~{gToOz(weeklyGramsChange)} oz per week).
+                      </>
+                    ) : (
+                      <>
+                        ⏱️ A este ritmo ({weeklyLossRate}%), alcanzará su condición óptima en aproximadamente{' '}
+                        <span className="text-emerald-700 dark:text-emerald-300 font-black underline decoration-emerald-500/40">
+                          {estimatedWeeks} {estimatedWeeks === 1 ? 'semana' : 'semanas'}
+                        </span>{' '}
+                        (~{weeklyGramsChange} g por semana).
+                      </>
+                    )
                   ) : (
-                    <span>✨ {formData.name} se encuentra en su rango de peso óptimo y saludable ({effectiveIdealWeight} kg).</span>
+                    <span>
+                      {isEn
+                        ? `✨ ${formData.name} is within a healthy, optimal weight range (${formatWeight(effectiveIdealWeight, lang)}).`
+                        : `✨ ${formData.name} se encuentra en su rango de peso óptimo y saludable (${formatWeight(effectiveIdealWeight, lang)}).`}
+                    </span>
                   )}
                 </p>
 
                 <p className="text-[10px] text-stone-500 dark:text-stone-400 italic">
-                  ⚖️ Estimación orientativa FEDIAF.
+                  {isEn ? '⚖️ FEDIAF guideline estimate.' : '⚖️ Estimación orientativa FEDIAF.'}
                 </p>
               </div>
             </div>
@@ -998,13 +1142,25 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
             {!isProOrTrial ? (
               <ProFeatureLock
                 compact
-                featureName="Evolución y Curva de Peso Avanzada"
-                description={`Monitorea el progreso de ${formData.name} con gráficas interactivas y tendencias de peso vs. meta ideal.`}
-                benefits={[
-                  'Gráfica interactiva de peso vs. meta ideal',
-                  'Simulador metabólico semanal FEDIAF',
-                  'Historial clínico compacto por fecha'
-                ]}
+                featureName={isEn ? 'Advanced Weight Tracking & Curve' : 'Evolución y Curva de Peso Avanzada'}
+                description={
+                  isEn
+                    ? `Monitor ${formData.name}'s progress with interactive charts and weight trends vs. ideal target.`
+                    : `Monitorea el progreso de ${formData.name} con gráficas interactivas y tendencias de peso vs. meta ideal.`
+                }
+                benefits={
+                  isEn
+                    ? [
+                        'Interactive weight vs. ideal goal chart',
+                        'FEDIAF weekly metabolic simulator',
+                        'Compact clinical history by date'
+                      ]
+                    : [
+                        'Gráfica interactiva de peso vs. meta ideal',
+                        'Simulador metabólico semanal FEDIAF',
+                        'Historial clínico compacto por fecha'
+                      ]
+                }
                 onOpenSubscriptionModal={handleOpenSub}
               />
             ) : (
@@ -1029,7 +1185,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                       tick={{ fontSize: 9.5, fill: '#6b7280' }}
                       axisLine={{ stroke: '#e5e7eb' }}
                       tickLine={false}
-                      unit="kg"
+                      unit={unit}
                     />
                     <Tooltip
                       content={({ active, payload }) => {
@@ -1041,12 +1197,12 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                                 📅 {data.date}
                               </span>
                               <div className="flex justify-between gap-3 pt-0.5">
-                                <span className="text-stone-400">Peso:</span>
-                                <span className="font-bold text-emerald-400">{data.peso} kg</span>
+                                <span className="text-stone-400">{isEn ? 'Weight:' : 'Peso:'}</span>
+                                <span className="font-bold text-emerald-400">{data.peso} {unit}</span>
                               </div>
                               <div className="flex justify-between gap-3">
-                                <span className="text-stone-400">Meta:</span>
-                                <span className="font-medium text-amber-300">{data.ideal} kg</span>
+                                <span className="text-stone-400">{isEn ? 'Goal:' : 'Meta:'}</span>
+                                <span className="font-medium text-amber-300">{data.ideal} {unit}</span>
                               </div>
                             </div>
                           );
@@ -1055,12 +1211,12 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                       }}
                     />
                     <ReferenceLine
-                      y={effectiveIdealWeight}
+                      y={displayIdealWeight}
                       stroke="#f59e0b"
                       strokeDasharray="4 4"
                       strokeWidth={1.5}
                       label={{
-                        value: `Meta: ${effectiveIdealWeight}kg`,
+                        value: isEn ? `Goal: ${displayIdealWeight}${unit}` : `Meta: ${displayIdealWeight}${unit}`,
                         position: 'insideTopRight',
                         fill: '#d97706',
                         fontSize: 9.5,
@@ -1085,7 +1241,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
             <div className="pt-2 border-t border-stone-100 dark:border-stone-800 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-mono font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
-                  Historial de Pesajes ({sortedWeightLogs.length})
+                  {isEn ? `Weigh-In History (${sortedWeightLogs.length})` : `Historial de Pesajes (${sortedWeightLogs.length})`}
                 </span>
               </div>
 
@@ -1096,7 +1252,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                   .map((log, idx) => (
                     <div
                       key={log.id || idx}
-                      title={log.notes ? `Nota: ${log.notes}` : undefined}
+                      title={log.notes ? (isEn ? `Note: ${log.notes}` : `Nota: ${log.notes}`) : undefined}
                       className="bg-white dark:bg-[#1a231d] rounded-xl border border-stone-200/90 dark:border-stone-800 p-2.5 shadow-2xs hover:border-emerald-500/40 hover:shadow-xs transition-all relative flex flex-col justify-between gap-2"
                     >
                       {/* Fila superior: Fecha y acción de eliminar */}
@@ -1108,7 +1264,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                           <button
                             type="button"
                             onClick={() => deleteWeightLog(log.id)}
-                            title="Eliminar pesaje"
+                            title={isEn ? 'Delete weigh-in' : 'Eliminar pesaje'}
                             className="p-1 rounded-md text-stone-300 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -1121,7 +1277,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                       {/* Fila media: Gramaje */}
                       <div>
                         <span className="text-base font-black text-stone-900 dark:text-stone-100 font-tabular">
-                          {log.weightKg} <span className="text-xs font-bold text-stone-400">kg</span>
+                          {displayWeightValue(log.weightKg, lang)} <span className="text-xs font-bold text-stone-400">{unit}</span>
                         </span>
                         {log.notes && (
                           <p className="text-[9.5px] text-stone-500 dark:text-stone-400 truncate italic mt-0.5">
@@ -1134,11 +1290,11 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                       <div className="pt-0.5">
                         {log.diff === null ? (
                           <span className="text-[9.5px] font-medium text-stone-400 bg-stone-50 dark:bg-stone-800/60 px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5">
-                            Inicial
+                            {isEn ? 'Initial' : 'Inicial'}
                           </span>
                         ) : log.diff < 0 ? (
                           <span className="text-[9.5px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5">
-                            ↓ {Math.abs(log.diff)} kg
+                            ↓ {Math.abs(log.diff)} {unit}
                           </span>
                         ) : log.diff > 0 ? (
                           <span className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5 ${
@@ -1146,11 +1302,11 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                               ? 'text-amber-700 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300'
                               : 'text-stone-700 bg-stone-100 dark:bg-stone-800 dark:text-stone-300'
                           }`}>
-                            ↑ +{log.diff} kg
+                            ↑ +{log.diff} {unit}
                           </span>
                         ) : (
                           <span className="text-[9.5px] font-bold text-stone-500 bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5">
-                            = Estable
+                            {isEn ? '= Stable' : '= Estable'}
                           </span>
                         )}
                       </div>
@@ -1166,7 +1322,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
         <div className="bg-white dark:bg-[#1a231d] border border-stone-200/80 dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-md">
           <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
             <h3 className="font-editorial text-xl font-medium text-stone-900 dark:text-stone-100">
-              Editar Ficha Clínica de {formData.name}
+              {isEn ? `Edit ${formData.name}'s Clinical Profile` : `Editar Ficha Clínica de ${formData.name}`}
             </h3>
             <button
               type="button"
@@ -1176,7 +1332,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               }}
               className="px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-xs flex items-center gap-1 cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" /> Cancelar
+              <X className="w-3.5 h-3.5" /> {isEn ? 'Cancel' : 'Cancelar'}
             </button>
           </div>
 
@@ -1185,19 +1341,19 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               {/* Foto y Nombre */}
               <div className="space-y-4 p-4 bg-stone-50 dark:bg-stone-900/40 rounded-2xl border border-stone-200 dark:border-stone-800">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider block">
-                  Foto y Nombre
+                  {isEn ? 'Photo & Name' : 'Foto y Nombre'}
                 </span>
                 <div className="flex items-center gap-3">
                   <div className="w-16 h-16 rounded-xl bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 overflow-hidden flex items-center justify-center shrink-0">
                     {formData.photoUrl ? (
-                      <img src={formData.photoUrl} alt="Foto" className="w-full h-full object-cover" />
+                      <img src={formData.photoUrl} alt={isEn ? 'Photo' : 'Foto'} className="w-full h-full object-cover" />
                     ) : (
                       <span>{formData.type === 'dog' ? '🐶' : '🐱'}</span>
                     )}
                   </div>
                   <div className="flex-1">
                     <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 hover:bg-stone-100 text-xs font-bold text-stone-700 dark:text-stone-200 cursor-pointer shadow-2xs">
-                      <Camera className="w-3.5 h-3.5" /> Subir Foto
+                      <Camera className="w-3.5 h-3.5" /> {isEn ? 'Upload Photo' : 'Subir Foto'}
                       <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
                     </label>
                     {formData.photoUrl && (
@@ -1206,23 +1362,25 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                         onClick={() => setFormData(prev => prev ? { ...prev, photoUrl: undefined } : null)}
                         className="block text-[10px] text-red-600 dark:text-red-400 hover:underline mt-1"
                       >
-                        Eliminar foto
+                        {isEn ? 'Remove photo' : 'Eliminar foto'}
                       </button>
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Nombre de la Mascota *</label>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Pet Name *' : 'Nombre de la Mascota *'}
+                  </label>
                   <input
                     type="text"
                     required
-                    placeholder="Escribe el nombre de tu mascota"
+                    placeholder={isEn ? "Enter your pet's name" : 'Escribe el nombre de tu mascota'}
                     value={formData.name ?? ''}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                     onBlur={e => {
                       if (!e.target.value.trim()) {
-                        setFormData(prev => prev ? { ...prev, name: activePet?.name || 'Mi Mascota' } : null);
+                        setFormData(prev => prev ? { ...prev, name: activePet?.name || (isEn ? 'My Pet' : 'Mi Mascota') } : null);
                       }
                     }}
                     className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -1231,25 +1389,29 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Especie</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Species' : 'Especie'}
+                    </label>
                     <select
                       value={formData.type}
                       onChange={e => setFormData({ ...formData, type: e.target.value as PetType })}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                     >
-                      <option value="dog">Perro 🐶</option>
-                      <option value="cat">Gato 🐱</option>
+                      <option value="dog">{isEn ? 'Dog 🐶' : 'Perro 🐶'}</option>
+                      <option value="cat">{isEn ? 'Cat 🐱' : 'Gato 🐱'}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Sexo</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Sex' : 'Sexo'}
+                    </label>
                     <select
                       value={formData.gender || 'male'}
                       onChange={e => setFormData({ ...formData, gender: e.target.value as Gender })}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                     >
-                      <option value="male">Macho ♂️</option>
-                      <option value="female">Hembra ♀️</option>
+                      <option value="male">{isEn ? 'Male ♂️' : 'Macho ♂️'}</option>
+                      <option value="female">{isEn ? 'Female ♀️' : 'Hembra ♀️'}</option>
                     </select>
                   </div>
                 </div>
@@ -1258,26 +1420,30 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               {/* Raza, Fecha y Microchip */}
               <div className="space-y-4 p-4 bg-stone-50 dark:bg-stone-900/40 rounded-2xl border border-stone-200 dark:border-stone-800">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider block">
-                  Raza, Nacimiento y Microchip
+                  {isEn ? 'Breed, Birth Date & Microchip' : 'Raza, Nacimiento y Microchip'}
                 </span>
 
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Raza</label>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Breed' : 'Raza'}
+                  </label>
                   <select
                     value={formData.breedId}
                     onChange={e => setFormData({ ...formData, breedId: e.target.value })}
                     className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   >
-                    <option value="">-- Otra / Mestizo Criollo --</option>
+                    <option value="">{isEn ? '-- Other / Mixed Breed --' : '-- Otra / Mestizo Criollo --'}</option>
                     {POPULAR_BREEDS.filter(b => b.type === formData.type).map(b => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
+                      <option key={b.id} value={b.id}>
+                        {getLocalizedBreedName(b.id, POPULAR_BREEDS, lang, formData.type)}
+                      </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1 flex items-center justify-between">
-                    <span>Fecha de Nacimiento</span>
+                    <span>{isEn ? 'Birth Date' : 'Fecha de Nacimiento'}</span>
                     {autoAge && <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-extrabold">{autoAge}</span>}
                   </label>
                   <input
@@ -1289,10 +1455,12 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Número de Microchip (opcional)</label>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Microchip Number (optional)' : 'Número de Microchip (opcional)'}
+                  </label>
                   <input
                     type="text"
-                    placeholder="Coloque aquí el número de microchip"
+                    placeholder={isEn ? 'Enter microchip number here' : 'Coloque aquí el número de microchip'}
                     value={formData.microchip || ''}
                     onChange={e => setFormData({ ...formData, microchip: e.target.value })}
                     className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-mono text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -1303,56 +1471,75 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               {/* Peso, Esterilización y Actividad */}
               <div className="space-y-4 p-4 bg-stone-50 dark:bg-stone-900/40 rounded-2xl border border-stone-200 dark:border-stone-800">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider block">
-                  Peso y Condición
+                  {isEn ? 'Weight & Condition' : 'Peso y Condición'}
                 </span>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Peso Actual (kg) *</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Current Weight (lb) *' : 'Peso Actual (kg) *'}
+                    </label>
                     <input
                       type="number"
                       step="0.1"
                       required
-                      placeholder="Peso en kg"
-                      value={formData.weightKg || ''}
-                      onChange={e => setFormData({ ...formData, weightKg: parseFloat(e.target.value) || 0 })}
+                      placeholder={isEn ? 'Weight in lb' : 'Peso en kg'}
+                      value={editWeightInput}
+                      onChange={e => {
+                        const raw = e.target.value;
+                        setEditWeightInput(raw);
+                        const num = parseFloat(raw) || 0;
+                        setFormData({ ...formData, weightKg: isEn ? lbToKg(num) : num });
+                      }}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                     />
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">Peso Ideal (kg)</label>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                        {isEn ? 'Ideal Weight (lb)' : 'Peso Ideal (kg)'}
+                      </label>
                       <button
                         type="button"
-                        onClick={() => setFormData({ ...formData, idealWeightKg: suggestedIdealWeight })}
+                        onClick={() => {
+                          setFormData({ ...formData, idealWeightKg: suggestedIdealWeight });
+                          setEditIdealWeightInput(String(displayWeightValue(suggestedIdealWeight, lang)));
+                        }}
                         className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                        title="Sugerir por estándar de raza"
+                        title={isEn ? 'Suggest by breed standard' : 'Sugerir por estándar de raza'}
                       >
-                        Sugerir ({suggestedIdealWeight} kg)
+                        {isEn ? `Suggest (${formatWeight(suggestedIdealWeight, lang)})` : `Sugerir (${formatWeight(suggestedIdealWeight, lang)})`}
                       </button>
                     </div>
                     <input
                       type="number"
                       step="0.1"
-                      placeholder={`Sugerido: ${suggestedIdealWeight} kg`}
-                      value={formData.idealWeightKg || ''}
-                      onChange={e => setFormData({ ...formData, idealWeightKg: parseFloat(e.target.value) || undefined })}
+                      placeholder={isEn ? `Suggested: ${formatWeight(suggestedIdealWeight, lang)}` : `Sugerido: ${formatWeight(suggestedIdealWeight, lang)}`}
+                      value={editIdealWeightInput}
+                      onChange={e => {
+                        const raw = e.target.value;
+                        setEditIdealWeightInput(raw);
+                        const num = parseFloat(raw);
+                        setFormData({ ...formData, idealWeightKg: num > 0 ? (isEn ? lbToKg(num) : num) : undefined });
+                      }}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Nivel de Actividad</label>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Activity Level' : 'Nivel de Actividad'}
+                  </label>
                   <select
                     value={formData.activity}
                     onChange={e => setFormData({ ...formData, activity: e.target.value as ActivityLevel })}
                     className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   >
-                    <option value="low">Baja (Paseos cortos / Interior)</option>
-                    <option value="moderate">Moderada (1 hora diaria)</option>
-                    <option value="high">Alta (Muy activo / Deporte)</option>
-                    <option value="working">Trabajo / Agility</option>
+                    <option value="low">{isEn ? 'Low (Short walks / Indoor)' : 'Baja (Paseos cortos / Interior)'}</option>
+                    <option value="moderate">{isEn ? 'Moderate (1 hour daily)' : 'Moderada (1 hora diaria)'}</option>
+                    <option value="high">{isEn ? 'High (Very active / Sports)' : 'Alta (Muy activo / Deporte)'}</option>
+                    <option value="working">{isEn ? 'Working / Agility' : 'Trabajo / Agility'}</option>
                   </select>
                 </div>
 
@@ -1365,7 +1552,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                     className="w-4 h-4 text-emerald-600 rounded border-stone-300 focus:ring-emerald-500"
                   />
                   <label htmlFor="edit-neutered" className="text-xs font-bold text-stone-800 dark:text-stone-200 cursor-pointer">
-                    Mascota Esterilizada / Castrada
+                    {isEn ? 'Spayed / Neutered Pet' : 'Mascota Esterilizada / Castrada'}
                   </label>
                 </div>
               </div>
@@ -1373,23 +1560,27 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               {/* Veterinario y Contacto */}
               <div className="space-y-4 p-4 bg-stone-50 dark:bg-stone-900/40 rounded-2xl border border-stone-200 dark:border-stone-800">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider block">
-                  Veterinario de Confianza
+                  {isEn ? 'Trusted Veterinarian' : 'Veterinario de Confianza'}
                 </span>
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Nombre del Médico / Clínica</label>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Doctor / Clinic Name' : 'Nombre del Médico / Clínica'}
+                  </label>
                   <input
                     type="text"
-                    placeholder="Nombre del veterinario o clínica"
+                    placeholder={isEn ? 'Veterinarian or clinic name' : 'Nombre del veterinario o clínica'}
                     value={formData.veterinarian || ''}
                     onChange={e => setFormData({ ...formData, veterinarian: e.target.value })}
                     className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Teléfono de Contacto / Urgencias</label>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Contact / Emergency Phone' : 'Teléfono de Contacto / Urgencias'}
+                  </label>
                   <input
                     type="text"
-                    placeholder="Teléfono de emergencias"
+                    placeholder={isEn ? 'Emergency phone number' : 'Teléfono de emergencias'}
                     value={formData.veterinarianPhone || ''}
                     onChange={e => setFormData({ ...formData, veterinarianPhone: e.target.value })}
                     className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -1400,34 +1591,40 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               {/* Datos del Propietario / Tutor y Contacto de Emergencia */}
               <div className="space-y-4 p-4 bg-stone-50 dark:bg-stone-900/40 rounded-2xl border border-stone-200 dark:border-stone-800 md:col-span-2 lg:col-span-3">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider block">
-                  Datos del Dueño / Tutor y Emergencias
+                  {isEn ? 'Owner & Emergency Contact Details' : 'Datos del Dueño / Tutor y Emergencias'}
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Nombre del Dueño / Tutor *</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Owner Name *' : 'Nombre del Dueño / Tutor *'}
+                    </label>
                     <input
                       type="text"
-                      placeholder="Ej: Juan Pérez"
+                      placeholder={isEn ? 'e.g., Jane Smith' : 'Ej: Juan Pérez'}
                       value={formData.ownerName || ''}
                       onChange={e => setFormData({ ...formData, ownerName: e.target.value })}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden font-medium"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Teléfono del Dueño</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Owner Phone' : 'Teléfono del Dueño'}
+                    </label>
                     <input
                       type="text"
-                      placeholder="Ej: +57 300 123 4567"
+                      placeholder={isEn ? 'e.g., +1 555 123 4567' : 'Ej: +57 300 123 4567'}
                       value={formData.ownerPhone || ''}
                       onChange={e => setFormData({ ...formData, ownerPhone: e.target.value })}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden font-medium"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Contacto de Emergencia / Respaldo</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Emergency / Backup Contact' : 'Contacto de Emergencia / Respaldo'}
+                    </label>
                     <input
                       type="text"
-                      placeholder="Ej: Familiar / Vecino"
+                      placeholder={isEn ? 'e.g., Family member / Neighbor' : 'Ej: Familiar / Vecino'}
                       value={formData.emergencyContact || ''}
                       onChange={e => setFormData({ ...formData, emergencyContact: e.target.value })}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden font-medium"
@@ -1439,24 +1636,28 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               {/* Alergias y Enfermedades */}
               <div className="space-y-4 p-4 bg-stone-50 dark:bg-stone-900/40 rounded-2xl border border-stone-200 dark:border-stone-800 md:col-span-3">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider block">
-                  Historial de Alergias, Diagnósticos y Notas
+                  {isEn ? 'Allergies, Diagnoses & Notes History' : 'Historial de Alergias, Diagnósticos y Notas'}
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Alergias Conocidas</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Known Allergies' : 'Alergias Conocidas'}
+                    </label>
                     <input
                       type="text"
-                      placeholder="Alimentos o elementos alérgenos"
+                      placeholder={isEn ? 'Allergenic foods or substances' : 'Alimentos o elementos alérgenos'}
                       value={formData.allergies || ''}
                       onChange={e => setFormData({ ...formData, allergies: e.target.value })}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Enfermedades Conocidas</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Known Conditions' : 'Enfermedades Conocidas'}
+                    </label>
                     <input
                       type="text"
-                      placeholder="Condiciones médicas previas"
+                      placeholder={isEn ? 'Pre-existing medical conditions' : 'Condiciones médicas previas'}
                       value={formData.knownDiseases || ''}
                       onChange={e => setFormData({ ...formData, knownDiseases: e.target.value })}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -1465,10 +1666,12 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Notas y Comportamiento Especial</label>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Notes & Special Behavior' : 'Notas y Comportamiento Especial'}
+                  </label>
                   <textarea
                     rows={2}
-                    placeholder="Detalles sobre hábitos o cuidados especiales"
+                    placeholder={isEn ? 'Details on habits or special care' : 'Detalles sobre hábitos o cuidados especiales'}
                     value={formData.notes || ''}
                     onChange={e => setFormData({ ...formData, notes: e.target.value })}
                     className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -1486,7 +1689,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
                 }}
                 className="px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-xs cursor-pointer"
               >
-                Cancelar
+                {isEn ? 'Cancel' : 'Cancelar'}
               </button>
               <button
                 type="submit"
@@ -1495,11 +1698,11 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               >
                 {isSavingPet ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Guardando...
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> {isEn ? 'Saving...' : 'Guardando...'}
                   </>
                 ) : (
                   <>
-                    <Save className="w-3.5 h-3.5" /> Guardar Ficha Técnica
+                    <Save className="w-3.5 h-3.5" /> {isEn ? 'Save Clinical Profile' : 'Guardar Ficha Técnica'}
                   </>
                 )}
               </button>

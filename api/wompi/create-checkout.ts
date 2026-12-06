@@ -8,6 +8,7 @@ import {
   isFirebaseAuthError
 } from '../../server/firebaseAdmin.ts';
 import { getAppUrl } from '../../server/paymentProviders.ts';
+import { enforceRateLimit } from '../../server/rateLimit.ts';
 
 type ApiRequest = IncomingMessage & {
   method?: string;
@@ -40,6 +41,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
     initializeFirebaseAdmin();
     const user = await getAuth().verifyIdToken(idToken);
+    const rateLimit = enforceRateLimit(`wompi-checkout:${user.uid}`, 10, 60_000);
+    if (!rateLimit.allowed) {
+      return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta de nuevo en unos segundos.' });
+    }
     const planId = PLAN_IDS[String(req.body?.planId || '')];
     if (!planId) return res.status(400).json({ error: 'Plan inválido.' });
 

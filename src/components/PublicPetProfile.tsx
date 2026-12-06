@@ -5,12 +5,16 @@ import { doc, getDoc } from 'firebase/firestore';
 import { Stethoscope, ArrowLeft } from 'lucide-react';
 import { NutriPetLogo } from './NutriPetLogo';
 import { PublicPetEmergencyCard } from '../types';
+import { getPreferredLanguage, Language } from '../context/LanguageContext';
+import { formatWeight } from '../utils/units';
 
 export const PublicPetProfile: React.FC = () => {
   const { publicToken } = useParams<{ publicToken?: string }>();
+  const [lang, setLang] = useState<Language>(() => getPreferredLanguage());
+  const isEn = lang === 'en';
   const [card, setCard] = useState<PublicPetEmergencyCard | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<'missing' | 'inactive' | 'not_found' | null>(null);
 
   useEffect(() => {
     const fetchPublicCard = async () => {
@@ -18,7 +22,7 @@ export const PublicPetProfile: React.FC = () => {
 
       if (!publicToken) {
         console.warn('⚠️ [QR Público] Token no especificado en URL.');
-        setError('Token de pasaporte QR no especificado.');
+        setErrorCode('missing');
         setLoading(false);
         return;
       }
@@ -37,17 +41,17 @@ export const PublicPetProfile: React.FC = () => {
             return;
           } else {
             console.warn('⚠️ [QR Público] Carnet inactivo.');
-            setError('Carnet de emergencia inactivo o deshabilitado por el propietario.');
+            setErrorCode('inactive');
             setLoading(false);
             return;
           }
         } else {
           console.warn('⚠️ [QR Público] Documento no existe.');
-          setError('Carnet de emergencia inactivo o no encontrado.');
+          setErrorCode('not_found');
         }
       } catch (err: any) {
         console.error('❌ [QR Público] Error de lectura:', err?.message || err);
-        setError('Carnet de emergencia inactivo o no encontrado.');
+        setErrorCode('not_found');
       }
 
       setLoading(false);
@@ -56,39 +60,57 @@ export const PublicPetProfile: React.FC = () => {
     fetchPublicCard();
   }, [publicToken]);
 
+  const errorText = errorCode === 'missing'
+    ? (isEn ? 'QR passport token not specified.' : 'Token de pasaporte QR no especificado.')
+    : errorCode === 'inactive'
+      ? (isEn ? 'Emergency card is inactive or disabled by the owner.' : 'Carnet de emergencia inactivo o deshabilitado por el propietario.')
+      : errorCode === 'not_found'
+        ? (isEn ? 'Emergency card is inactive or not found.' : 'Carnet de emergencia inactivo o no encontrado.')
+        : null;
+
   if (loading) {
     return (
       <div className="min-h-screen bg-stone-100 dark:bg-[#0f1712] flex items-center justify-center p-4">
         <div className="text-center space-y-3">
           <div className="w-12 h-12 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-stone-600 dark:text-stone-300 font-bold text-sm">Verificando pasaporte digital de emergencia...</p>
+          <p className="text-stone-600 dark:text-stone-300 font-bold text-sm">
+            {isEn ? 'Verifying emergency digital passport...' : 'Verificando pasaporte digital de emergencia...'}
+          </p>
         </div>
       </div>
     );
   }
 
-  if (error || !card) {
+  if (errorText || !card) {
     return (
       <div className="min-h-screen bg-stone-100 dark:bg-[#0f1712] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white dark:bg-stone-900 rounded-3xl p-6 shadow-xl border border-stone-200 dark:border-stone-800 text-center space-y-4">
           <div className="w-16 h-16 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-2xl flex items-center justify-center mx-auto text-3xl">
             🛡️
           </div>
-          <h2 className="text-xl font-black text-stone-900 dark:text-stone-100">Carnet de Emergencia No Disponible</h2>
+          <h2 className="text-xl font-black text-stone-900 dark:text-stone-100">
+            {isEn ? 'Emergency Card Unavailable' : 'Carnet de Emergencia No Disponible'}
+          </h2>
           <p className="text-stone-600 dark:text-stone-400 text-xs leading-relaxed">
-            {error || 'El pasaporte digital de esta mascota no se encuentra activo o ha sido renovado.'}
+            {errorText || (isEn ? 'This pet’s digital passport is not active or has been renewed.' : 'El pasaporte digital de esta mascota no se encuentra activo o ha sido renovado.')}
           </p>
           <div className="pt-2 border-t border-stone-100 dark:border-stone-800 text-left bg-stone-50 dark:bg-stone-850 p-3 rounded-xl space-y-1">
-            <span className="text-[10px] font-bold text-stone-500 uppercase block">¿Eres el tutor de la mascota?</span>
+            <span className="text-[10px] font-bold text-stone-500 uppercase block">
+              {isEn ? 'Are you the pet owner?' : '¿Eres el tutor de la mascota?'}
+            </span>
             <p className="text-[11px] text-stone-600 dark:text-stone-300">
-              Ingresa a tu cuenta de NutriPet y abre la sección <strong>Carnet de Salud & Ficha Médica</strong> para activar el código QR público o generar uno nuevo con consentimiento.
+              {isEn ? (
+                <>Sign in to NutriPet and open <strong>Health ID & Medical Card</strong> to activate the public QR code or generate a new one with consent.</>
+              ) : (
+                <>Ingresa a tu cuenta de NutriPet y abre la sección <strong>Carnet de Salud & Ficha Médica</strong> para activar el código QR público o generar uno nuevo con consentimiento.</>
+              )}
             </p>
           </div>
           <Link 
-            to="/" 
+            to={isEn ? '/en/portions' : '/'} 
             className="inline-block w-full py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-xl text-xs transition-colors"
           >
-            Ir a NutriPet Inicio
+            {isEn ? 'Go to NutriPet Home' : 'Ir a NutriPet Inicio'}
           </Link>
         </div>
       </div>
@@ -98,11 +120,16 @@ export const PublicPetProfile: React.FC = () => {
   // Formateo de variables biométricas
   const rawPhone = (card.shareOwnerContact && card.ownerPhone) ? card.ownerPhone : '';
   const telefonoLimpio = rawPhone.replace(/\D/g, '');
-  const microchip = card.microchip || 'Registrado';
+  const microchip = card.microchip || (isEn ? 'Registered' : 'Registrado');
   const edad = card.ageMonths 
-    ? Math.floor(card.ageMonths / 12) + ' años' 
-    : (card.stage === 'puppy_kitten' ? 'Cachorro' : card.stage === 'senior' ? 'Senior' : 'Adulto');
-  const sexo = card.gender === 'male' ? 'Macho' : card.gender === 'female' ? 'Hembra' : 'Registrado';
+    ? `${Math.floor(card.ageMonths / 12)} ${isEn ? 'yrs' : 'años'}`
+    : (card.stage === 'puppy_kitten' ? (isEn ? 'Puppy/Kitten' : 'Cachorro') : card.stage === 'senior' ? 'Senior' : (isEn ? 'Adult' : 'Adulto'));
+  const sexo = card.gender === 'male'
+    ? (isEn ? 'Male' : 'Macho')
+    : card.gender === 'female'
+      ? (isEn ? 'Female' : 'Hembra')
+      : (isEn ? 'Registered' : 'Registrado');
+  const formattedWeight = formatWeight(card.weightKg, lang);
 
   return (
     <div className="min-h-screen bg-stone-100 dark:bg-[#0f1712] pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] px-4 flex flex-col items-center justify-center gap-4 transition-colors">
@@ -141,7 +168,7 @@ export const PublicPetProfile: React.FC = () => {
               {card.name}
             </h1>
             <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 truncate">
-              {card.type === 'dog' ? 'Canino' : 'Felino'} • {card.breedName || 'Raza Certificada'}
+              {card.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino')} • {card.breedName || (isEn ? 'Certified Breed' : 'Raza Certificada')}
             </p>
           </div>
         </div>
@@ -150,16 +177,16 @@ export const PublicPetProfile: React.FC = () => {
         <div className="grid grid-cols-2 gap-2 px-4 sm:px-5 py-2">
           <div className="bg-stone-50 dark:bg-stone-850 p-2 rounded-xl text-center border border-stone-200/60 dark:border-stone-800">
             <span className="text-[9px] font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
-              PESO ACTUAL
+              {isEn ? 'CURRENT WEIGHT' : 'PESO ACTUAL'}
             </span>
             <span className="text-xs sm:text-sm font-extrabold text-stone-800 dark:text-stone-100 font-tabular mt-0.5 block">
-              {card.weightKg} kg
+              {formattedWeight}
             </span>
           </div>
 
           <div className="bg-stone-50 dark:bg-stone-850 p-2 rounded-xl text-center border border-stone-200/60 dark:border-stone-800">
             <span className="text-[9px] font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
-              EDAD / SEXO
+              {isEn ? 'AGE / SEX' : 'EDAD / SEXO'}
             </span>
             <span className="text-xs sm:text-sm font-extrabold text-stone-800 dark:text-stone-100 mt-0.5 block truncate">
               {edad} · {sexo}
@@ -168,10 +195,10 @@ export const PublicPetProfile: React.FC = () => {
 
           <div className="bg-stone-50 dark:bg-stone-850 p-2 rounded-xl text-center border border-stone-200/60 dark:border-stone-800">
             <span className="text-[9px] font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
-              ESTERILIZADO
+              {isEn ? 'SPAYED / NEUTERED' : 'ESTERILIZADO'}
             </span>
             <span className="text-xs sm:text-sm font-extrabold text-stone-800 dark:text-stone-100 mt-0.5 block">
-              {card.neutered ? 'Sí' : 'No'}
+              {card.neutered ? (isEn ? 'Yes' : 'Sí') : 'No'}
             </span>
           </div>
 
@@ -190,9 +217,12 @@ export const PublicPetProfile: React.FC = () => {
           <div className="mx-4 sm:mx-5 my-2 p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/80 flex items-start gap-2.5">
             <span className="text-base shrink-0">⚠️</span>
             <div className="text-[11px] leading-snug text-amber-950 dark:text-amber-200 font-medium">
-              <strong className="font-bold">Alerta Médica:</strong>{' '}
-              {[card.allergies ? `Alergias: ${card.allergies}` : null, card.knownDiseases ? `Condición: ${card.knownDiseases}` : null].filter(Boolean).join(' · ')}
-              . No suministrar comida sin consultar al tutor.
+              <strong className="font-bold">{isEn ? 'Medical Alert:' : 'Alerta Médica:'}</strong>{' '}
+              {[
+                card.allergies ? `${isEn ? 'Allergies' : 'Alergias'}: ${card.allergies}` : null,
+                card.knownDiseases ? `${isEn ? 'Condition' : 'Condición'}: ${card.knownDiseases}` : null
+              ].filter(Boolean).join(' · ')}
+              . {isEn ? 'Do not feed without contacting the owner first.' : 'No suministrar comida sin consultar al tutor.'}
             </div>
           </div>
         )}
@@ -207,23 +237,34 @@ export const PublicPetProfile: React.FC = () => {
                 className="w-full h-12 rounded-2xl bg-[#143826] hover:bg-[#1a4a32] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all active:scale-98"
               >
                 <span>📞</span>
-                <span>Llamar al Tutor ({card.ownerPhone})</span>
+                <span>{isEn ? `Call Owner (${card.ownerPhone})` : `Llamar al Tutor (${card.ownerPhone})`}</span>
               </a>
 
               {/* Botón WhatsApp SOS */}
               <a
-                href={'https://wa.me/' + telefonoLimpio + '?text=' + encodeURIComponent('Hola, tengo a tu mascota ' + card.name + ' gracias a su placa NutriPet. Te escribo para coordinar su regreso.')}
+                href={
+                  'https://wa.me/' +
+                  telefonoLimpio +
+                  '?text=' +
+                  encodeURIComponent(
+                    isEn
+                      ? `Hi, I found your pet ${card.name} thanks to their NutriPet tag. Reaching out to coordinate their safe return.`
+                      : 'Hola, tengo a tu mascota ' + card.name + ' gracias a su placa NutriPet. Te escribo para coordinar su regreso.'
+                  )
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full h-11 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
               >
                 <span>💬</span>
-                <span>Enviar WhatsApp con Ubicación</span>
+                <span>{isEn ? 'Send WhatsApp with Location' : 'Enviar WhatsApp con Ubicación'}</span>
               </a>
             </>
           ) : (
             <div className="p-3 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-800 text-center text-xs text-stone-500">
-              El tutor mantiene en privado su contacto directo. Si encontraste a esta mascota, comunícate con un centro veterinario.
+              {isEn
+                ? 'The owner keeps direct contact private. If you found this pet, please contact a local veterinary clinic.'
+                : 'El tutor mantiene en privado su contacto directo. Si encontraste a esta mascota, comunícate con un centro veterinario.'}
             </div>
           )}
 
@@ -236,11 +277,13 @@ export const PublicPetProfile: React.FC = () => {
                   className="w-full py-2 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   <Stethoscope className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Veterinario: {card.veterinarian || 'Tratante'} ({card.veterinarianPhone})</span>
+                  <span>
+                    {isEn ? 'Veterinarian' : 'Veterinario'}: {card.veterinarian || (isEn ? 'Attending' : 'Tratante')} ({card.veterinarianPhone})
+                  </span>
                 </a>
               ) : (
                 <div className="py-2 px-3 rounded-xl bg-stone-50 dark:bg-stone-850 text-stone-600 dark:text-stone-400 text-[11px] text-center border border-stone-200/60 dark:border-stone-800">
-                  Veterinario Tratante: {card.veterinarian}
+                  {isEn ? 'Attending Veterinarian' : 'Veterinario Tratante'}: {card.veterinarian}
                 </div>
               )}
             </div>
@@ -249,19 +292,28 @@ export const PublicPetProfile: React.FC = () => {
 
         {/* F) Pie de Tarjeta */}
         <div className="px-4 pb-4 pt-2 text-center text-[9.5px] text-stone-400 dark:text-stone-500 border-t border-stone-100 dark:border-stone-800 leading-tight">
-          Pasaporte de Emergencia verificado por NutriPet. Datos autorizados por el tutor para fines de auxilio.
+          {isEn
+            ? 'Emergency Passport verified by NutriPet. Details authorized by the owner for rescue assistance.'
+            : 'Pasaporte de Emergencia verificado por NutriPet. Datos autorizados por el tutor para fines de auxilio.'}
         </div>
 
       </div>
 
-      {/* Botón de retorno fuera de la tarjeta */}
-      <div className="pt-2 text-center">
+      {/* Botón de retorno fuera de la tarjeta + selector de idioma */}
+      <div className="pt-2 flex items-center justify-center gap-4">
         <Link 
-          to="/"
+          to={isEn ? '/en/portions' : '/'}
           className="text-xs font-bold text-emerald-800 dark:text-emerald-400 hover:underline inline-flex items-center gap-1.5 transition-colors"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Volver a NutriPet
+          <ArrowLeft className="w-3.5 h-3.5" /> {isEn ? 'Back to NutriPet' : 'Volver a NutriPet'}
         </Link>
+        <button
+          type="button"
+          onClick={() => setLang(isEn ? 'es' : 'en')}
+          className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-emerald-500 transition-colors cursor-pointer"
+        >
+          {isEn ? 'ES' : 'EN'}
+        </button>
       </div>
     </div>
   );

@@ -50,7 +50,10 @@ const AdminDashboardModal = React.lazy(() => import('./components/AdminDashboard
 const FeedbackModal = React.lazy(() => import('./components/FeedbackModal').then(m => ({ default: m.FeedbackModal })));
 const SpotlightTour = React.lazy(() => import('./components/SpotlightTour').then(m => ({ default: m.SpotlightTour })));
 import { usePets } from './context/PetContext';
+import { useLanguage, parseTabFromPath } from './context/LanguageContext';
 import { useBgPreferences } from './hooks/useBgPreferences';
+import { displayWeightValue, formatWeight, formatWaterRange, lbToKg, weightUnit } from './utils/units';
+import { getLocalizedBreed } from './i18n/breedsEn';
 
 interface BackgroundLayerProps {
   bgTheme: string;
@@ -122,57 +125,37 @@ const BackgroundLayer = React.memo(function BackgroundLayer({
   );
 });
 
-// Mapeo Bidireccional Oficial de Rutas para Enrutamiento Limpio
-const TAB_TO_PATH: Record<AppTab, string> = {
-  calculator: '/porciones',
-  routine: '/horarios',
-  foods: '/semaforo',
-  recipes: '/recetas',
-  sheet: '/ficha',
-  medical: '/expediente',
-  reminders: '/vacunas',
-  advisor: '/marcas',
-  breeds: '/razas',
-  guides: '/guias',
-};
-
-const PATH_TO_TAB: Record<string, AppTab> = {
-  '/': 'calculator',
-  '/porciones': 'calculator',
-  '/calculadora': 'calculator',
-  '/horarios': 'routine',
-  '/rutina': 'routine',
-  '/semaforo': 'foods',
-  '/recetas': 'recipes',
-  '/barf': 'recipes',
-  '/ficha': 'sheet',
-  '/carnet': 'sheet',
-  '/expediente': 'medical',
-  '/peso': 'medical',
-  '/vacunas': 'reminders',
-  '/alertas': 'reminders',
-  '/marcas': 'advisor',
-  '/razas': 'breeds',
-  '/guias': 'guides',
-  '/tips': 'guides',
-};
-
-const TAB_TITLES: Record<AppTab, string> = {
-  calculator: 'Porciones & Dieta',
-  routine: 'Horarios & Rutina',
-  foods: 'Semáforo de Alimentos',
-  recipes: 'Dietas BARF & Recetas',
-  sheet: 'Ficha & QR Emergencia',
-  medical: 'Expediente & Peso',
-  reminders: 'Vacunas y Notificaciones',
-  advisor: 'Marcas por País & Transición',
-  breeds: 'Razas & Susceptibilidad',
-  guides: 'Tips & Emergencias',
+const TAB_TITLES: Record<'es' | 'en', Record<AppTab, string>> = {
+  es: {
+    calculator: 'Porciones & Dieta',
+    routine: 'Horarios & Rutina',
+    foods: 'Semáforo de Alimentos',
+    recipes: 'Dietas BARF & Recetas',
+    sheet: 'Ficha & QR Emergencia',
+    medical: 'Expediente & Peso',
+    reminders: 'Vacunas y Notificaciones',
+    advisor: 'Marcas por País & Transición',
+    breeds: 'Razas & Susceptibilidad',
+    guides: 'Tips & Emergencias',
+  },
+  en: {
+    calculator: 'Portions & Diet',
+    routine: 'Schedule & Routine',
+    foods: 'Food Safety Guide',
+    recipes: 'BARF & Homemade Recipes',
+    sheet: 'Pet ID & Emergency QR',
+    medical: 'Medical & Weight Log',
+    reminders: 'Vaccines & Alerts',
+    advisor: 'Brands & Food Transition',
+    breeds: 'Breeds & Health Risks',
+    guides: 'Tips & First Aid',
+  },
 };
 
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { lang, isEn, tabPath, signInPath } = useLanguage();
   const { activePet, updatePetLocal, savePet, updateSubscription, isProOrTrial, trialDaysRemaining, user, isSavingPet, loading: isPetsLoading } = usePets();
   const isAdminUser = user?.email?.toLowerCase() === 'dgcontrerasb@gmail.com';
 
@@ -208,67 +191,125 @@ export default function App() {
   };
 
   // 🛡️ BLINDAJE DE SEGURIDAD: Transacciones Wompi y PayPal intactas
+  const processedPaymentReturnRef = useRef<string | null>(null);
+
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
+
+    if (urlParams.get('payment') === 'cancelled') {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
+
     const wompiTxId = urlParams.get('id') || urlParams.get('transaction_id');
     if (wompiTxId) {
-      const currentUser = auth.currentUser;
+      const currentUser = user || auth.currentUser;
       if (currentUser) {
-        window.history.replaceState({}, document.title, window.location.pathname);
+        const paymentKey = `wompi:${wompiTxId}`;
+        if (processedPaymentReturnRef.current === paymentKey) return;
+        processedPaymentReturnRef.current = paymentKey;
+
         const planParam = urlParams.get('plan');
         if (planParam !== 'pro_annual' && planParam !== 'pro_monthly') {
-          alert('No se pudo identificar el plan asociado al pago de Wompi.');
+          window.history.replaceState({}, document.title, window.location.pathname);
+          alert(
+            isEn
+              ? 'Could not identify the plan associated with this Wompi payment.'
+              : 'No se pudo identificar el plan asociado al pago de Wompi.'
+          );
           return;
         }
         const planTier = planParam;
-        const planName = planTier === 'pro_annual' ? 'NutriPet Pro Anual' : 'NutriPet Pro Mensual';
+        const planName = isEn
+          ? (planTier === 'pro_annual' ? 'NutriPet Pro Annual' : 'NutriPet Pro Monthly')
+          : (planTier === 'pro_annual' ? 'NutriPet Pro Anual' : 'NutriPet Pro Mensual');
 
         updateSubscription(planTier, planName, { wompiTransactionId: wompiTxId }).then(success => {
+          window.history.replaceState({}, document.title, window.location.pathname);
           if (success) {
-            alert(`¡Pago exitoso con Wompi! Tu suscripción ${planName} se ha activado automáticamente.`);
+            alert(
+              isEn
+                ? `Payment successful! Your ${planName} subscription is now active.`
+                : `¡Pago exitoso con Wompi! Tu suscripción ${planName} se ha activado automáticamente.`
+            );
           } else {
-            alert('🔒 Activación bloqueada: No se pudo verificar la transacción de Wompi.');
+            alert(
+              isEn
+                ? '🔒 Activation blocked: Could not verify the Wompi transaction.'
+                : '🔒 Activación bloqueada: No se pudo verificar la transacción de Wompi.'
+            );
           }
         });
       }
+      return;
     }
 
     const paypalToken = urlParams.get('token');
     if (paypalToken) {
-      const currentUser = auth.currentUser;
+      const currentUser = user || auth.currentUser;
       if (currentUser) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        currentUser.getIdToken().then((idToken: string) => {
-          fetch('/api/paypal/capture-order', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${idToken}`
-            },
-            body: JSON.stringify({
-              orderId: paypalToken,
-              planId: urlParams.get('plan') || 'pro_monthly'
+        const paymentKey = `paypal:${paypalToken}`;
+        if (processedPaymentReturnRef.current === paymentKey) return;
+        processedPaymentReturnRef.current = paymentKey;
+
+        const planParam = urlParams.get('plan');
+        const planId = planParam === 'pro_annual' ? 'pro_annual' : 'pro_monthly';
+
+        currentUser.getIdToken()
+          .then((idToken: string) =>
+            fetch('/api/paypal/capture-order', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`
+              },
+              body: JSON.stringify({
+                orderId: paypalToken,
+                planId
+              })
             })
-          })
-            .then(res => res.json())
-            .then(async data => {
-              if (data && data.success && data.subscription) {
-                const plan = data.subscription.tier || 'pro_monthly';
-                const planName = plan === 'pro_annual' ? 'NutriPet Pro Anual' : 'NutriPet Pro Mensual';
-                alert(`¡Pago con PayPal Exitoso! Tu suscripción ${planName} se ha activado automáticamente.`);
-                window.location.reload();
+          )
+          .then(async (res) => {
+            const data = await res.json().catch(() => null);
+            if (res.ok && data?.success && data?.subscription) {
+              window.history.replaceState({}, document.title, window.location.pathname);
+              const plan = data.subscription.tier || planId;
+              const planName = isEn
+                ? (plan === 'pro_annual' ? 'NutriPet Pro Annual' : 'NutriPet Pro Monthly')
+                : (plan === 'pro_annual' ? 'NutriPet Pro Anual' : 'NutriPet Pro Mensual');
+              alert(
+                isEn
+                  ? `PayPal payment successful! Your ${planName} subscription is now active.`
+                  : `¡Pago con PayPal Exitoso! Tu suscripción ${planName} se ha activado automáticamente.`
+              );
+              window.location.reload();
+            } else {
+              // Limpiar URL solo ante rechazo definitivo; en error temporal 5xx conservar token para reintentar
+              if (res.status === 400 || res.status === 403 || res.status === 409) {
+                window.history.replaceState({}, document.title, window.location.pathname);
               } else {
-                alert(data.error || '🔒 Activación bloqueada: No se pudo capturar o verificar la orden de PayPal.');
+                processedPaymentReturnRef.current = null;
               }
-            })
-            .catch(err => {
-              console.error('Error al capturar orden de PayPal:', err);
-              alert('Error de conexión al confirmar con PayPal.');
-            });
-        });
+              alert(
+                data?.error ||
+                  (isEn
+                    ? '🔒 Activation blocked: Could not capture or verify the PayPal order.'
+                    : '🔒 Activación bloqueada: No se pudo capturar o verificar la orden de PayPal.')
+              );
+            }
+          })
+          .catch(err => {
+            processedPaymentReturnRef.current = null;
+            console.error('Error al capturar orden de PayPal:', err);
+            alert(
+              isEn
+                ? 'Connection error while confirming with PayPal. Reload the page to retry.'
+                : 'Error de conexión al confirmar con PayPal. Recarga la página para reintentar.'
+            );
+          });
       }
     }
-  }, [updateSubscription]);
+  }, [user, updateSubscription, isEn]);
 
   const isProfileEmpty = activePet == null;
   const profile: PetProfile = activePet || DEMO_PET_PROFILE;
@@ -292,31 +333,30 @@ export default function App() {
     }
   };
 
-  // Enrutamiento nativo con React Router sincronizado con la URL actual
-  const normalizedPath = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
-  const activeTab: AppTab = PATH_TO_TAB[normalizedPath] || 'calculator';
+  // Enrutamiento nativo con React Router sincronizado con la URL actual (ES y /en/...)
+  const activeTab: AppTab = parseTabFromPath(location.pathname);
 
-  // Normalizar alias o rutas desconocidas a su ruta canónica preservando query params (ej. Wompi/PayPal)
+  // Normalizar alias o rutas desconocidas a su ruta canónica en el idioma activo preservando query params
   useEffect(() => {
-    const canonicalPath = TAB_TO_PATH[activeTab] || '/porciones';
+    const canonicalPath = tabPath(activeTab);
     if (location.pathname !== canonicalPath) {
       navigate(`${canonicalPath}${location.search}`, { replace: true });
     }
-  }, [activeTab, location.pathname, location.search, navigate]);
+  }, [activeTab, location.pathname, location.search, navigate, tabPath]);
 
-  // Actualizar el título del documento según la sección activa
+  // Actualizar el título del documento según la sección activa y el idioma
   useEffect(() => {
-    document.title = `${TAB_TITLES[activeTab]} | NutriPet OTB`;
-  }, [activeTab]);
+    document.title = `${TAB_TITLES[lang][activeTab]} | NutriPet OTB`;
+  }, [activeTab, lang]);
 
-  // Navegación por sección usando React Router
+  // Navegación por sección usando React Router en el idioma activo
   const setActiveTab = useCallback((tab: AppTab) => {
     const safeTab = tab || 'calculator';
-    const targetPath = TAB_TO_PATH[safeTab] || '/porciones';
+    const targetPath = tabPath(safeTab);
     if (location.pathname !== targetPath) {
       navigate(targetPath);
     }
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, tabPath]);
 
   const handleSelectTab = setActiveTab;
 
@@ -349,13 +389,13 @@ export default function App() {
       // Timer de respaldo de seguridad si la animación concluye
       const fallbackTimer = setTimeout(() => {
         setIsLoggingOut(false);
-        navigate('/sign-in');
+        navigate(signInPath);
       }, 7500);
 
       return () => clearTimeout(fallbackTimer);
     }
     prevUserRef.current = user;
-  }, [user]);
+  }, [user, navigate, signInPath]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
@@ -376,19 +416,24 @@ export default function App() {
   }, [profile]);
 
   const selectedBreedInfo: BreedInfo | undefined = useMemo(() => {
-    return POPULAR_BREEDS.find(b => b.id === profile.breedId);
-  }, [profile.breedId]);
+    const raw = POPULAR_BREEDS.find(b => b.id === profile.breedId);
+    return getLocalizedBreed(raw, lang);
+  }, [profile.breedId, lang]);
 
   const availableBreeds = useMemo(() => {
-    return POPULAR_BREEDS.filter(b => b.type === profile.type);
-  }, [profile.type]);
+    return POPULAR_BREEDS.filter(b => b.type === profile.type).map(b => getLocalizedBreed(b, lang)!);
+  }, [profile.type, lang]);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      alert('La foto es demasiado pesada. Selecciona una imagen menor a 10MB.');
+      alert(
+        isEn
+          ? 'The photo is too large. Please select an image under 10MB.'
+          : 'La foto es demasiado pesada. Selecciona una imagen menor a 10MB.'
+      );
       return;
     }
 
@@ -453,14 +498,16 @@ export default function App() {
     }
     const num = parseFloat(rawVal);
     if (!isNaN(num)) {
-      setProfile(prev => ({ ...prev, weightKg: Number(num.toFixed(1)) }));
+      const nextKg = isEn ? lbToKg(num) : Number(num.toFixed(1));
+      setProfile(prev => ({ ...prev, weightKg: nextKg }));
     }
   };
 
-  const handleWeightAdjust = (delta: number) => {
+  const handleWeightAdjust = (deltaDisplayUnit: number) => {
     setProfile(prev => {
-      const current = prev.weightKg || (prev.type === 'dog' ? 15 : 4.5);
-      const nextWeight = Math.max(0.2, Number((current + delta).toFixed(1)));
+      const currentKg = prev.weightKg || (prev.type === 'dog' ? 15 : 4.5);
+      const deltaKg = isEn ? lbToKg(Math.abs(deltaDisplayUnit)) * Math.sign(deltaDisplayUnit) : deltaDisplayUnit;
+      const nextWeight = Math.max(0.2, Number((currentKg + deltaKg).toFixed(2)));
       return { ...prev, weightKg: nextWeight };
     });
   };
@@ -469,7 +516,11 @@ export default function App() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 12 * 1024 * 1024) {
-        alert('Por favor selecciona una imagen de menos de 12MB');
+        alert(
+          isEn
+            ? 'Please select an image under 12MB'
+            : 'Por favor selecciona una imagen de menos de 12MB'
+        );
         return;
       }
       const reader = new FileReader();
@@ -527,11 +578,16 @@ export default function App() {
       {/* Franja informativa a ancho completo en flujo normal (se oculta al hacer scroll) */}
       <div className="w-full bg-stone-900 text-stone-300 text-xs py-1.5 px-4 text-center font-medium no-print">
         <span className="inline-flex items-center gap-1.5 text-emerald-400">
-          <Sparkles className="w-3.5 h-3.5" /> Referencias generales de alimentación y bienestar para mascotas
+          <Sparkles className="w-3.5 h-3.5" />{' '}
+          {isEn
+            ? 'General pet nutrition & wellness guidance'
+            : 'Referencias generales de alimentación y bienestar para mascotas'}
         </span>
         <span className="mx-2 text-stone-600 hidden sm:inline">•</span>
         <span className="hidden sm:inline text-stone-300">
-          Ficha con foto de tu mascota, porciones sugeridas y consejos prácticos
+          {isEn
+            ? 'Photo pet profile, daily portions, and practical care tips'
+            : 'Ficha con foto de tu mascota, porciones sugeridas y consejos prácticos'}
         </span>
       </div>
 
@@ -558,7 +614,7 @@ export default function App() {
             onOpenBgModal={() => setShowBgModal(true)}
             onOpenAdminModal={isAdminUser ? () => setShowAdminModal(true) : undefined}
             onOpenFeedbackModal={() => setShowFeedbackModal(true)}
-            petName={activePet ? activePet.name : 'Vista de ejemplo'}
+            petName={activePet ? activePet.name : (isEn ? 'Demo preview' : 'Vista de ejemplo')}
             petType={profile.type}
             petPhotoUrl={activePet?.photoUrl}
             hasActivePet={Boolean(activePet)}
@@ -578,9 +634,11 @@ export default function App() {
                   </div>
                   <div>
                     <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-base sm:text-lg leading-tight">
-                      Personalizar Fondo
+                      {isEn ? 'Customize Background' : 'Personalizar Fondo'}
                     </h3>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400">Diseños marcados o tu propia foto</p>
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                      {isEn ? 'Built-in themes or your own photo' : 'Diseños marcados o tu propia foto'}
+                    </p>
                   </div>
                 </div>
                 <button
@@ -594,7 +652,7 @@ export default function App() {
               {/* Subir Imagen Propia */}
               <div className="space-y-2">
                 <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                  Tu Propia Imagen de Fondo
+                  {isEn ? 'Your Custom Background Image' : 'Tu Propia Imagen de Fondo'}
                 </label>
                 <input
                   ref={bgFileInputRef}
@@ -609,11 +667,15 @@ export default function App() {
                   className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-emerald-300 dark:border-emerald-700/80 hover:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
                 >
                   <ImageIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span className="text-center">Subir foto desde tu dispositivo</span>
+                  <span className="text-center">
+                    {isEn ? 'Upload photo from your device' : 'Subir foto desde tu dispositivo'}
+                  </span>
                 </button>
                 {customBgImage && (
                   <div className="flex items-center justify-between px-3 py-2 bg-stone-50 dark:bg-stone-800/80 rounded-xl border border-stone-200 dark:border-stone-700 text-xs">
-                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold truncate max-w-[200px]">✓ Imagen personalizada guardada</span>
+                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold truncate max-w-[200px]">
+                      {isEn ? '✓ Custom image saved' : '✓ Imagen personalizada guardada'}
+                    </span>
                     <button
                       onClick={() => {
                         setCustomBgImage(null);
@@ -621,7 +683,7 @@ export default function App() {
                       }}
                       className="text-red-500 hover:text-red-700 dark:hover:text-red-400 font-bold cursor-pointer"
                     >
-                      Eliminar
+                      {isEn ? 'Remove' : 'Eliminar'}
                     </button>
                   </div>
                 )}
@@ -630,7 +692,7 @@ export default function App() {
               {/* Temas Listos */}
               <div className="space-y-2">
                 <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                  Temas y Texturas
+                  {isEn ? 'Themes & Textures' : 'Temas y Texturas'}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   <button
@@ -642,8 +704,8 @@ export default function App() {
                     }`}
                   >
                     <div className="text-lg sm:text-xl mb-0.5">🐾</div>
-                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-tight">Huellas</div>
-                    <div className="text-[10px] text-stone-600 dark:text-stone-400">Patitas visibles</div>
+                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-tight">{isEn ? 'Paws' : 'Huellas'}</div>
+                    <div className="text-[10px] text-stone-600 dark:text-stone-400">{isEn ? 'Subtle paw prints' : 'Patitas visibles'}</div>
                   </button>
 
                   <button
@@ -655,8 +717,8 @@ export default function App() {
                     }`}
                   >
                     <div className="text-lg sm:text-xl mb-0.5">☕</div>
-                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-tight">Ámbar Cálido</div>
-                    <div className="text-[10px] text-stone-600 dark:text-stone-400">Arena suave</div>
+                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-tight">{isEn ? 'Warm Amber' : 'Ámbar Cálido'}</div>
+                    <div className="text-[10px] text-stone-600 dark:text-stone-400">{isEn ? 'Soft sand tone' : 'Arena suave'}</div>
                   </button>
 
                   <button
@@ -668,8 +730,8 @@ export default function App() {
                     }`}
                   >
                     <div className="text-lg sm:text-xl mb-0.5">🐕❤️</div>
-                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-tight">Perrito Real</div>
-                    <div className="text-[10px] text-stone-600 dark:text-stone-400">Fotografía fondo</div>
+                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-tight">{isEn ? 'Real Puppy' : 'Perrito Real'}</div>
+                    <div className="text-[10px] text-stone-600 dark:text-stone-400">{isEn ? 'Photo backdrop' : 'Fotografía fondo'}</div>
                   </button>
                 </div>
               </div>
@@ -678,7 +740,7 @@ export default function App() {
                 onClick={() => setShowBgModal(false)}
                 className="w-full py-2.5 bg-stone-900 hover:bg-stone-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm cursor-pointer transition-colors active:scale-98"
               >
-                Listo
+                {isEn ? 'Done' : 'Listo'}
               </button>
             </div>
           </div>
@@ -695,13 +757,19 @@ export default function App() {
                 <div className="relative z-10 space-y-1 max-w-lg mx-auto">
                   <div className="inline-flex items-center justify-center gap-1.5 text-[9.5px] font-mono uppercase tracking-widest text-emerald-200/90 bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/20">
                     <Award className="w-3 h-3 text-amber-400 shrink-0" />
-                    <span>Fórmula Nutricional Oficial</span>
+                    <span>{isEn ? 'Official Nutritional Formula' : 'Fórmula Nutricional Oficial'}</span>
                   </div>
                   <h1 className="text-sm font-editorial font-semibold tracking-tight text-white leading-tight">
-                    Ficha Médica & <span className="font-editorial italic font-normal text-amber-300">Recomendaciones Oficiales</span>
+                    {isEn ? (
+                      <>Clinical Profile & <span className="font-editorial italic font-normal text-amber-300">Official Guidance</span></>
+                    ) : (
+                      <>Ficha Médica & <span className="font-editorial italic font-normal text-amber-300">Recomendaciones Oficiales</span></>
+                    )}
                   </h1>
                   <p className="text-[10px] text-emerald-100/80 leading-relaxed font-normal">
-                    Perfil clínico certificado para {profile.name} según pautas internacionales FEDIAF & NRC.
+                    {isEn
+                      ? `Certified nutritional profile for ${profile.name} based on FEDIAF & NRC international standards.`
+                      : `Perfil clínico certificado para ${profile.name} según pautas internacionales FEDIAF & NRC.`}
                   </p>
                 </div>
               </div>
@@ -718,9 +786,11 @@ export default function App() {
                       <div>
                         <h2 className="font-heading font-extrabold text-xs sm:text-base text-stone-900 dark:text-stone-100 flex items-center gap-1.5 sm:gap-2">
                           <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />
-                          Perfil Biométrico
+                          {isEn ? 'Biometric Profile' : 'Perfil Biométrico'}
                         </h2>
-                        <p className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">Datos fisiológicos de {profile.name}</p>
+                        <p className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">
+                          {isEn ? `Physiological data for ${profile.name}` : `Datos fisiológicos de ${profile.name}`}
+                        </p>
                       </div>
 
                       {activePet && (
@@ -729,7 +799,7 @@ export default function App() {
                           onClick={() => setIsBiometricsExpanded(prev => !prev)}
                           className="px-2.5 py-1 sm:px-2.5 sm:py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-[11px] sm:text-xs font-bold hover:bg-stone-100 transition-all cursor-pointer shadow-2xs shrink-0"
                         >
-                          {isBiometricsExpanded ? '✕ Ocultar' : '✏️ Editar'}
+                          {isBiometricsExpanded ? (isEn ? '✕ Hide' : '✕ Ocultar') : (isEn ? '✏️ Edit' : '✏️ Editar')}
                         </button>
                       )}
                     </div>
@@ -742,15 +812,15 @@ export default function App() {
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs sm:text-sm font-black text-stone-900 dark:text-stone-100 truncate">{profile.name}</span>
                             <span className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 shrink-0">
-                              {profile.type === 'dog' ? '🐶 Perro' : '🐱 Gato'}
+                              {profile.type === 'dog' ? (isEn ? '🐶 Dog' : '🐶 Perro') : (isEn ? '🐱 Cat' : '🐱 Gato')}
                             </span>
                           </div>
                           <p className="text-[10px] sm:text-[11px] text-stone-600 dark:text-stone-400 truncate">
-                            {profile.weightKg} kg • {selectedBreedInfo ? selectedBreedInfo.name : 'Raza no definida'}
+                            {formatWeight(profile.weightKg, lang)} • {selectedBreedInfo ? selectedBreedInfo.name : (isEn ? 'Unspecified breed' : 'Raza no definida')}
                           </p>
                         </div>
                         <span className="text-[11px] sm:text-xs text-stone-400 dark:text-stone-500 font-semibold shrink-0 select-none">
-                          Modificar →
+                          {isEn ? 'Edit →' : 'Modificar →'}
                         </span>
                       </div>
                     ) : (
@@ -760,7 +830,7 @@ export default function App() {
                           <div className="flex items-center justify-between">
                             <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 flex items-center gap-1 sm:gap-1.5">
                               <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600 dark:text-emerald-400" />
-                              Foto Oficial
+                              {isEn ? 'Profile Photo' : 'Foto Oficial'}
                             </span>
                             {profile.photoUrl && (
                               <button
@@ -768,7 +838,7 @@ export default function App() {
                                 onClick={removePhoto}
                                 className="text-[9px] sm:text-[10px] font-semibold text-red-600 dark:text-red-400 hover:text-red-700 flex items-center gap-1 cursor-pointer"
                               >
-                                <Trash2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> Quitar
+                                <Trash2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> {isEn ? 'Remove' : 'Quitar'}
                               </button>
                             )}
                           </div>
@@ -802,7 +872,9 @@ export default function App() {
                                 className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-100 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 text-[11px] sm:text-xs font-bold transition-all cursor-pointer shadow-2xs w-full"
                               >
                                 <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-stone-600 dark:text-stone-400" />
-                                {profile.photoUrl ? 'Cambiar Foto' : 'Subir Foto'}
+                                {profile.photoUrl
+                                  ? (isEn ? 'Change Photo' : 'Cambiar Foto')
+                                  : (isEn ? 'Upload Photo' : 'Subir Foto')}
                               </label>
                             </div>
                           </div>
@@ -819,7 +891,7 @@ export default function App() {
                                 : 'border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 bg-white dark:bg-stone-900'
                             }`}
                           >
-                            <span>🐶 Perro</span>
+                            <span>{isEn ? '🐶 Dog' : '🐶 Perro'}</span>
                           </button>
                           <button
                             type="button"
@@ -830,7 +902,7 @@ export default function App() {
                                 : 'border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 bg-white dark:bg-stone-900'
                             }`}
                           >
-                            <span>🐱 Gato</span>
+                            <span>{isEn ? '🐱 Cat' : '🐱 Gato'}</span>
                           </button>
                         </div>
 
@@ -840,7 +912,7 @@ export default function App() {
                             type="text"
                             value={profile.name}
                             onChange={e => setProfile(prev => ({ ...prev, name: e.target.value }))}
-                            placeholder="Nombre de la mascota"
+                            placeholder={isEn ? 'Pet name' : 'Nombre de la mascota'}
                             className="w-full px-2.5 sm:px-3 py-1.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-stone-800 text-xs sm:text-sm"
                           />
                           <select
@@ -859,27 +931,27 @@ export default function App() {
                         {/* Peso Actual en Tiempo Real */}
                         <div className="p-2 sm:p-2.5 bg-stone-50/80 dark:bg-stone-800/80 rounded-xl border border-stone-200 dark:border-stone-750 flex items-center justify-between gap-1.5 sm:gap-2">
                           <span className="text-[10px] sm:text-[11px] font-bold uppercase text-stone-600 dark:text-stone-300">
-                            Peso Actual:
+                            {isEn ? 'Current Weight:' : 'Peso Actual:'}
                           </span>
                           <div className="flex items-center gap-1 sm:gap-1.5">
                             <input
                               type="number"
-                              step="0.5"
-                              value={profile.weightKg || ''}
+                              step={isEn ? '1' : '0.5'}
+                              value={profile.weightKg ? displayWeightValue(profile.weightKg, lang) : ''}
                               onChange={handleWeightInputChange}
                               className="w-14 sm:w-16 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg border border-stone-300 dark:border-stone-600 font-extrabold text-xs sm:text-sm text-center"
                             />
-                            <span className="text-[11px] sm:text-xs font-bold text-stone-500">kg</span>
+                            <span className="text-[11px] sm:text-xs font-bold text-stone-500">{weightUnit(lang)}</span>
                             <button
                               type="button"
-                              onClick={() => handleWeightAdjust(-0.5)}
+                              onClick={() => handleWeightAdjust(isEn ? -1 : -0.5)}
                               className="w-5 h-5 sm:w-6 sm:h-6 bg-white dark:bg-stone-700 border border-stone-300 rounded font-black text-[11px] sm:text-xs cursor-pointer"
                             >
                               -
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleWeightAdjust(0.5)}
+                              onClick={() => handleWeightAdjust(isEn ? 1 : 0.5)}
                               className="w-5 h-5 sm:w-6 sm:h-6 bg-white dark:bg-stone-700 border border-stone-300 rounded font-black text-[11px] sm:text-xs cursor-pointer"
                             >
                               +
@@ -896,13 +968,17 @@ export default function App() {
                               return;
                             }
                             await savePet(profile);
-                            setSaveSuccessMessage(`¡Perfil guardado!`);
+                            setSaveSuccessMessage(isEn ? 'Profile saved!' : '¡Perfil guardado!');
                             setTimeout(() => setSaveSuccessMessage(null), 3000);
                           }}
                           disabled={isSavingPet}
                           className="w-full py-2 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-black text-[11px] sm:text-xs shadow-xs transition-all cursor-pointer"
                         >
-                          {isProfileEmpty ? '+ Registrar mi mascota real' : (isSavingPet ? 'Guardando...' : 'Guardar Datos Biométricos')}
+                          {isProfileEmpty
+                            ? (isEn ? '+ Register my real pet' : '+ Registrar mi mascota real')
+                            : (isSavingPet
+                                ? (isEn ? 'Saving...' : 'Guardando...')
+                                : (isEn ? 'Save Biometric Data' : 'Guardar Datos Biométricos'))}
                         </button>
                       </div>
                     )}
@@ -930,13 +1006,19 @@ export default function App() {
                     <div className="relative z-10 space-y-1 max-w-lg mx-auto">
                       <div className="inline-flex items-center justify-center gap-1.5 text-[9.5px] sm:text-[10px] font-mono uppercase tracking-widest text-emerald-200/90 bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/20">
                         <Award className="w-3 h-3 text-amber-400 shrink-0" />
-                        <span>Fórmula Nutricional Oficial</span>
+                        <span>{isEn ? 'Official Nutritional Formula' : 'Fórmula Nutricional Oficial'}</span>
                       </div>
                       <h1 className="text-sm sm:text-lg font-editorial font-semibold tracking-tight text-white leading-tight">
-                        Ficha Médica & <span className="font-editorial italic font-normal text-amber-300">Recomendaciones Oficiales</span>
+                        {isEn ? (
+                          <>Clinical Profile & <span className="font-editorial italic font-normal text-amber-300">Official Guidance</span></>
+                        ) : (
+                          <>Ficha Médica & <span className="font-editorial italic font-normal text-amber-300">Recomendaciones Oficiales</span></>
+                        )}
                       </h1>
                       <p className="text-[10px] sm:text-xs text-emerald-100/80 leading-relaxed font-normal">
-                        Perfil clínico certificado para {profile.name} según pautas internacionales FEDIAF & NRC.
+                        {isEn
+                          ? `Certified nutritional profile for ${profile.name} based on FEDIAF & NRC international standards.`
+                          : `Perfil clínico certificado para ${profile.name} según pautas internacionales FEDIAF & NRC.`}
                       </p>
                     </div>
                   </div>
@@ -966,19 +1048,25 @@ export default function App() {
                         <div className="min-w-0">
                           <div className="flex items-baseline gap-1.5">
                             <h3 className="font-editorial text-lg sm:text-xl font-medium text-stone-900 dark:text-stone-100 leading-tight truncate">
-                              {profile.name || 'Mi Mascota'}
+                              {profile.name || (isEn ? 'My Pet' : 'Mi Mascota')}
                             </h3>
                             <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                              ({profile.type === 'dog' ? 'Canino' : 'Felino'})
+                              ({profile.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino')})
                             </span>
                           </div>
 
                           <div className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
                             <p className="font-medium text-stone-700 dark:text-stone-300">
-                              {selectedBreedInfo ? selectedBreedInfo.name : 'Raza / Contextura'}
+                              {selectedBreedInfo ? selectedBreedInfo.name : (isEn ? 'Breed / Build' : 'Raza / Contextura')}
                             </p>
                             <p className="text-[11px] text-stone-500">
-                              Peso Actual: <strong className="text-stone-900 dark:text-stone-100 font-semibold">{profile.weightKg} kg</strong> · {profile.condition === 'ideal' ? 'Peso Ideal' : profile.condition === 'overweight' ? 'Sobrepeso' : 'Bajo Peso'}
+                              {isEn ? 'Current Weight: ' : 'Peso Actual: '}
+                              <strong className="text-stone-900 dark:text-stone-100 font-semibold">{formatWeight(profile.weightKg, lang)}</strong> ·{' '}
+                              {profile.condition === 'ideal'
+                                ? (isEn ? 'Ideal Weight' : 'Peso Ideal')
+                                : profile.condition === 'overweight'
+                                ? (isEn ? 'Overweight' : 'Sobrepeso')
+                                : (isEn ? 'Underweight' : 'Bajo Peso')}
                             </p>
                           </div>
                         </div>
@@ -989,33 +1077,40 @@ export default function App() {
                         className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium transition-all shadow-2xs cursor-pointer self-start sm:self-auto shrink-0"
                       >
                         <MessageCircle className="w-3.5 h-3.5 fill-current text-[#25D366]" />
-                        <span>Compartir Ficha</span>
+                        <span>{isEn ? 'Share Profile' : 'Compartir Ficha'}</span>
                       </button>
                     </div>
 
                     {/* Métricas Energéticas Clínicas Compactas (Ahorro del 40% vertical) */}
-                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-0.5 animate-fade-in">
-                      <div className="py-1.5 px-1 sm:p-2.5 rounded-xl bg-[#faf8f5] dark:bg-[#151c17] border border-stone-200/90 dark:border-stone-800 text-center flex flex-col justify-center">
-                        <span className="text-[8px] sm:text-[9px] font-mono uppercase text-stone-500 leading-none mb-1">RER (Base)</span>
-                        <div className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 font-tabular leading-tight">
-                          {result.rer} <span className="text-[8.5px] sm:text-[10px] font-normal text-stone-400">kcal</span>
-                        </div>
-                      </div>
+                    {(() => {
+                      const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
+                      return (
+                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-0.5 animate-fade-in">
+                          <div className="py-1.5 px-1 sm:p-2.5 rounded-xl bg-[#faf8f5] dark:bg-[#151c17] border border-stone-200/90 dark:border-stone-800 text-center flex flex-col justify-center">
+                            <span className="text-[8px] sm:text-[9px] font-mono uppercase text-stone-500 leading-none mb-1">RER (Base)</span>
+                            <div className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 font-tabular leading-tight">
+                              {result.rer} <span className="text-[8.5px] sm:text-[10px] font-normal text-stone-400">kcal</span>
+                            </div>
+                          </div>
 
-                      <div className="py-1.5 px-1 sm:p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/60 text-center flex flex-col justify-center">
-                        <span className="text-[8px] sm:text-[9px] font-mono uppercase text-emerald-800 dark:text-emerald-300 leading-none mb-1">MER (Total)</span>
-                        <div className="text-xs sm:text-sm font-bold text-emerald-900 dark:text-emerald-200 font-tabular leading-tight">
-                          {result.mer} <span className="text-[8.5px] sm:text-[10px] font-normal text-emerald-700">kcal</span>
-                        </div>
-                      </div>
+                          <div className="py-1.5 px-1 sm:p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/60 text-center flex flex-col justify-center">
+                            <span className="text-[8px] sm:text-[9px] font-mono uppercase text-emerald-800 dark:text-emerald-300 leading-none mb-1">MER (Total)</span>
+                            <div className="text-xs sm:text-sm font-bold text-emerald-900 dark:text-emerald-200 font-tabular leading-tight">
+                              {result.mer} <span className="text-[8.5px] sm:text-[10px] font-normal text-emerald-700">kcal</span>
+                            </div>
+                          </div>
 
-                      <div className="py-1.5 px-1 sm:p-2.5 rounded-xl bg-[#faf8f5] dark:bg-[#151c17] border border-stone-200/90 dark:border-stone-800 text-center flex flex-col justify-center">
-                        <span className="text-[8px] sm:text-[9px] font-mono uppercase text-stone-500 leading-none mb-1">Agua Diaria</span>
-                        <div className="text-[10.5px] sm:text-sm font-bold text-stone-900 dark:text-stone-100 font-tabular leading-tight">
-                          {result.waterDailyMl.min}-{result.waterDailyMl.max} <span className="text-[8.5px] sm:text-[10px] font-normal text-stone-400">ml</span>
+                          <div className="py-1.5 px-1 sm:p-2.5 rounded-xl bg-[#faf8f5] dark:bg-[#151c17] border border-stone-200/90 dark:border-stone-800 text-center flex flex-col justify-center">
+                            <span className="text-[8px] sm:text-[9px] font-mono uppercase text-stone-500 leading-none mb-1">
+                              {isEn ? 'Daily Water' : 'Agua Diaria'}
+                            </span>
+                            <div className="text-[10.5px] sm:text-sm font-bold text-stone-900 dark:text-stone-100 font-tabular leading-tight">
+                              {waterRange.text} <span className="text-[8.5px] sm:text-[10px] font-normal text-stone-400">{waterRange.unit}</span>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
+                      );
+                    })()}
 
                     {/* Fórmulas Recomendadas */}
                     {selectedBreedInfo && (
@@ -1026,7 +1121,8 @@ export default function App() {
                               <Award className="w-3.5 h-3.5" />
                             </span>
                             <h4 className="font-heading font-black text-xs text-stone-900 dark:text-stone-100 truncate">
-                              Nutrición Específica · <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">{selectedBreedInfo.name}</span>
+                              {isEn ? 'Breed-Specific Nutrition · ' : 'Nutrición Específica · '}
+                              <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">{selectedBreedInfo.name}</span>
                             </h4>
                           </div>
                           <span className="text-[9px] font-mono font-black uppercase text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200/50 dark:border-emerald-800/50 shrink-0">
@@ -1036,7 +1132,7 @@ export default function App() {
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {selectedBreedInfo.recommendedFoodTypes.map((tier, idx) => {
-                            const isSuper = tier.tier.includes('Súper Premium');
+                            const isSuper = tier.tier.includes('Súper Premium') || tier.tier.includes('Super Premium');
                             return (
                               <div
                                 key={idx}
@@ -1055,7 +1151,9 @@ export default function App() {
                                           : 'bg-stone-700 text-white'
                                       }`}
                                     >
-                                      {isSuper ? '★ Súper Premium' : '⚖ Calidad-Precio'}
+                                      {isSuper
+                                        ? (isEn ? '★ Super Premium' : '★ Súper Premium')
+                                        : (isEn ? '⚖ Best Value' : '⚖ Calidad-Precio')}
                                     </span>
                                   </div>
                                   <p className="text-[10px] text-stone-600 dark:text-stone-300 leading-snug line-clamp-2">
@@ -1106,7 +1204,9 @@ export default function App() {
             fallback={
               <div className="w-full py-16 flex flex-col items-center justify-center gap-2.5">
                 <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-bold text-stone-500 dark:text-stone-400">Cargando módulo...</span>
+                <span className="text-xs font-bold text-stone-500 dark:text-stone-400">
+                  {isEn ? 'Loading module...' : 'Cargando módulo...'}
+                </span>
               </div>
             }
           >
@@ -1139,13 +1239,25 @@ export default function App() {
                 <PetTechSheet onOpenSubscriptionModal={() => setShowSubscriptionModal(true)} />
               ) : (
                 <ProFeatureLock
-                  featureName="Ficha Médica Imprimible & Código QR de Emergencia"
-                  description="Genera la credencial médica digital de tu mascota, reverso SOS de emergencia y un código QR único para rescate en caso de extravío."
-                  benefits={[
-                    "Código QR único con perfil de emergencia y rescate",
-                    "Exportación a PDF clínico e impresión tamaño carnet",
-                    "Datos de contacto veterinario y microchip siempre a mano"
-                  ]}
+                  featureName={isEn ? 'Printable Pet ID & Emergency QR Code' : 'Ficha Médica Imprimible & Código QR de Emergencia'}
+                  description={
+                    isEn
+                      ? 'Generate your pet’s digital medical ID card, SOS emergency reverse side, and a unique rescue QR code in case they ever get lost.'
+                      : 'Genera la credencial médica digital de tu mascota, reverso SOS de emergencia y un código QR único para rescate en caso de extravío.'
+                  }
+                  benefits={
+                    isEn
+                      ? [
+                          'Unique QR code with live emergency rescue profile',
+                          'Clinical PDF export & wallet-size printable ID card',
+                          'Vet contact details and microchip always on hand'
+                        ]
+                      : [
+                          'Código QR único con perfil de emergencia y rescate',
+                          'Exportación a PDF clínico e impresión tamaño carnet',
+                          'Datos de contacto veterinario y microchip siempre a mano'
+                        ]
+                  }
                   onOpenSubscriptionModal={() => setShowSubscriptionModal(true)}
                 />
               )}
@@ -1162,13 +1274,25 @@ export default function App() {
                   <MedicalHistory />
                 ) : (
                   <ProFeatureLock
-                    featureName="Expediente Clínico Digital & Control de Curva de Peso"
-                    description="Centraliza consultas veterinarias, fórmulas médicas, cirugías y monitorea la curva de peso histórica con rangos oficiales FEDIAF."
-                    benefits={[
-                      "Historial médico ilimitado con fórmulas y diagnósticos",
-                      "Control gráfico de curva de peso vs. meta de raza",
-                      "Sincronización multi-dispositivo protegida en la nube"
-                    ]}
+                    featureName={isEn ? 'Digital Medical Records & Weight Curve' : 'Expediente Clínico Digital & Control de Curva de Peso'}
+                    description={
+                      isEn
+                        ? 'Centralize vet visits, prescriptions, surgeries, and track historical weight curves against official FEDIAF ranges.'
+                        : 'Centraliza consultas veterinarias, fórmulas médicas, cirugías y monitorea la curva de peso histórica con rangos oficiales FEDIAF.'
+                    }
+                    benefits={
+                      isEn
+                        ? [
+                            'Unlimited medical history with diagnoses and prescriptions',
+                            'Visual weight curve vs. breed target range',
+                            'Encrypted multi-device cloud sync'
+                          ]
+                        : [
+                            'Historial médico ilimitado con fórmulas y diagnósticos',
+                            'Control gráfico de curva de peso vs. meta de raza',
+                            'Sincronización multi-dispositivo protegida en la nube'
+                          ]
+                    }
                     onOpenSubscriptionModal={() => setShowSubscriptionModal(true)}
                   />
                 )}
@@ -1186,13 +1310,25 @@ export default function App() {
                   <RemindersModule />
                 ) : (
                   <ProFeatureLock
-                    featureName="Sistema Inteligente de Vacunas y Notificaciones"
-                    description="Automatiza el calendario sanitario de tu mascota con esquemas de vacunación, ciclos antiparasitarios y recordatorios de medicación."
-                    benefits={[
-                      "Calendario de vacunación y desparasitación con alertas",
-                      "Recordatorios de chequeos periódicos y medicación",
-                      "Bitácora integrada con historial de higiene y baños"
-                    ]}
+                    featureName={isEn ? 'Smart Vaccines & Health Alerts' : 'Sistema Inteligente de Vacunas y Notificaciones'}
+                    description={
+                      isEn
+                        ? 'Automate your pet’s health calendar with vaccination schedules, deworming cycles, and medication reminders.'
+                        : 'Automatiza el calendario sanitario de tu mascota con esquemas de vacunación, ciclos antiparasitarios y recordatorios de medicación.'
+                    }
+                    benefits={
+                      isEn
+                        ? [
+                            'Vaccination and parasite prevention calendar with alerts',
+                            'Checkup and medication reminders',
+                            'Integrated grooming and bath log'
+                          ]
+                        : [
+                            'Calendario de vacunación y desparasitación con alertas',
+                            'Recordatorios de chequeos periódicos y medicación',
+                            'Bitácora integrada con historial de higiene y baños'
+                          ]
+                    }
                     onOpenSubscriptionModal={() => setShowSubscriptionModal(true)}
                   />
                 )}
@@ -1210,13 +1346,25 @@ export default function App() {
                   <BarfRecipeGenerator onOpenSubscriptionModal={() => setShowSubscriptionModal(true)} />
                 ) : (
                   <ProFeatureLock
-                    featureName="Dietas BARF & Recetas Caseras"
-                    description="Diseña menús crudos (BARF) y recetas caseras balanceadas gramo a gramo según especie, peso y pautas nutricionales oficiales FEDIAF/NRC."
-                    benefits={[
-                      "Desglose exacto en gramos de músculo, huesos carnosos y vísceras",
-                      "Recetas balanceadas para dietas crudas BARF, cocinadas y mixtas",
-                      "Generador inteligente según los ingredientes disponibles en casa"
-                    ]}
+                    featureName={isEn ? 'BARF Diets & Homemade Recipes' : 'Dietas BARF & Recetas Caseras'}
+                    description={
+                      isEn
+                        ? 'Build raw (BARF) and balanced homemade meals calculated to the ounce by species, weight, and official FEDIAF/NRC guidelines.'
+                        : 'Diseña menús crudos (BARF) y recetas caseras balanceadas gramo a gramo según especie, peso y pautas nutricionales oficiales FEDIAF/NRC.'
+                    }
+                    benefits={
+                      isEn
+                        ? [
+                            'Exact breakdown of muscle meat, raw meaty bones, and organs',
+                            'Balanced recipes for raw BARF, cooked, and mixed diets',
+                            'Smart recipe builder using ingredients you have at home'
+                          ]
+                        : [
+                            'Desglose exacto en gramos de músculo, huesos carnosos y vísceras',
+                            'Recetas balanceadas para dietas crudas BARF, cocinadas y mixtas',
+                            'Generador inteligente según los ingredientes disponibles en casa'
+                          ]
+                    }
                     onOpenSubscriptionModal={() => setShowSubscriptionModal(true)}
                   />
                 )}
@@ -1264,13 +1412,19 @@ export default function App() {
                     <div className="relative z-10 space-y-1 max-w-lg mx-auto">
                       <div className="inline-flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-emerald-200/90 bg-emerald-950/40 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
                         <Award className="w-3 h-3 text-amber-400 shrink-0" />
-                        <span>Seguridad & Toxicología Veterinaria</span>
+                        <span>{isEn ? 'Veterinary Safety & Toxicology' : 'Seguridad & Toxicología Veterinaria'}</span>
                       </div>
                       <h1 className="text-base sm:text-lg font-editorial font-semibold tracking-tight text-white leading-tight">
-                        Semáforo Clínico & <span className="font-editorial italic font-normal text-amber-300">Prevención de Intoxicaciones</span>
+                        {isEn ? (
+                          <>Food Safety Guide & <span className="font-editorial italic font-normal text-amber-300">Toxicity Prevention</span></>
+                        ) : (
+                          <>Semáforo Clínico & <span className="font-editorial italic font-normal text-amber-300">Prevención de Intoxicaciones</span></>
+                        )}
                       </h1>
                       <p className="text-[11px] sm:text-xs text-emerald-100/80 leading-relaxed font-normal">
-                        Guía toxicológica certificada para {profile.name} según protocolos clínicos FEDIAF.
+                        {isEn
+                          ? `Certified toxicology reference for ${profile.name} based on FEDIAF clinical guidelines.`
+                          : `Guía toxicológica certificada para ${profile.name} según protocolos clínicos FEDIAF.`}
                       </p>
                     </div>
                   </div>
@@ -1293,40 +1447,88 @@ export default function App() {
             <NutriPetLogo size="sm" />
             <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">•</span>
             <span className="text-[10.5px] text-stone-500 dark:text-stone-400 font-medium hidden sm:inline">
-              Nutrición & Bienestar Animal
+              {isEn ? 'Pet Nutrition & Wellness' : 'Nutrición & Bienestar Animal'}
             </span>
           </div>
 
-          {/* Redes Sociales Oficiales */}
+          {/* Redes Sociales Oficiales (Solo iconos compactos para desktop y móvil) */}
           <div className="flex items-center gap-2 shrink-0 select-none">
             <span className="text-[10px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider hidden sm:inline">
-              Comunidad:
+              {isEn ? 'Community:' : 'Comunidad:'}
             </span>
             <a
               href="https://www.facebook.com/NutriPet.v2"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200/90 dark:bg-stone-800 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 text-[11px] font-bold border border-stone-200/90 dark:border-stone-700 hover:border-blue-500 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
-              title="NutriPet en Facebook (@NutriPet.v2)"
+              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-blue-500 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
+              title={isEn ? 'NutriPet on Facebook (@NutriPet.v2)' : 'NutriPet en Facebook (@NutriPet.v2)'}
+              aria-label="Facebook NutriPet"
             >
-              <img src="/facebook-logo.png" alt="Facebook" className="w-3.5 h-3.5 object-contain" />
-              <span>Facebook</span>
+              <img src="/facebook-logo.png" alt="Facebook" className="w-full h-full object-contain" />
+            </a>
+            <a
+              href="https://www.instagram.com/nutripet_otb/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-pink-500 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
+              title={isEn ? 'NutriPet on Instagram (@nutripet_otb)' : 'NutriPet en Instagram (@nutripet_otb)'}
+              aria-label="Instagram NutriPet"
+            >
+              <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden="true">
+                <defs>
+                  <radialGradient id="ig-footer-grad" cx="30%" cy="107%" r="150%">
+                    <stop offset="0%" stopColor="#fdf497" />
+                    <stop offset="5%" stopColor="#fdf497" />
+                    <stop offset="45%" stopColor="#fd5949" />
+                    <stop offset="60%" stopColor="#d6249f" />
+                    <stop offset="90%" stopColor="#285AEB" />
+                  </radialGradient>
+                </defs>
+                <rect width="24" height="24" rx="6" fill="url(#ig-footer-grad)" />
+                <rect x="4.5" y="4.5" width="15" height="15" rx="4.2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                <circle cx="12" cy="12" r="3.6" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                <circle cx="16.6" cy="7.4" r="1.15" fill="#FFFFFF" />
+              </svg>
             </a>
             <a
               href="https://www.tiktok.com/@nutripetv2"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200/90 dark:bg-stone-800 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 text-[11px] font-bold border border-stone-200/90 dark:border-stone-700 hover:border-stone-400 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
-              title="NutriPet en TikTok (@nutripetv2)"
+              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-stone-500 dark:hover:border-stone-400 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
+              title={isEn ? 'NutriPet on TikTok (@nutripetv2)' : 'NutriPet en TikTok (@nutripetv2)'}
+              aria-label="TikTok NutriPet"
             >
-              <img src="/tiktok-logo.png" alt="TikTok" className="w-3.5 h-3.5 object-contain" />
-              <span>TikTok</span>
+              <img src="/tiktok-logo.png" alt="TikTok" className="w-full h-full object-contain" />
+            </a>
+            <a
+              href="https://www.youtube.com/channel/UC2X0nvFOdDYcE8t8-o-SNZQ"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-white dark:bg-stone-800 dark:hover:bg-stone-700 p-1.5 border border-stone-200/90 dark:border-stone-700 hover:border-red-500 transition-all cursor-pointer shadow-2xs flex items-center justify-center hover:scale-110 active:scale-95"
+              title={isEn ? 'Subscribe on YouTube (NutriPet OTB)' : 'Suscríbete en YouTube (NutriPet OTB)'}
+              aria-label="YouTube NutriPet"
+            >
+              <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden="true">
+                <path
+                  fill="#FF0000"
+                  d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
+                />
+                <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+              </svg>
             </a>
           </div>
 
           {/* Descargo Médico Compacto (Cero cajas toscas) */}
           <p className="text-[9.5px] sm:text-[10px] text-stone-600 dark:text-stone-400 max-w-xl leading-tight">
-            <strong>Aviso Clínico:</strong> Recurso orientativo basado en pautas FEDIAF & NRC. No constituye diagnóstico ni prescripción. Ante cualquier anomalía, consulta a tu médico veterinario colegiado.
+            {isEn ? (
+              <>
+                <strong>Clinical Notice:</strong> Informational resource based on FEDIAF & NRC guidelines. Does not constitute a veterinary diagnosis or prescription. If you notice any abnormality, consult a licensed veterinarian.
+              </>
+            ) : (
+              <>
+                <strong>Aviso Clínico:</strong> Recurso orientativo basado en pautas FEDIAF & NRC. No constituye diagnóstico ni prescripción. Ante cualquier anomalía, consulta a tu médico veterinario colegiado.
+              </>
+            )}
           </p>
 
           {/* Acceso Privado Propietario (Discreto) */}
@@ -1337,7 +1539,7 @@ export default function App() {
                 type="button"
                 onClick={() => setShowAdminModal(true)}
                 className="p-1 rounded text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
-                title="Panel Propietario"
+                title={isEn ? 'Owner Dashboard' : 'Panel Propietario'}
               >
                 <Lock className="w-2.5 h-2.5" />
               </button>
@@ -1356,7 +1558,7 @@ export default function App() {
           isLoading={isPetsLoading}
           isProOrTrial={isProOrTrial}
           petName={activePet?.name}
-          onGoToSignIn={() => navigate('/sign-in')}
+          onGoToSignIn={() => navigate(signInPath)}
         />
         {showShareModal && (
           <ShareModal
@@ -1392,7 +1594,7 @@ export default function App() {
         userName={user?.displayName}
         onComplete={() => {
           setIsLoggingOut(false);
-          navigate('/sign-in');
+          navigate(signInPath);
         }}
       />
       <BackToTopButton />

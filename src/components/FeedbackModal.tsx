@@ -4,6 +4,7 @@ import { X, Star, Send, Loader2, CheckCircle2, Heart } from 'lucide-react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { usePets } from '../context/PetContext';
+import { useLanguage } from '../context/LanguageContext';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ interface FeedbackModalProps {
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose }) => {
   const { activePet } = usePets();
+  const { isEn } = useLanguage();
   const [rating, setRating] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [category, setCategory] = useState<'general' | 'bug' | 'feature' | 'recipe'>('general');
@@ -24,8 +26,22 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const user = auth.currentUser;
+    if (!user) {
+      setErrorMessage(
+        isEn
+          ? 'Sign in with your Google account to submit feedback.'
+          : 'Inicia sesión con tu cuenta de Google para enviar tu opinión.'
+      );
+      return;
+    }
+
     if (!comment.trim()) {
-      setErrorMessage('Por favor escribe un comentario antes de enviar.');
+      setErrorMessage(
+        isEn
+          ? 'Please write a comment before sending.'
+          : 'Por favor escribe un comentario antes de enviar.'
+      );
       return;
     }
 
@@ -33,17 +49,16 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     setErrorMessage(null);
 
     try {
-      const user = auth.currentUser;
       const isMobile = window.innerWidth < 1024;
 
       await addDoc(collection(db, 'feedbacks'), {
         rating,
         category,
-        comment: comment.trim(),
+        comment: comment.trim().slice(0, 1000),
         device: isMobile ? 'mobile' : 'pc',
-        userId: user ? user.uid : null,
-        userEmail: user ? user.email : 'Sin correo registrado',
-        userName: user ? (user.displayName || (activePet ? `Tutor de ${activePet.name}` : 'Usuario NutriPet')) : (activePet ? `Tutor de ${activePet.name}` : 'Usuario Anónimo'),
+        userId: user.uid,
+        userEmail: user.email || 'Sin correo registrado',
+        userName: user.displayName || (activePet ? `Tutor de ${activePet.name}` : 'Usuario NutriPet'),
         createdAt: serverTimestamp(),
         source: 'web_app'
       });
@@ -58,7 +73,11 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       }, 2000);
     } catch (err) {
       console.error('Error enviando feedback:', err);
-      setErrorMessage('Hubo un error al enviar tu opinión. Inténtalo de nuevo.');
+      setErrorMessage(
+        isEn
+          ? 'There was an error sending your feedback. Please try again.'
+          : 'Hubo un error al enviar tu opinión. Inténtalo de nuevo.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -88,10 +107,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h3 className="text-xl font-black text-stone-900 dark:text-stone-100">
-                ¡Muchas Gracias!
+                {isEn ? 'Thank You!' : '¡Muchas Gracias!'}
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xs mx-auto">
-                Tu opinión nos ayuda a seguir optimizando la experiencia y salud de miles de mascotas.
+                {isEn
+                  ? 'Your feedback helps us keep improving the experience and health of thousands of pets.'
+                  : 'Tu opinión nos ayuda a seguir optimizando la experiencia y salud de miles de mascotas.'}
               </p>
             </div>
           ) : (
@@ -103,10 +124,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 </div>
                 <div>
                   <h3 className="text-lg font-black text-stone-900 dark:text-stone-100 leading-tight">
-                    Tu Opinión nos Importa
+                    {isEn ? 'Your Feedback Matters' : 'Tu Opinión nos Importa'}
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-stone-400">
-                    ¿Qué tal ha sido tu experiencia con NutriPet?
+                    {isEn ? 'How has your experience with NutriPet been?' : '¿Qué tal ha sido tu experiencia con NutriPet?'}
                   </p>
                 </div>
               </div>
@@ -134,41 +155,46 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   ))}
                 </div>
                 <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 mt-1">
-                  {rating === 5 && '¡Excelente, me encanta!'}
-                  {rating === 4 && 'Muy buena'}
-                  {rating === 3 && 'Buena / Aceptable'}
-                  {rating === 2 && 'Puede mejorar'}
-                  {rating === 1 && 'No me gustó'}
+                  {rating === 5 && (isEn ? 'Excellent, I love it!' : '¡Excelente, me encanta!')}
+                  {rating === 4 && (isEn ? 'Very good' : 'Muy buena')}
+                  {rating === 3 && (isEn ? 'Good / Acceptable' : 'Buena / Aceptable')}
+                  {rating === 2 && (isEn ? 'Could be better' : 'Puede mejorar')}
+                  {rating === 1 && (isEn ? 'Did not like it' : 'No me gustó')}
                 </span>
               </div>
 
               {/* Selector de Categoría */}
               <div className="space-y-1">
                 <label className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 block">
-                  Tema de tu comentario
+                  {isEn ? 'Feedback topic' : 'Tema de tu comentario'}
                 </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as any)}
                   className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 text-xs font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none cursor-pointer"
                 >
-                  <option value="general">⭐ Opinión general o felicitación</option>
-                  <option value="feature">💡 Sugerencia de nueva función</option>
-                  <option value="recipe">🥩 Porciones y cálculo BARF</option>
-                  <option value="bug">🐛 Reporte de error o problema visual</option>
+                  <option value="general">{isEn ? '⭐ General feedback or praise' : '⭐ Opinión general o felicitación'}</option>
+                  <option value="feature">{isEn ? '💡 New feature suggestion' : '💡 Sugerencia de nueva función'}</option>
+                  <option value="recipe">{isEn ? '🥩 Portions & BARF calculation' : '🥩 Porciones y cálculo BARF'}</option>
+                  <option value="bug">{isEn ? '🐛 Bug report or visual issue' : '🐛 Reporte de error o problema visual'}</option>
                 </select>
               </div>
 
               {/* Área de texto */}
               <div className="space-y-1">
                 <label className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 block">
-                  Comentarios o Sugerencias
+                  {isEn ? 'Comments or Suggestions' : 'Comentarios o Sugerencias'}
                 </label>
                 <textarea
                   rows={3}
+                  maxLength={1000}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="Cuéntanos qué función te gustaría ver o cómo ha mejorado la vida de tu mascota..."
+                  placeholder={
+                    isEn
+                      ? 'Tell us what feature you would like to see or how NutriPet has helped your pet...'
+                      : 'Cuéntanos qué función te gustaría ver o cómo ha mejorado la vida de tu mascota...'
+                  }
                   className="w-full p-3 rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all resize-none shadow-2xs"
                 />
               </div>
@@ -188,12 +214,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Enviando opinión...</span>
+                    <span>{isEn ? 'Sending feedback...' : 'Enviando opinión...'}</span>
                   </>
                 ) : (
                   <>
                     <Send className="w-3.5 h-3.5" />
-                    <span>Enviar Calificación</span>
+                    <span>{isEn ? 'Send Rating' : 'Enviar Calificación'}</span>
                   </>
                 )}
               </button>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   ArrowLeft, 
   ArrowRight, 
@@ -12,12 +12,28 @@ import {
   Sun
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { NutriPetLogo } from '../components/NutriPetLogo';
 import { LoginDogTransitionModal } from '../components/LoginDogTransitionModal';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
 export const LoginPage: React.FC = () => {
   const { user, loading, loginWithGoogle } = useAuth();
+  const { isEn, tabPath } = useLanguage();
   const navigate = useNavigate();
+  const location = useLocation();
+  const preservedPaymentSearch = (() => {
+    const params = new URLSearchParams(location.search);
+    return (params.has('token') || params.has('id') || params.has('transaction_id') || params.has('payment'))
+      ? location.search
+      : '';
+  })();
+
+  useEffect(() => {
+    document.title = isEn
+      ? 'Sign In | NutriPet OTB'
+      : 'Iniciar Sesión | NutriPet OTB';
+  }, [isEn]);
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -42,9 +58,9 @@ export const LoginPage: React.FC = () => {
   // Si el usuario ya está autenticado y no hay animación en curso, redirigir al inicio
   useEffect(() => {
     if (!loading && user && !showDogTransition && !isLoggingIn) {
-      navigate('/porciones', { replace: true });
+      navigate(`${tabPath('calculator')}${preservedPaymentSearch}`, { replace: true });
     }
-  }, [user, loading, navigate, showDogTransition, isLoggingIn]);
+  }, [user, loading, navigate, showDogTransition, isLoggingIn, tabPath, preservedPaymentSearch]);
 
   const handleGoogleLogin = async () => {
     try {
@@ -57,7 +73,11 @@ export const LoginPage: React.FC = () => {
     } catch (err: any) {
       console.error('Error al iniciar sesión con Google:', err);
       if (err?.code !== 'auth/popup-closed-by-user') {
-        setAuthError('No se pudo completar el inicio de sesión. Por favor, verifica tu conexión e intenta de nuevo.');
+        setAuthError(
+          isEn
+            ? 'Could not complete sign-in. Please check your connection and try again.'
+            : 'No se pudo completar el inicio de sesión. Por favor, verifica tu conexión e intenta de nuevo.'
+        );
       }
       setIsLoggingIn(false);
       setShowDogTransition(false);
@@ -65,7 +85,7 @@ export const LoginPage: React.FC = () => {
   };
 
   const handleTransitionComplete = () => {
-    navigate('/porciones', { replace: true });
+    navigate(`${tabPath('calculator')}${preservedPaymentSearch}`, { replace: true });
   };
 
   return (
@@ -95,7 +115,7 @@ export const LoginPage: React.FC = () => {
           {/* Fotografía principal nítida con ajuste perfecto */}
           <img
             src="/auth-hero-pet.jpg"
-            alt="Mascotas felices y saludables en NutriPet"
+            alt={isEn ? 'Happy and healthy pets on NutriPet' : 'Mascotas felices y saludables en NutriPet'}
             className="absolute inset-0 w-full h-full object-cover object-center select-none transition-transform duration-700 ease-out group-hover:scale-103"
           />
 
@@ -105,11 +125,13 @@ export const LoginPage: React.FC = () => {
           {/* Texto Editorial Oficial Centrado y Directo (Sin módulos, cajas ni cápsulas) */}
           <div className="relative z-10 text-center px-2 pb-2 sm:pb-4 space-y-1 select-none">
             <h2 className="font-editorial text-[14.5px] sm:text-base text-white font-normal leading-snug tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-              <span className="block">La nutrición y salud de tu mascota,</span>
-              <span className="block italic text-amber-200">en un solo lugar.</span>
+              <span className="block">{isEn ? 'Your pet’s nutrition and health,' : 'La nutrición y salud de tu mascota,'}</span>
+              <span className="block italic text-amber-200">{isEn ? 'all in one place.' : 'en un solo lugar.'}</span>
             </h2>
             <p className="text-[10px] sm:text-[11px] text-stone-200/95 font-light leading-snug drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] max-w-[280px] sm:max-w-[320px] mx-auto">
-              Raciones exactas, historial clínico y carnet digital de emergencia QR.
+              {isEn
+                ? 'Exact daily portions, medical records, and digital QR emergency ID.'
+                : 'Raciones exactas, historial clínico y carnet digital de emergencia QR.'}
             </p>
           </div>
         </div>
@@ -120,28 +142,30 @@ export const LoginPage: React.FC = () => {
       {/* ========================================================================= */}
       <main className="relative z-10 flex-1 flex flex-col justify-between bg-[#faf8f5] dark:bg-[#0c140f] p-4 sm:p-6 lg:p-8 xl:p-10 min-h-0 lg:h-full lg:overflow-hidden">
         
-        {/* Barra superior de escritorio: Volver + Modo Oscuro */}
-        <div className="hidden lg:flex items-center justify-between shrink-0">
+        {/* Barra superior (Móvil + Escritorio): Volver + Idioma + Modo Oscuro */}
+        <div className="flex items-center justify-between shrink-0 mb-2 lg:mb-0">
           <button
             type="button"
-            onClick={() => navigate('/porciones')}
+            onClick={() => navigate(tabPath('calculator'))}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-200/70 hover:bg-stone-300/80 dark:bg-stone-800 dark:hover:bg-stone-750 text-xs font-bold text-stone-600 dark:text-stone-300 transition-all cursor-pointer group active:scale-95 shadow-2xs"
           >
             <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
-            <span>Volver a la Calculadora</span>
+            <span className="hidden sm:inline">{isEn ? 'Back to Calculator' : 'Volver a la Calculadora'}</span>
+            <span className="sm:hidden">{isEn ? 'Calculator' : 'Calculadora'}</span>
           </button>
           
           <div className="flex items-center gap-2">
+            <LanguageSwitcher compact />
             <button
               type="button"
               onClick={() => setDarkMode(!darkMode)}
-              title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={darkMode ? (isEn ? 'Switch to light mode' : 'Cambiar a modo claro') : (isEn ? 'Switch to dark mode' : 'Cambiar a modo oscuro')}
               className="p-1.5 rounded-xl bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer shadow-2xs"
             >
               {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-stone-600 dark:text-stone-300" />}
             </button>
-            <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest pl-1">
-              Acceso Seguro
+            <span className="hidden sm:inline text-[10px] font-bold text-stone-400 uppercase tracking-widest pl-1">
+              {isEn ? 'Secure Access' : 'Acceso Seguro'}
             </span>
           </div>
         </div>
@@ -157,10 +181,12 @@ export const LoginPage: React.FC = () => {
             
             <div className="space-y-1">
               <h1 className="text-2xl sm:text-[26px] font-black text-stone-900 dark:text-white tracking-tight leading-tight">
-                Iniciar Sesión
+                {isEn ? 'Sign In' : 'Iniciar Sesión'}
               </h1>
               <p className="text-xs sm:text-[13px] text-stone-500 dark:text-stone-400 font-medium max-w-[320px] mx-auto leading-relaxed">
-                Conéctate para respaldar tus mascotas y consultar sus fichas desde cualquier lugar.
+                {isEn
+                  ? 'Sign in to back up your pets and access their records from anywhere.'
+                  : 'Conéctate para respaldar tus mascotas y consultar sus fichas desde cualquier lugar.'}
               </p>
             </div>
           </div>
@@ -191,12 +217,12 @@ export const LoginPage: React.FC = () => {
               {isLoginSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 text-white animate-bounce" />
-                  <span>¡Bienvenido! Entrando a NutriPet...</span>
+                  <span>{isEn ? 'Welcome! Entering NutriPet...' : '¡Bienvenido! Entrando a NutriPet...'}</span>
                 </>
               ) : isLoggingIn ? (
                 <>
                   <Loader2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 animate-spin" />
-                  <span>Conectando con Google...</span>
+                  <span>{isEn ? 'Connecting with Google...' : 'Conectando con Google...'}</span>
                 </>
               ) : (
                 <>
@@ -206,7 +232,7 @@ export const LoginPage: React.FC = () => {
                     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                   </svg>
-                  <span>Continuar con Google</span>
+                  <span>{isEn ? 'Continue with Google' : 'Continuar con Google'}</span>
                 </>
               )}
             </button>
@@ -218,7 +244,7 @@ export const LoginPage: React.FC = () => {
               </div>
               <div className="relative flex justify-center text-[10px] uppercase tracking-wider font-extrabold">
                 <span className="bg-[#faf8f5] dark:bg-[#0c140f] px-2.5 text-stone-400">
-                  o también
+                  {isEn ? 'or' : 'o también'}
                 </span>
               </div>
             </div>
@@ -226,10 +252,10 @@ export const LoginPage: React.FC = () => {
             {/* Acción Terciaria: Modo Invitado */}
             <button
               type="button"
-              onClick={() => navigate('/porciones')}
+              onClick={() => navigate(tabPath('calculator'))}
               className="w-full py-1.5 px-3 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 font-semibold text-xs underline-offset-4 hover:underline transition-colors cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.99] group"
             >
-              <span>Continuar como Invitado (Modo Exploración)</span>
+              <span>{isEn ? 'Continue as Guest (Explore Mode)' : 'Continuar como Invitado (Modo Exploración)'}</span>
               <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
@@ -238,12 +264,12 @@ export const LoginPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-center select-none pt-0.5">
             <div className="inline-flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-stone-400 font-medium">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Respaldo en la nube</span>
+              <span>{isEn ? 'Cloud backup' : 'Respaldo en la nube'}</span>
             </div>
             <span className="text-stone-300 dark:text-stone-700">•</span>
             <div className="inline-flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-stone-400 font-medium">
               <Heart className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-              <span>Carnet digital QR</span>
+              <span>{isEn ? 'Digital QR ID' : 'Carnet digital QR'}</span>
             </div>
           </div>
 
@@ -251,10 +277,10 @@ export const LoginPage: React.FC = () => {
           <div className="mt-3 pt-3.5 border-t border-stone-200/60 dark:border-stone-800 w-full select-none flex items-center justify-between gap-2 px-1">
             <div className="text-left min-w-0">
               <span className="text-[11px] font-bold text-stone-700 dark:text-stone-300 block truncate">
-                Visita nuestras redes sociales
+                {isEn ? 'Follow our social channels' : 'Visita nuestras redes sociales'}
               </span>
               <span className="text-[9.5px] text-stone-400 dark:text-stone-500 block truncate">
-                Tips clínicos, recetas y novedades
+                {isEn ? 'Vet-backed tips, recipes & updates' : 'Tips clínicos, recetas y novedades'}
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -263,7 +289,8 @@ export const LoginPage: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 p-1.5 border border-stone-200/80 dark:border-stone-700 hover:scale-110 active:scale-95 transition-all shadow-xs flex items-center justify-center hover:border-blue-500 hover:shadow-blue-500/20"
-                title="Síguenos en Facebook (@NutriPet.v2)"
+                title={isEn ? 'Follow us on Facebook (@NutriPet.v2)' : 'Síguenos en Facebook (@NutriPet.v2)'}
+                aria-label="Facebook NutriPet"
               >
                 <img
                   src="/facebook-logo.png"
@@ -272,17 +299,61 @@ export const LoginPage: React.FC = () => {
                 />
               </a>
               <a
+                href="https://www.instagram.com/nutripet_otb/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 p-1.5 border border-stone-200/80 dark:border-stone-700 hover:scale-110 active:scale-95 transition-all shadow-xs flex items-center justify-center hover:border-pink-500 hover:shadow-pink-500/20"
+                title={isEn ? 'Follow us on Instagram (@nutripet_otb)' : 'Síguenos en Instagram (@nutripet_otb)'}
+                aria-label="Instagram NutriPet"
+              >
+                <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="ig-login-grad" cx="30%" cy="107%" r="150%">
+                      <stop offset="0%" stopColor="#fdf497" />
+                      <stop offset="5%" stopColor="#fdf497" />
+                      <stop offset="45%" stopColor="#fd5949" />
+                      <stop offset="60%" stopColor="#d6249f" />
+                      <stop offset="90%" stopColor="#285AEB" />
+                    </radialGradient>
+                  </defs>
+                  <rect width="24" height="24" rx="6" fill="url(#ig-login-grad)" />
+                  <rect x="4.5" y="4.5" width="15" height="15" rx="4.2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                  <circle cx="12" cy="12" r="3.6" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+                  <circle cx="16.6" cy="7.4" r="1.15" fill="#FFFFFF" />
+                </svg>
+              </a>
+              <a
                 href="https://www.tiktok.com/@nutripetv2"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 p-1.5 border border-stone-200/80 dark:border-stone-700 hover:scale-110 active:scale-95 transition-all shadow-xs flex items-center justify-center hover:border-stone-900 dark:hover:border-stone-400"
-                title="Síguenos en TikTok (@nutripetv2)"
+                title={isEn ? 'Follow us on TikTok (@nutripetv2)' : 'Síguenos en TikTok (@nutripetv2)'}
+                aria-label="TikTok NutriPet"
               >
                 <img
                   src="/tiktok-logo.png"
                   alt="TikTok NutriPet"
                   className="w-full h-full object-contain"
                 />
+              </a>
+              <a
+                href="https://www.youtube.com/channel/UC2X0nvFOdDYcE8t8-o-SNZQ"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 p-1.5 border border-stone-200/80 dark:border-stone-700 hover:scale-110 active:scale-95 transition-all shadow-xs flex items-center justify-center hover:border-red-500 hover:shadow-red-500/20"
+                title={isEn ? 'Subscribe on YouTube (NutriPet OTB)' : 'Suscríbete en YouTube (NutriPet OTB)'}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-full h-full"
+                  aria-label="YouTube NutriPet"
+                >
+                  <path
+                    fill="#FF0000"
+                    d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
+                  />
+                  <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                </svg>
               </a>
             </div>
           </div>
@@ -291,7 +362,9 @@ export const LoginPage: React.FC = () => {
         {/* Pie de página con aviso de privacidad discreto */}
         <footer className="text-center pt-2 text-[10px] sm:text-[10.5px] text-stone-400 dark:text-stone-500 border-t border-stone-200/50 dark:border-stone-800/50 shrink-0">
           <p>
-            Al ingresar aceptas el uso médico-orientativo de NutriPet. Tus datos y fotos están protegidos y cifrados en la nube.
+            {isEn
+              ? 'By signing in, you agree to the informational guidance purpose of NutriPet. Your data and photos are protected and encrypted in the cloud.'
+              : 'Al ingresar aceptas el uso médico-orientativo de NutriPet. Tus datos y fotos están protegidos y cifrados en la nube.'}
           </p>
         </footer>
       </main>

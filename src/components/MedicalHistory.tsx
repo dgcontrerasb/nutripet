@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { usePets } from '../context/PetContext';
+import { useLanguage } from '../context/LanguageContext';
+import { displayWeightValue, formatWeight, lbToKg, weightUnit } from '../utils/units';
 import {
   Plus,
   Trash2,
@@ -26,10 +28,53 @@ import { DEMO_PET_PROFILE, DEMO_WEIGHT_LOGS, DEMO_MEDICAL_RECORDS } from '../dat
 
 export const MedicalHistory: React.FC = () => {
   const { activePet, medicalRecords, weightLogs, addMedicalRecord, deleteMedicalRecord, addWeightLog, deleteWeightLog } = usePets();
+  const { lang, isEn } = useLanguage();
   const pet = activePet || DEMO_PET_PROFILE;
   const isDemo = !activePet;
-  const effectiveMedicalRecords = isDemo ? DEMO_MEDICAL_RECORDS : medicalRecords;
-  const effectiveWeightLogs = isDemo ? DEMO_WEIGHT_LOGS : weightLogs;
+  const wUnit = weightUnit(lang);
+
+  const demoMedicalRecordsEn: MedicalRecord[] = [
+    {
+      id: 'demo-m1',
+      petId: pet.id,
+      date: '2026-10-15',
+      type: 'consultation',
+      title: 'Preventive Checkup & Vaccine Booster',
+      veterinarian: 'Dr. Camila Morales (VetCare Clinic)',
+      diagnosis: 'Excellent overall condition. Annual DHPPi+L booster administered with no reactions.',
+      notes: 'Weight at 30.4 lb (healthy reduction). Continue daily nutrition plan of 6.3 oz/day.'
+    },
+    {
+      id: 'demo-m2',
+      petId: pet.id,
+      date: '2026-09-10',
+      type: 'treatment',
+      title: 'Preventive Ear Care Check',
+      veterinarian: 'Dr. Camila Morales (VetCare Clinic)',
+      diagnosis: 'Mild erythema in right ear canal with no purulent discharge.',
+      notes: 'Cleaned with drying otic solution. Recommendation: dry ears thoroughly after every bath.'
+    },
+    {
+      id: 'demo-m3',
+      petId: pet.id,
+      date: '2026-07-20',
+      type: 'exam',
+      title: 'Annual Blood Chemistry & Fecal Panel',
+      veterinarian: 'VetCare Clinical Lab',
+      diagnosis: 'Fecal exam negative for parasites. Normal glucose and kidney function.',
+      notes: 'Lipids slightly at upper limit due to prior overweight status.'
+    }
+  ];
+
+  const demoWeightLogsEn: WeightLog[] = [
+    { id: 'demo-w1', petId: pet.id, date: '2026-08-10', weightKg: 14.8, notes: 'Initial weigh-in. Overweight (+6.2 lb over ideal goal).' },
+    { id: 'demo-w2', petId: pet.id, date: '2026-09-05', weightKg: 14.2, notes: 'Ration adjusted to 6.3 oz/day. Steady healthy reduction.' },
+    { id: 'demo-w3', petId: pet.id, date: '2026-10-02', weightKg: 13.8, notes: 'Good digestive response and higher vitality on walks.' },
+    { id: 'demo-w4', petId: pet.id, date: '2026-11-01', weightKg: 13.5, notes: 'Current weigh-in. Just 3.3 lb from optimal weight goal.' }
+  ];
+
+  const effectiveMedicalRecords = isDemo ? (isEn ? demoMedicalRecordsEn : DEMO_MEDICAL_RECORDS) : medicalRecords;
+  const effectiveWeightLogs = isDemo ? (isEn ? demoWeightLogsEn : DEMO_WEIGHT_LOGS) : weightLogs;
 
   const [activeSubTab, setActiveSubTab] = useState<'records' | 'weights'>('records');
   const [filterType, setFilterType] = useState<string>('all');
@@ -175,11 +220,11 @@ export const MedicalHistory: React.FC = () => {
       const d = new Date(dateStr + 'T12:00:00');
       if (isNaN(d.getTime())) return dateStr;
       const day = d.getDate();
-      const month = d.toLocaleDateString('es-ES', { month: 'short' });
+      const month = d.toLocaleDateString(isEn ? 'en-US' : 'es-ES', { month: 'short' });
       const year = d.getFullYear();
       const cleanMonth = month.replace('.', '');
       const capitalizedMonth = cleanMonth.charAt(0).toUpperCase() + cleanMonth.slice(1);
-      return `${day} ${capitalizedMonth} ${year}`;
+      return isEn ? `${capitalizedMonth} ${day}, ${year}` : `${day} ${capitalizedMonth} ${year}`;
     } catch {
       return dateStr;
     }
@@ -189,7 +234,7 @@ export const MedicalHistory: React.FC = () => {
     switch (type) {
       case 'consultation':
         return {
-          label: 'Consulta Médica',
+          label: isEn ? 'Vet Visit' : 'Consulta Médica',
           icon: <Stethoscope className="w-3.5 h-3.5" />,
           color: 'bg-blue-50 text-blue-800 border-blue-200/80 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
           nodeBorder: 'border-blue-500',
@@ -197,7 +242,7 @@ export const MedicalHistory: React.FC = () => {
         };
       case 'surgery':
         return {
-          label: 'Cirugía / Procedimiento',
+          label: isEn ? 'Surgery / Procedure' : 'Cirugía / Procedimiento',
           icon: <Scissors className="w-3.5 h-3.5" />,
           color: 'bg-purple-50 text-purple-800 border-purple-200/80 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800',
           nodeBorder: 'border-purple-500',
@@ -205,7 +250,7 @@ export const MedicalHistory: React.FC = () => {
         };
       case 'exam':
         return {
-          label: 'Examen de Laboratorio',
+          label: isEn ? 'Lab Exam' : 'Examen de Laboratorio',
           icon: <Activity className="w-3.5 h-3.5" />,
           color: 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
           nodeBorder: 'border-emerald-500',
@@ -213,7 +258,7 @@ export const MedicalHistory: React.FC = () => {
         };
       case 'xray':
         return {
-          label: 'Radiografía / Ecografía',
+          label: isEn ? 'X-Ray / Ultrasound' : 'Radiografía / Ecografía',
           icon: <Eye className="w-3.5 h-3.5" />,
           color: 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
           nodeBorder: 'border-amber-500',
@@ -221,7 +266,7 @@ export const MedicalHistory: React.FC = () => {
         };
       case 'prescription':
         return {
-          label: 'Fórmula Médica',
+          label: isEn ? 'Prescription' : 'Fórmula Médica',
           icon: <Pill className="w-3.5 h-3.5" />,
           color: 'bg-teal-50 text-teal-800 border-teal-200/80 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800',
           nodeBorder: 'border-teal-500',
@@ -229,7 +274,7 @@ export const MedicalHistory: React.FC = () => {
         };
       case 'treatment':
         return {
-          label: 'Tratamiento Continuo',
+          label: isEn ? 'Ongoing Treatment' : 'Tratamiento Continuo',
           icon: <CheckCircle2 className="w-3.5 h-3.5" />,
           color: 'bg-rose-50 text-rose-800 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
           nodeBorder: 'border-rose-500',
@@ -237,7 +282,7 @@ export const MedicalHistory: React.FC = () => {
         };
       default:
         return {
-          label: 'Registro',
+          label: isEn ? 'Record' : 'Registro',
           icon: <FileText className="w-3.5 h-3.5" />,
           color: 'bg-stone-100 text-stone-800 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
           nodeBorder: 'border-stone-400',
@@ -249,33 +294,43 @@ export const MedicalHistory: React.FC = () => {
   const getAddButtonContent = () => {
     switch (filterType) {
       case 'surgery':
-        return { label: '+ Nueva Cirugía', icon: <Scissors className="w-3.5 h-3.5" /> };
+        return { label: isEn ? '+ New Surgery' : '+ Nueva Cirugía', icon: <Scissors className="w-3.5 h-3.5" /> };
       case 'exam':
-        return { label: '+ Nuevo Examen', icon: <Activity className="w-3.5 h-3.5" /> };
+        return { label: isEn ? '+ New Lab Exam' : '+ Nuevo Examen', icon: <Activity className="w-3.5 h-3.5" /> };
       case 'xray':
-        return { label: '+ Nueva Radiografía/Eco', icon: <Eye className="w-3.5 h-3.5" /> };
+        return { label: isEn ? '+ New X-Ray / Ultrasound' : '+ Nueva Radiografía/Eco', icon: <Eye className="w-3.5 h-3.5" /> };
       case 'prescription':
-        return { label: '+ Nueva Fórmula', icon: <Pill className="w-3.5 h-3.5" /> };
+        return { label: isEn ? '+ New Prescription' : '+ Nueva Fórmula', icon: <Pill className="w-3.5 h-3.5" /> };
       case 'treatment':
-        return { label: '+ Nuevo Tratamiento', icon: <CheckCircle2 className="w-3.5 h-3.5" /> };
+        return { label: isEn ? '+ New Treatment' : '+ Nuevo Tratamiento', icon: <CheckCircle2 className="w-3.5 h-3.5" /> };
       case 'consultation':
-        return { label: '+ Nueva Consulta', icon: <Stethoscope className="w-3.5 h-3.5" /> };
+        return { label: isEn ? '+ New Visit' : '+ Nueva Consulta', icon: <Stethoscope className="w-3.5 h-3.5" /> };
       default:
-        return { label: '+ Nueva Entrada', icon: <Plus className="w-3.5 h-3.5" /> };
+        return { label: isEn ? '+ New Entry' : '+ Nueva Entrada', icon: <Plus className="w-3.5 h-3.5" /> };
     }
   };
 
   const addButtonContent = getAddButtonContent();
 
-  const filterCategories = [
-    { id: 'all', label: 'Todos' },
-    { id: 'consultation', label: '🩺 Consultas' },
-    { id: 'surgery', label: '✂️ Cirugías' },
-    { id: 'exam', label: '🧪 Exámenes' },
-    { id: 'xray', label: '📷 Rayos X / Eco' },
-    { id: 'prescription', label: '💊 Fórmulas' },
-    { id: 'treatment', label: '🩹 Tratamientos' },
-  ];
+  const filterCategories = isEn
+    ? [
+        { id: 'all', label: 'All' },
+        { id: 'consultation', label: '🩺 Visits' },
+        { id: 'surgery', label: '✂️ Surgeries' },
+        { id: 'exam', label: '🧪 Lab Exams' },
+        { id: 'xray', label: '📷 X-Ray / Echo' },
+        { id: 'prescription', label: '💊 Prescriptions' },
+        { id: 'treatment', label: '🩹 Treatments' },
+      ]
+    : [
+        { id: 'all', label: 'Todos' },
+        { id: 'consultation', label: '🩺 Consultas' },
+        { id: 'surgery', label: '✂️ Cirugías' },
+        { id: 'exam', label: '🧪 Exámenes' },
+        { id: 'xray', label: '📷 Rayos X / Eco' },
+        { id: 'prescription', label: '💊 Fórmulas' },
+        { id: 'treatment', label: '🩹 Tratamientos' },
+      ];
 
   const getCategoryCount = (catId: string) => {
     if (catId === 'all') return effectiveMedicalRecords.length;
@@ -297,7 +352,7 @@ export const MedicalHistory: React.FC = () => {
             }`}
           >
             <Stethoscope className="w-3.5 h-3.5 text-[#143826] dark:text-emerald-400 shrink-0" />
-            <span className="truncate">Consultas ({effectiveMedicalRecords.length})</span>
+            <span className="truncate">{isEn ? `Visits (${effectiveMedicalRecords.length})` : `Consultas (${effectiveMedicalRecords.length})`}</span>
           </button>
 
           <button
@@ -310,7 +365,7 @@ export const MedicalHistory: React.FC = () => {
             }`}
           >
             <Scale className="w-3.5 h-3.5 text-[#143826] dark:text-emerald-400 shrink-0" />
-            <span className="truncate">Pesos ({effectiveWeightLogs.length})</span>
+            <span className="truncate">{isEn ? `Weights (${effectiveWeightLogs.length})` : `Pesos (${effectiveWeightLogs.length})`}</span>
           </button>
         </div>
 
@@ -322,7 +377,7 @@ export const MedicalHistory: React.FC = () => {
               className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer active:scale-95 shrink-0"
             >
               {addButtonContent.icon}
-              <span>{isDemo ? '+ Registrar mi mascota' : addButtonContent.label}</span>
+              <span>{isDemo ? (isEn ? '+ Register my pet' : '+ Registrar mi mascota') : addButtonContent.label}</span>
             </button>
           ) : (
             <button
@@ -330,7 +385,7 @@ export const MedicalHistory: React.FC = () => {
               onClick={() => isDemo ? window.dispatchEvent(new Event('nutripet_open_add_pet')) : setShowWeightModal(true)}
               className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer active:scale-95 shrink-0"
             >
-              <Plus className="w-4 h-4" /> {isDemo ? '+ Registrar mi mascota' : 'Registrar Peso'}
+              <Plus className="w-4 h-4" /> {isDemo ? (isEn ? '+ Register my pet' : '+ Registrar mi mascota') : (isEn ? 'Log Weight' : 'Registrar Peso')}
             </button>
           )}
         </div>
@@ -348,13 +403,13 @@ export const MedicalHistory: React.FC = () => {
                   type="button"
                   onClick={() => scrollFilters('left')}
                   disabled={!canScrollLeft}
-                  aria-label="Ver filtros anteriores"
+                  aria-label={isEn ? 'Previous filters' : 'Ver filtros anteriores'}
                   className={`shrink-0 w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-full border transition-all flex items-center justify-center ${
                     canScrollLeft
                       ? 'bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-stone-200/90 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-[#143826] hover:text-[#143826] dark:hover:text-emerald-400 shadow-2xs hover:shadow-xs cursor-pointer active:scale-90'
                       : 'bg-white/40 dark:bg-stone-900/40 border-stone-200/40 dark:border-stone-800/40 text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-30'
                   }`}
-                  title={canScrollLeft ? 'Ver filtros anteriores' : undefined}
+                  title={canScrollLeft ? (isEn ? 'Previous filters' : 'Ver filtros anteriores') : undefined}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -399,13 +454,13 @@ export const MedicalHistory: React.FC = () => {
                   type="button"
                   onClick={() => scrollFilters('right')}
                   disabled={!canScrollRight}
-                  aria-label="Ver más filtros"
+                  aria-label={isEn ? 'More filters' : 'Ver más filtros'}
                   className={`shrink-0 w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-full border transition-all flex items-center justify-center ${
                     canScrollRight
                       ? 'bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-emerald-500/60 dark:border-emerald-600/60 text-[#143826] dark:text-emerald-400 hover:bg-[#143826] hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white shadow-2xs hover:shadow-xs cursor-pointer active:scale-90 group/btn ring-2 ring-emerald-500/15'
                       : 'bg-white/40 dark:bg-stone-900/40 border-stone-200/40 dark:border-stone-800/40 text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-30'
                   }`}
-                  title={canScrollRight ? 'Ver más filtros' : undefined}
+                  title={canScrollRight ? (isEn ? 'More filters' : 'Ver más filtros') : undefined}
                 >
                   <ChevronRight className={`w-4 h-4 ${canScrollRight ? 'group-hover/btn:translate-x-0.5 transition-transform' : ''}`} />
                 </button>
@@ -419,11 +474,15 @@ export const MedicalHistory: React.FC = () => {
                 </div>
                 <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-base">
                   {filterType === 'all'
-                    ? 'Sin registros médicos aún'
-                    : `Sin registros en ${filterCategories.find(c => c.id === filterType)?.label || 'esta categoría'}`}
+                    ? (isEn ? 'No medical records yet' : 'Sin registros médicos aún')
+                    : (isEn
+                        ? `No records in ${filterCategories.find(c => c.id === filterType)?.label || 'this category'}`
+                        : `Sin registros en ${filterCategories.find(c => c.id === filterType)?.label || 'esta categoría'}`)}
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
-                  Lleva el historial de consultas, cirugías, diagnósticos y fórmulas médicas de {pet.name} en un solo lugar.
+                  {isEn
+                    ? `Keep ${pet.name}’s vet visits, surgeries, diagnoses, and prescriptions organized in one place.`
+                    : `Lleva el historial de consultas, cirugías, diagnósticos y fórmulas médicas de ${pet.name} en un solo lugar.`}
                 </p>
                 <button
                   type="button"
@@ -431,7 +490,7 @@ export const MedicalHistory: React.FC = () => {
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-bold text-xs cursor-pointer shadow-xs transition-all active:scale-95"
                 >
                   {addButtonContent.icon}
-                  <span>Agregar primer registro</span>
+                  <span>{isEn ? 'Add first record' : 'Agregar primer registro'}</span>
                 </button>
               </div>
             ) : (
@@ -475,7 +534,7 @@ export const MedicalHistory: React.FC = () => {
                               {!isDemo && (
                                 confirmDeleteRecordId === record.id ? (
                                   <div className="flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 rounded-xl border border-rose-200 dark:border-rose-800">
-                                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">¿Eliminar?</span>
+                                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">{isEn ? 'Delete?' : '¿Eliminar?'}</span>
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -484,7 +543,7 @@ export const MedicalHistory: React.FC = () => {
                                       }}
                                       className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
                                     >
-                                      Sí
+                                      {isEn ? 'Yes' : 'Sí'}
                                     </button>
                                     <button
                                       type="button"
@@ -499,7 +558,7 @@ export const MedicalHistory: React.FC = () => {
                                     type="button"
                                     onClick={() => setConfirmDeleteRecordId(record.id)}
                                     className="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                                    title="Eliminar esta entrada"
+                                    title={isEn ? 'Delete this entry' : 'Eliminar esta entrada'}
                                   >
                                     <Trash2 className="w-4 h-4" />
                                   </button>
@@ -515,7 +574,7 @@ export const MedicalHistory: React.FC = () => {
                                 <div className="flex items-center gap-1.5 text-stone-400 dark:text-stone-500">
                                   <User className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
-                                    Veterinario / Clínica:
+                                    {isEn ? 'Veterinarian / Clinic:' : 'Veterinario / Clínica:'}
                                   </span>
                                 </div>
                                 <p className="font-bold text-stone-900 dark:text-stone-100 text-xs pl-5">
@@ -525,9 +584,9 @@ export const MedicalHistory: React.FC = () => {
                             ) : (
                               <div className="p-3 bg-stone-50/50 dark:bg-stone-850/30 rounded-xl border border-dashed border-stone-200/60 dark:border-stone-800/60 space-y-0.5">
                                 <span className="text-[10px] font-mono font-medium text-stone-400 uppercase tracking-wider">
-                                  Veterinario / Clínica
+                                  {isEn ? 'Veterinarian / Clinic' : 'Veterinario / Clínica'}
                                 </span>
-                                <p className="text-xs text-stone-400 italic">No especificado</p>
+                                <p className="text-xs text-stone-400 italic">{isEn ? 'Not specified' : 'No especificado'}</p>
                               </div>
                             )}
 
@@ -536,7 +595,7 @@ export const MedicalHistory: React.FC = () => {
                                 <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
                                   <Stethoscope className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
-                                    Diagnóstico / Hallazgos:
+                                    {isEn ? 'Diagnosis / Findings:' : 'Diagnóstico / Hallazgos:'}
                                   </span>
                                 </div>
                                 <p className="font-semibold text-stone-900 dark:text-stone-100 text-xs pl-5">
@@ -546,9 +605,9 @@ export const MedicalHistory: React.FC = () => {
                             ) : (
                               <div className="p-3 bg-stone-50/50 dark:bg-stone-850/30 rounded-xl border border-dashed border-stone-200/60 dark:border-stone-800/60 space-y-0.5">
                                 <span className="text-[10px] font-mono font-medium text-stone-400 uppercase tracking-wider">
-                                  Diagnóstico / Hallazgos
+                                  {isEn ? 'Diagnosis / Findings' : 'Diagnóstico / Hallazgos'}
                                 </span>
-                                <p className="text-xs text-stone-400 italic">Sin diagnóstico registrado</p>
+                                <p className="text-xs text-stone-400 italic">{isEn ? 'No diagnosis recorded' : 'Sin diagnóstico registrado'}</p>
                               </div>
                             )}
                           </div>
@@ -559,7 +618,7 @@ export const MedicalHistory: React.FC = () => {
                               <div className="flex items-center gap-1.5 text-stone-500 dark:text-stone-400">
                                 <Pill className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
-                                  Tratamiento / Indicaciones / Fórmula:
+                                  {isEn ? 'Treatment / Instructions / Prescription:' : 'Tratamiento / Indicaciones / Fórmula:'}
                                 </span>
                               </div>
                               <p className="whitespace-pre-line leading-relaxed pl-5 font-medium">
@@ -577,53 +636,63 @@ export const MedicalHistory: React.FC = () => {
           </div>
         )}
 
-        {/* SUBPESTAÑA 2: HISTÓRICO DE PESO (INTACTA) */}
+        {/* SUBPESTAÑA 2: HISTÓRICO DE PESO */}
         {activeSubTab === 'weights' && (
           <div className="space-y-4 pb-28 sm:pb-8">
             <div className="bg-white dark:bg-[#1a231d] border border-stone-200/90 dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-lg flex items-center gap-2">
-                    <span>Evolución del Peso de {pet.name}</span>
+                    <span>{isEn ? `${pet.name}’s Weight History` : `Evolución del Peso de ${pet.name}`}</span>
                     {isDemo && (
                       <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
-                        Vista de ejemplo
+                        {isEn ? 'Demo preview' : 'Vista de ejemplo'}
                       </span>
                     )}
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-stone-400">
-                    Controla si se mantiene en su rango saludable o presenta fluctuaciones.
+                    {isEn
+                      ? 'Track whether your pet stays within their healthy range or shows weight changes.'
+                      : 'Controla si se mantiene en su rango saludable o presenta fluctuaciones.'}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-2 rounded-2xl border border-emerald-200 dark:border-emerald-800">
                   <Scale className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-emerald-800 dark:text-emerald-300 block">Peso Actual:</span>
-                    <span className="text-base font-black text-stone-900 dark:text-stone-100 font-heading">{pet.weightKg} kg</span>
+                    <span className="text-[10px] uppercase font-bold text-emerald-800 dark:text-emerald-300 block">
+                      {isEn ? 'Current Weight:' : 'Peso Actual:'}
+                    </span>
+                    <span className="text-base font-black text-stone-900 dark:text-stone-100 font-heading">
+                      {formatWeight(pet.weightKg, lang)}
+                    </span>
                   </div>
                 </div>
               </div>
 
               {effectiveWeightLogs.length === 0 ? (
                 <div className="py-8 text-center text-xs text-stone-500 dark:text-stone-400">
-                  No hay pesajes registrados. Agrega el primero para graficar la evolución.
+                  {isEn
+                    ? 'No weigh-ins logged yet. Add the first one to start tracking progress.'
+                    : 'No hay pesajes registrados. Agrega el primero para graficar la evolución.'}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
                     <thead>
                       <tr className="border-b border-stone-200 dark:border-stone-800 text-stone-400 font-bold uppercase text-[10px]">
-                        <th className="py-2.5 px-3">Fecha</th>
-                        <th className="py-2.5 px-3">Peso</th>
-                        <th className="py-2.5 px-3">Variación</th>
-                        <th className="py-2.5 px-3">Notas</th>
-                        <th className="py-2.5 px-3 text-right">Acción</th>
+                        <th className="py-2.5 px-3">{isEn ? 'Date' : 'Fecha'}</th>
+                        <th className="py-2.5 px-3">{isEn ? 'Weight' : 'Peso'}</th>
+                        <th className="py-2.5 px-3">{isEn ? 'Change' : 'Variación'}</th>
+                        <th className="py-2.5 px-3">{isEn ? 'Notes' : 'Notas'}</th>
+                        <th className="py-2.5 px-3 text-right">{isEn ? 'Action' : 'Acción'}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
                       {effectiveWeightLogs.map((log, index) => {
                         const prevLog = index > 0 ? effectiveWeightLogs[index - 1] : null;
-                        const diff = prevLog ? (log.weightKg - prevLog.weightKg) : 0;
+                        const currVal = displayWeightValue(log.weightKg, lang);
+                        const prevVal = prevLog ? displayWeightValue(prevLog.weightKg, lang) : null;
+                        const diff = prevVal !== null ? Number((currVal - prevVal).toFixed(2)) : 0;
 
                         return (
                           <tr key={log.id} className="hover:bg-stone-50/60 dark:hover:bg-stone-800/40">
@@ -631,23 +700,23 @@ export const MedicalHistory: React.FC = () => {
                               <Calendar className="w-3.5 h-3.5 text-stone-400" /> {log.date}
                             </td>
                             <td className="py-3 px-3 font-black text-stone-900 dark:text-stone-100 font-heading text-sm">
-                              {log.weightKg} kg
+                              {formatWeight(log.weightKg, lang)}
                             </td>
                             <td className="py-3 px-3">
                               {prevLog ? (
                                 diff === 0 ? (
-                                  <span className="text-stone-400 font-bold">= Estable</span>
+                                  <span className="text-stone-400 font-bold">{isEn ? '= Stable' : '= Estable'}</span>
                                 ) : diff > 0 ? (
                                   <span className="text-amber-700 dark:text-amber-400 font-bold flex items-center gap-1">
-                                    <TrendingUp className="w-3.5 h-3.5" /> +{diff.toFixed(2)} kg
+                                    <TrendingUp className="w-3.5 h-3.5" /> +{diff.toFixed(1)} {wUnit}
                                   </span>
                                 ) : (
                                   <span className="text-blue-700 dark:text-blue-400 font-bold flex items-center gap-1">
-                                    <TrendingDown className="w-3.5 h-3.5" /> -{Math.abs(diff).toFixed(2)} kg
+                                    <TrendingDown className="w-3.5 h-3.5" /> -{Math.abs(diff).toFixed(1)} {wUnit}
                                   </span>
                                 )
                               ) : (
-                                <span className="text-stone-400 italic">Punto inicial</span>
+                                <span className="text-stone-400 italic">{isEn ? 'Starting point' : 'Punto inicial'}</span>
                               )}
                             </td>
                             <td className="py-3 px-3 text-stone-600 dark:text-stone-400">
@@ -657,7 +726,7 @@ export const MedicalHistory: React.FC = () => {
                               {!isDemo && (
                                 confirmDeleteWeightId === log.id ? (
                                   <div className="flex items-center justify-end gap-1.5 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 rounded-xl border border-rose-200 dark:border-rose-800 inline-flex">
-                                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">¿Borrar?</span>
+                                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">{isEn ? 'Delete?' : '¿Borrar?'}</span>
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -666,7 +735,7 @@ export const MedicalHistory: React.FC = () => {
                                       }}
                                       className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
                                     >
-                                      Sí
+                                      {isEn ? 'Yes' : 'Sí'}
                                     </button>
                                     <button
                                       type="button"
@@ -681,7 +750,7 @@ export const MedicalHistory: React.FC = () => {
                                     type="button"
                                     onClick={() => setConfirmDeleteWeightId(log.id)}
                                     className="text-stone-400 hover:text-rose-600 transition-colors p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                                    title="Eliminar este pesaje"
+                                    title={isEn ? 'Delete this weigh-in' : 'Eliminar este pesaje'}
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -707,7 +776,7 @@ export const MedicalHistory: React.FC = () => {
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
               <h3 className="font-heading font-extrabold text-lg text-stone-900 dark:text-stone-100">
-                Nueva Entrada en Expediente
+                {isEn ? 'New Medical Record Entry' : 'Nueva Entrada en Expediente'}
               </h3>
               <button
                 type="button"
@@ -721,7 +790,7 @@ export const MedicalHistory: React.FC = () => {
             <form onSubmit={handleCreateRecord} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Fecha *</label>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Date *' : 'Fecha *'}</label>
                   <input
                     type="date"
                     required
@@ -731,28 +800,28 @@ export const MedicalHistory: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Tipo de Entrada *</label>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Entry Type *' : 'Tipo de Entrada *'}</label>
                   <select
                     value={recordForm.type}
                     onChange={e => setRecordForm({ ...recordForm, type: e.target.value as MedicalRecord['type'] })}
                     className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   >
-                    <option value="consultation">🩺 Consulta General</option>
-                    <option value="surgery">✂️ Cirugía / Castración</option>
-                    <option value="exam">🧪 Examen / Análisis</option>
-                    <option value="xray">📷 Radiografía / Eco</option>
-                    <option value="prescription">💊 Fórmula / Medicación</option>
-                    <option value="treatment">🩹 Tratamiento</option>
+                    <option value="consultation">{isEn ? '🩺 General Visit' : '🩺 Consulta General'}</option>
+                    <option value="surgery">{isEn ? '✂️ Surgery / Spay-Neuter' : '✂️ Cirugía / Castración'}</option>
+                    <option value="exam">{isEn ? '🧪 Lab Exam / Test' : '🧪 Examen / Análisis'}</option>
+                    <option value="xray">{isEn ? '📷 X-Ray / Ultrasound' : '📷 Radiografía / Eco'}</option>
+                    <option value="prescription">{isEn ? '💊 Prescription / Medication' : '💊 Fórmula / Medicación'}</option>
+                    <option value="treatment">{isEn ? '🩹 Treatment' : '🩹 Tratamiento'}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Título o Motivo *</label>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Title or Reason *' : 'Título o Motivo *'}</label>
                 <input
                   type="text"
                   required
-                  placeholder="Describe brevemente el motivo de la consulta o procedimiento"
+                  placeholder={isEn ? 'Briefly describe the reason for the visit or procedure' : 'Describe brevemente el motivo de la consulta o procedimiento'}
                   value={recordForm.title}
                   onChange={e => setRecordForm({ ...recordForm, title: e.target.value })}
                   className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -760,10 +829,10 @@ export const MedicalHistory: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Veterinario / Clínica</label>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Veterinarian / Clinic' : 'Veterinario / Clínica'}</label>
                 <input
                   type="text"
-                  placeholder="Coloque aquí el nombre de su veterinario o clínica médica"
+                  placeholder={isEn ? 'Enter your veterinarian or clinic name' : 'Coloque aquí el nombre de su veterinario o clínica médica'}
                   value={recordForm.veterinarian}
                   onChange={e => setRecordForm({ ...recordForm, veterinarian: e.target.value })}
                   className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -771,10 +840,10 @@ export const MedicalHistory: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Diagnóstico o Hallazgos</label>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Diagnosis or Findings' : 'Diagnóstico o Hallazgos'}</label>
                 <input
                   type="text"
-                  placeholder="Resultados, observaciones médicas o diagnóstico emitido"
+                  placeholder={isEn ? 'Results, clinical observations, or diagnosis' : 'Resultados, observaciones médicas o diagnóstico emitido'}
                   value={recordForm.diagnosis}
                   onChange={e => setRecordForm({ ...recordForm, diagnosis: e.target.value })}
                   className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -782,10 +851,10 @@ export const MedicalHistory: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Fórmula Médica / Tratamiento / Notas</label>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Prescription / Treatment / Notes' : 'Fórmula Médica / Tratamiento / Notas'}</label>
                 <textarea
                   rows={3}
-                  placeholder="Detalla medicamentos recetados, posología, duración o cuidados especiales"
+                  placeholder={isEn ? 'List prescribed medications, dosage, duration, or special care' : 'Detalla medicamentos recetados, posología, duración o cuidados especiales'}
                   value={recordForm.notes}
                   onChange={e => setRecordForm({ ...recordForm, notes: e.target.value })}
                   className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -798,13 +867,13 @@ export const MedicalHistory: React.FC = () => {
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold cursor-pointer"
                 >
-                  Cancelar
+                  {isEn ? 'Cancel' : 'Cancelar'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer shadow-2xs"
                 >
-                  Guardar en Expediente
+                  {isEn ? 'Save Record' : 'Guardar en Expediente'}
                 </button>
               </div>
             </form>
@@ -818,7 +887,7 @@ export const MedicalHistory: React.FC = () => {
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
               <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                Registrar Pesaje de {pet.name}
+                {isEn ? `Log Weight for ${pet.name}` : `Registrar Pesaje de ${pet.name}`}
               </h3>
               <button
                 type="button"
@@ -831,7 +900,7 @@ export const MedicalHistory: React.FC = () => {
 
             <form onSubmit={handleCreateWeight} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Fecha</label>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Date' : 'Fecha'}</label>
                 <input
                   type="date"
                   required
@@ -842,22 +911,29 @@ export const MedicalHistory: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Peso en Kilogramos (kg) *</label>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  {isEn ? 'Weight in Pounds (lb) *' : 'Peso en Kilogramos (kg) *'}
+                </label>
                 <input
                   type="number"
-                  step="0.05"
+                  step={isEn ? '0.1' : '0.05'}
                   required
-                  value={weightForm.weightKg || ''}
-                  onChange={e => setWeightForm({ ...weightForm, weightKg: parseFloat(e.target.value) || 0 })}
+                  value={weightForm.weightKg ? displayWeightValue(weightForm.weightKg, lang) : ''}
+                  onChange={e => {
+                    const num = parseFloat(e.target.value) || 0;
+                    setWeightForm({ ...weightForm, weightKg: isEn ? lbToKg(num) : num });
+                  }}
                   className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-base font-black font-heading text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Nota o Condición (opcional)</label>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  {isEn ? 'Note or Condition (optional)' : 'Nota o Condición (opcional)'}
+                </label>
                 <input
                   type="text"
-                  placeholder="Detalles sobre el momento o condición del pesaje"
+                  placeholder={isEn ? 'Details about the weigh-in or body condition' : 'Detalles sobre el momento o condición del pesaje'}
                   value={weightForm.notes}
                   onChange={e => setWeightForm({ ...weightForm, notes: e.target.value })}
                   className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -870,13 +946,13 @@ export const MedicalHistory: React.FC = () => {
                   onClick={() => setShowWeightModal(false)}
                   className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold cursor-pointer"
                 >
-                  Cancelar
+                  {isEn ? 'Cancel' : 'Cancelar'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer shadow-2xs"
                 >
-                  Guardar Peso
+                  {isEn ? 'Save Weight' : 'Guardar Peso'}
                 </button>
               </div>
             </form>

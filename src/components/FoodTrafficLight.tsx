@@ -1,7 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { Search, ShieldAlert, RotateCcw, X, ChevronDown, AlertOctagon, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { TOXIC_AND_SAFE_FOODS } from '../data';
 import { usePets } from '../context/PetContext';
+import { useLanguage } from '../context/LanguageContext';
+import { getLocalizedFoods } from '../i18n/foodsEn';
+import { ToxicFood } from '../types';
 
 const normalizeText = (text: string): string => {
   return (text || '')
@@ -14,20 +16,23 @@ const INITIAL_CARD_LIMIT = 4;
 
 export const FoodTrafficLight: React.FC = () => {
   const { activePet } = usePets();
+  const { lang, isEn } = useLanguage();
 
   const petType = activePet?.type || 'dog';
-  const petName = activePet?.name || 'tu mascota';
+  const petName = activePet?.name || (isEn ? 'your pet' : 'tu mascota');
 
   const [foodFilter, setFoodFilter] = useState<'all' | 'mortal' | 'danger' | 'superfood'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
+  const localizedFoods = useMemo(() => getLocalizedFoods(lang), [lang]);
+
   // Filtrado exclusivo para la especie de la mascota activa
   const speciesMatchedFoods = useMemo(() => {
-    return TOXIC_AND_SAFE_FOODS.filter(food => {
+    return localizedFoods.filter(food => {
       return food.appliesTo === 'both' || food.appliesTo === petType;
     });
-  }, [petType]);
+  }, [localizedFoods, petType]);
 
   const counts = useMemo(() => {
     return {
@@ -71,7 +76,7 @@ export const FoodTrafficLight: React.FC = () => {
     setIsExpanded(false);
   };
 
-  const renderFoodCard = (food: typeof TOXIC_AND_SAFE_FOODS[0]) => (
+  const renderFoodCard = (food: ToxicFood) => (
     <div
       key={food.id}
       className="bg-white/95 dark:bg-[#1a231d] border border-stone-200/90 dark:border-stone-800 rounded-3xl p-4 sm:p-5 shadow-xs transition-all hover:shadow-md flex flex-col justify-between"
@@ -96,14 +101,18 @@ export const FoodTrafficLight: React.FC = () => {
           </div>
 
           <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-stone-800/80 px-2.5 py-1 rounded-xl border border-stone-200/70 dark:border-stone-700 shrink-0">
-            {food.appliesTo === 'both' ? 'Perros & Gatos' : food.appliesTo === 'dog' ? '🐶 Solo Perros' : '🐱 Solo Gatos'}
+            {food.appliesTo === 'both'
+              ? (isEn ? 'Dogs & Cats' : 'Perros & Gatos')
+              : food.appliesTo === 'dog'
+              ? (isEn ? '🐶 Dogs Only' : '🐶 Solo Perros')
+              : (isEn ? '🐱 Cats Only' : '🐱 Solo Gatos')}
           </span>
         </div>
 
         <div className="mt-3 space-y-2.5 text-xs text-stone-700 dark:text-stone-300">
           <div>
             <strong className="text-stone-900 dark:text-stone-100 block font-bold text-[11px]">
-              ¿Por qué es peligroso o seguro?
+              {isEn ? 'Why is it toxic or safe?' : '¿Por qué es peligroso o seguro?'}
             </strong>
             <p className="mt-0.5 leading-relaxed text-stone-600 dark:text-stone-400 text-[11px]">
               {food.why}
@@ -112,7 +121,9 @@ export const FoodTrafficLight: React.FC = () => {
 
           <div className="pt-2 border-t border-stone-100 dark:border-stone-800/80">
             <strong className="text-stone-900 dark:text-stone-100 block font-bold text-[11px]">
-              {food.category === 'superfood' ? '✨ Aporte nutricional y beneficios:' : '🚨 Síntomas de intoxicación:'}
+              {food.category === 'superfood'
+                ? (isEn ? '✨ Nutritional benefits:' : '✨ Aporte nutricional y beneficios:')
+                : (isEn ? '🚨 Toxicity symptoms:' : '🚨 Síntomas de intoxicación:')}
             </strong>
             <p className="mt-0.5 leading-relaxed text-stone-600 dark:text-stone-400 text-[11px]">
               {food.symptoms}
@@ -130,7 +141,13 @@ export const FoodTrafficLight: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200 shrink-0">
             <span className="text-sm">{petType === 'dog' ? '🐶' : '🐱'}</span>
-            <span>Protocolo alimentario para <strong className="text-emerald-950 dark:text-emerald-100 font-extrabold">{petName}</strong> ({petType === 'dog' ? 'Canino' : 'Felino'})</span>
+            <span>
+              {isEn ? (
+                <>Food safety guide for <strong className="text-emerald-950 dark:text-emerald-100 font-extrabold">{petName}</strong> ({petType === 'dog' ? 'Canine' : 'Feline'})</>
+              ) : (
+                <>Protocolo alimentario para <strong className="text-emerald-950 dark:text-emerald-100 font-extrabold">{petName}</strong> ({petType === 'dog' ? 'Canino' : 'Felino'})</>
+              )}
+            </span>
           </div>
 
           <div className="relative flex-1 md:max-w-md">
@@ -142,7 +159,7 @@ export const FoodTrafficLight: React.FC = () => {
                 setSearchQuery(e.target.value);
                 setIsExpanded(false);
               }}
-              placeholder="Buscar ingrediente, snack o síntoma..."
+              placeholder={isEn ? 'Search ingredient, snack, or symptom...' : 'Buscar ingrediente, snack o síntoma...'}
               className="w-full pl-10 pr-9 py-2 rounded-2xl border border-stone-200 dark:border-stone-700 bg-stone-50/80 dark:bg-stone-850/80 text-stone-900 dark:text-stone-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-stone-400 transition-all shadow-inner"
             />
             {searchQuery && (
@@ -150,7 +167,7 @@ export const FoodTrafficLight: React.FC = () => {
                 type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 transition-colors cursor-pointer"
-                title="Limpiar búsqueda"
+                title={isEn ? 'Clear search' : 'Limpiar búsqueda'}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -171,7 +188,7 @@ export const FoodTrafficLight: React.FC = () => {
                 : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
             }`}
           >
-            <span>Todos</span>
+            <span>{isEn ? 'All' : 'Todos'}</span>
             <span className="opacity-80 font-mono text-[10px]">({counts.all})</span>
           </button>
 
@@ -188,7 +205,7 @@ export const FoodTrafficLight: React.FC = () => {
             }`}
           >
             <AlertOctagon className="w-3 h-3 text-red-600 dark:text-red-400" />
-            <span>Mortales</span>
+            <span>{isEn ? 'Lethal' : 'Mortales'}</span>
             <span className="opacity-80 font-mono text-[10px]">({counts.mortal})</span>
           </button>
 
@@ -205,7 +222,7 @@ export const FoodTrafficLight: React.FC = () => {
             }`}
           >
             <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-            <span>Precaución</span>
+            <span>{isEn ? 'Caution' : 'Precaución'}</span>
             <span className="opacity-80 font-mono text-[10px]">({counts.danger})</span>
           </button>
 
@@ -222,7 +239,7 @@ export const FoodTrafficLight: React.FC = () => {
             }`}
           >
             <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-            <span>Seguros / Snacks</span>
+            <span>{isEn ? 'Safe / Snacks' : 'Seguros / Snacks'}</span>
             <span className="opacity-80 font-mono text-[10px]">({counts.superfood})</span>
           </button>
         </div>
@@ -245,8 +262,10 @@ export const FoodTrafficLight: React.FC = () => {
               >
                 <span>
                   {isExpanded
-                    ? '▲ Mostrar menos alimentos'
-                    : `▼ Mostrar más alimentos (${remainingCards.length} restantes)`}
+                    ? (isEn ? '▲ Show fewer foods' : '▲ Mostrar menos alimentos')
+                    : (isEn
+                        ? `▼ Show more foods (${remainingCards.length} remaining)`
+                        : `▼ Mostrar más alimentos (${remainingCards.length} restantes)`)}
                 </span>
                 <ChevronDown className={`w-4 h-4 text-emerald-600 dark:text-emerald-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
               </button>
@@ -270,12 +289,16 @@ export const FoodTrafficLight: React.FC = () => {
           </div>
           <div className="space-y-1">
             <h3 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-sm sm:text-base">
-              No se encontraron alimentos
+              {isEn ? 'No foods found' : 'No se encontraron alimentos'}
             </h3>
             <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
               {searchQuery
-                ? `No hay resultados para "${searchQuery}" en la categoría seleccionada.`
-                : 'No hay alimentos disponibles bajo este filtro.'}
+                ? (isEn
+                    ? `No results for "${searchQuery}" in the selected category.`
+                    : `No hay resultados para "${searchQuery}" en la categoría seleccionada.`)
+                : (isEn
+                    ? 'No foods available under this filter.'
+                    : 'No hay alimentos disponibles bajo este filtro.')}
             </p>
           </div>
           <button
@@ -284,7 +307,7 @@ export const FoodTrafficLight: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Restablecer filtros
+            {isEn ? 'Reset filters' : 'Restablecer filtros'}
           </button>
         </div>
       )}

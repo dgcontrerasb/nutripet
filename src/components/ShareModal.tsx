@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Share2, MessageCircle, Copy, Check } from 'lucide-react';
 import { PetProfile, CalculationResult } from '../types';
+import { useLanguage } from '../context/LanguageContext';
+import { formatWeight } from '../utils/units';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -17,17 +19,35 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   breedName,
 }) => {
   const [copied, setCopied] = useState<boolean>(false);
+  const { lang, isEn } = useLanguage();
 
   if (!isOpen) return null;
 
   const qrLink = `https://nutripet-v2.vercel.app/qr/${profile.publicId || profile.id}`;
-  const message = 
-`🐾 *FICHA TÉCNICA Y PASAPORTE CLÍNICO • NUTRIPET*
+  const weightText = formatWeight(profile.weightKg, lang);
+  const message = isEn
+    ? `🐾 *PET PROFILE & CLINICAL PASSPORT • NUTRIPET*
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🩺 *Patient:* ${profile.name}
+🐕 *Species / Breed:* ${profile.type === 'dog' ? 'Canine' : 'Feline'} • ${breedName || 'Certified Breed'}
+🎂 *Age:* ${profile.ageMonths ? Math.floor(profile.ageMonths / 12) + ' yrs' : 'Not recorded'}
+⚖️ *Current Weight:* ${weightText}
+✂️ *Spayed / Neutered:* ${profile.neutered ? 'Yes' : 'No'}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+👤 *OWNER & CONTACT:*
+• *Owner:* ${profile.ownerName || 'Pet Owner'}
+• *Phone:* ${profile.ownerPhone || 'Not recorded'}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📲 *Emergency Digital QR Passport:*
+${qrLink}
+
+✨ _Official record generated with NutriPet (https://nutripet-v2.vercel.app/en)_`
+    : `🐾 *FICHA TÉCNICA Y PASAPORTE CLÍNICO • NUTRIPET*
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 🩺 *Paciente:* ${profile.name}
 🐕 *Especie / Raza:* ${profile.type === 'dog' ? 'Canino' : 'Felino'} • ${breedName || 'Raza Certificada'}
 🎂 *Edad:* ${profile.ageMonths ? Math.floor(profile.ageMonths / 12) + ' años' : 'No registrada'}
-⚖️ *Peso Actual:* ${profile.weightKg} kg
+⚖️ *Peso Actual:* ${weightText}
 ✂️ *Esterilizado:* ${profile.neutered ? 'Sí' : 'No'}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 👤 *TUTOR Y CONTACTO:*
@@ -72,10 +92,10 @@ ${qrLink}
             </div>
             <div>
               <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-base sm:text-lg">
-                Compartir Ficha de {profile.name}
+                {isEn ? `Share ${profile.name}'s Profile` : `Compartir Ficha de ${profile.name}`}
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Pasaporte clínico oficial y QR de emergencia
+                {isEn ? 'Official clinical passport & emergency QR' : 'Pasaporte clínico oficial y QR de emergencia'}
               </p>
             </div>
           </div>
@@ -90,7 +110,7 @@ ${qrLink}
         {/* Vista previa del mensaje */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold uppercase tracking-wider text-stone-400 block">
-            Mensaje que se enviará:
+            {isEn ? 'Message to be sent:' : 'Mensaje que se enviará:'}
           </label>
           <div className="p-3.5 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300 font-mono whitespace-pre-line max-h-56 overflow-y-auto leading-relaxed">
             {message}
@@ -106,7 +126,7 @@ ${qrLink}
             className="w-full py-3.5 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md shadow-[#25D366]/20 transition-all cursor-pointer active:scale-98"
           >
             <MessageCircle className="w-5 h-5 fill-current" />
-            <span>Enviar por WhatsApp</span>
+            <span>{isEn ? 'Send via WhatsApp' : 'Enviar por WhatsApp'}</span>
           </button>
 
           {/* Botón Copiar al Portapapeles */}
@@ -118,19 +138,27 @@ ${qrLink}
             {copied ? (
               <>
                 <Check className="w-4 h-4 text-emerald-600" />
-                <span className="text-emerald-700 dark:text-emerald-400">¡Texto copiado al portapapeles!</span>
+                <span className="text-emerald-700 dark:text-emerald-400">
+                  {isEn ? 'Copied to clipboard!' : '¡Texto copiado al portapapeles!'}
+                </span>
               </>
             ) : (
               <>
                 <Copy className="w-4 h-4 text-stone-500" />
-                <span>Copiar texto para enviar por Telegram, Instagram o SMS</span>
+                <span>
+                  {isEn
+                    ? 'Copy text to share via Telegram, Instagram, or SMS'
+                    : 'Copiar texto para enviar por Telegram, Instagram o SMS'}
+                </span>
               </>
             )}
           </button>
         </div>
 
         <p className="text-[11px] text-center text-stone-400 pt-1">
-          🐾 El pasaporte digital QR permite a cualquier persona acceder de forma segura a los datos de emergencia de tu mascota.
+          {isEn
+            ? '🐾 The digital QR passport allows anyone to securely access your pet’s emergency details.'
+            : '🐾 El pasaporte digital QR permite a cualquier persona acceder de forma segura a los datos de emergencia de tu mascota.'}
         </p>
       </div>
     </div>

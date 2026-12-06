@@ -1,4 +1,4 @@
-# Variables de entorno (credenciales)
+# Variables de entorno, claves y credenciales (NUNCA subir a GitHub)
 .env
 .env.local
 .env.*.local
@@ -8,6 +8,16 @@
 .env*
 !.env.example
 firebase-applet-config.json
+*-firebase-adminsdk-*.json
+*service-account*.json
+serviceAccountKey.json
+client_secret*.json
+*credentials*.json
+*.pem
+*.key
+*.p12
+*.pfx
+.vercel/
 
 # Documentación interna y reglas locales
 ROLES_AND_RULES.md
@@ -46,8 +56,31 @@ firestore-debug.log
 # Testing
 coverage/
 
-# YouTube, Meta y TikTok Automation local (credenciales OAuth, tokens y scripts locales — NUNCA subir a GitHub)
+# YouTube, Meta, Instagram y TikTok Automation local (credenciales OAuth, tokens y scripts locales — NUNCA subir a GitHub)
 youtube-automation/
 youtube-branding/
 meta-automation/
+instagram-automation/
 tiktok-automation/
+
+# Skills, carpetas IA, videos, guías, imágenes promocionales y docs de crecimiento local (NUNCA subir a GitHub)
+.agents/
+.aistudio/
+.claude/
+.cursor/
+.gemini/
+imagenes-redes/
+videos-redes/
+promociones/
+motion-video/
+PLAN_CRECIMIENTO_REDES.md
+historial_imagenes.md
+historial_videos.md
+reporte_referentes.md
+Guia_*.pdf
+/*.pdf
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm

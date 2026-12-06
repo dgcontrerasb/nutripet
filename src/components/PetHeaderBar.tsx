@@ -1,9 +1,13 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { usePets } from '../context/PetContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { Plus, X, LogIn, LogOut, Check, ShieldCheck, Sparkles, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass } from 'lucide-react';
 import { PetProfile, PetType } from '../types';
 import { POPULAR_BREEDS } from '../data';
+import { formatWeight, displayWeightValue, lbToKg, weightUnit } from '../utils/units';
+import { getLocalizedBreedName, getLocalizedBreed } from '../i18n/breedsEn';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface PetHeaderBarProps {
   onOpenSubscriptionModal?: () => void;
@@ -21,6 +25,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   onToggleDarkMode
 }) => {
   const navigate = useNavigate();
+  const { lang, isEn, signInPath } = useLanguage();
   const { 
     user, 
     pets, 
@@ -90,26 +95,30 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   }, []);
 
   const activePet = pets.find(p => p.id === activePetId) || (pets.length > 0 ? pets[0] : null);
-  const activeBreedName = activePet 
-    ? POPULAR_BREEDS.find(b => b.id === activePet.breedId)?.name || (activePet.type === 'dog' ? 'Perro' : 'Gato')
-    : '';
 
-  const filteredBreeds = useMemo(() => 
-    POPULAR_BREEDS.filter(b => b.type === newPetType),
-    [newPetType]
+  const filteredBreeds = useMemo(
+    () => POPULAR_BREEDS.filter(b => b.type === newPetType).map(b => getLocalizedBreed(b, lang)!),
+    [newPetType, lang]
   );
 
   const handleWeightChange = (value: string) => {
     const num = parseFloat(value);
-    if (!isNaN(num) && num > 0 && num <= 200) {
-      setNewPetWeight(num);
+    if (!isNaN(num) && num > 0) {
+      const kgVal = isEn ? lbToKg(num) : num;
+      if (kgVal > 0 && kgVal <= 200) {
+        setNewPetWeight(kgVal);
+      }
     }
   };
 
   const handleConfirmDelete = async () => {
     if (!petToDelete) return;
     if (pets.length <= 1) {
-      setDeleteError('No puedes eliminar la única mascota registrada en el sistema.');
+      setDeleteError(
+        isEn
+          ? 'You cannot delete the only registered pet in your account.'
+          : 'No puedes eliminar la única mascota registrada en el sistema.'
+      );
       return;
     }
 
@@ -120,7 +129,11 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       setPetToDelete(null);
     } catch (err: any) {
       console.error('Error al eliminar mascota:', err);
-      setDeleteError('Hubo un error al intentar eliminar la mascota. Por favor intenta de nuevo.');
+      setDeleteError(
+        isEn
+          ? 'An error occurred while deleting the pet. Please try again.'
+          : 'Hubo un error al intentar eliminar la mascota. Por favor intenta de nuevo.'
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -128,24 +141,39 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
 
   const handleDeleteAccount = async () => {
     const confirmed = window.confirm(
-      '¿Deseas eliminar permanentemente tu cuenta y los datos asociados? Esta acción no se puede deshacer.'
+      isEn
+        ? 'Do you want to permanently delete your account and all associated data? This action cannot be undone.'
+        : '¿Deseas eliminar permanentemente tu cuenta y los datos asociados? Esta acción no se puede deshacer.'
     );
     if (!confirmed) return;
 
-    const confirmationText = window.prompt('Para confirmar, escribe ELIMINAR:');
-    if (confirmationText !== 'ELIMINAR') {
-      window.alert('Eliminación cancelada.');
+    const requiredWord = isEn ? 'DELETE' : 'ELIMINAR';
+    const confirmationText = window.prompt(
+      isEn ? `To confirm, type ${requiredWord}:` : `Para confirmar, escribe ${requiredWord}:`
+    );
+    if (confirmationText !== requiredWord) {
+      window.alert(isEn ? 'Account deletion cancelled.' : 'Eliminación cancelada.');
       return;
     }
 
     try {
       setIsDeletingAccount(true);
       await deleteUserAccount();
-      window.alert('Tu cuenta y los datos asociados se eliminaron. El periodo de prueba no se reiniciará si vuelves a registrarte con el mismo correo.');
+      window.alert(
+        isEn
+          ? 'Your account and associated data have been deleted. The free trial will not reset if you sign up again with the same email.'
+          : 'Tu cuenta y los datos asociados se eliminaron. El periodo de prueba no se reiniciará si vuelves a registrarte con el mismo correo.'
+      );
       window.location.reload();
     } catch (error) {
       console.error('Error al eliminar la cuenta:', error);
-      window.alert(error instanceof Error ? error.message : 'No se pudo eliminar la cuenta. Inténtalo de nuevo.');
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : isEn
+            ? 'Could not delete account. Please try again.'
+            : 'No se pudo eliminar la cuenta. Inténtalo de nuevo.'
+      );
     } finally {
       setIsDeletingAccount(false);
     }
@@ -155,12 +183,14 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
     e.preventDefault();
     
     if (!newPetName.trim()) {
-      setCreateError('El nombre de la mascota es obligatorio.');
+      setCreateError(isEn ? 'Pet name is required.' : 'El nombre de la mascota es obligatorio.');
       return;
     }
 
     if (newPetWeight <= 0 || newPetWeight > 200) {
-      setCreateError('El peso debe estar entre 0.1 y 200 kg.');
+      setCreateError(
+        isEn ? 'Weight must be between 0.2 and 440 lb.' : 'El peso debe estar entre 0.1 y 200 kg.'
+      );
       return;
     }
 
@@ -197,7 +227,11 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       setNewPetWeight(newPetType === 'dog' ? 20 : 4.5);
     } catch (err: any) {
       console.error('Error al crear mascota:', err);
-      setCreateError('Hubo un error al crear la mascota. Por favor verifica tu conexión y intenta de nuevo.');
+      setCreateError(
+        isEn
+          ? 'An error occurred while creating the pet. Please check your connection and try again.'
+          : 'Hubo un error al crear la mascota. Por favor verifica tu conexión y intenta de nuevo.'
+      );
     } finally {
       setIsCreatingPet(false);
     }
@@ -222,7 +256,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                   : 'bg-stone-50 dark:bg-stone-800/80 hover:bg-stone-100 dark:hover:bg-stone-800 border-stone-200 dark:border-stone-700/80'
               }`}
               aria-expanded={isDropdownOpen}
-              title="Cambiar o gestionar mascota activa"
+              title={isEn ? 'Switch or manage active pet' : 'Cambiar o gestionar mascota activa'}
             >
               <div className="relative">
                 <div className="w-8 h-8 rounded-full bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 overflow-hidden flex items-center justify-center shrink-0 shadow-2xs">
@@ -242,7 +276,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               <div className="text-left flex flex-col justify-center">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-black text-stone-900 dark:text-stone-100 truncate max-w-[110px] sm:max-w-[150px]">
-                    {activePet?.name || 'Sin mascotas'}
+                    {activePet?.name || (isEn ? 'No pets' : 'Sin mascotas')}
                   </span>
                   {pets.length > 1 && (
                     <span className="px-1.5 py-0.2 rounded-full bg-stone-200/80 dark:bg-stone-700 text-stone-600 dark:text-stone-300 text-[10px] font-bold">
@@ -251,7 +285,9 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                   )}
                 </div>
                 <span className="text-[10px] font-semibold text-stone-500 dark:text-stone-400 hidden xs:inline truncate max-w-[130px] sm:max-w-[170px]">
-                  {activePet ? `${activePet.type === 'dog' ? 'Perro' : 'Gato'} · ${activePet.weightKg} kg` : 'Registra una mascota'}
+                  {activePet
+                    ? `${activePet.type === 'dog' ? (isEn ? 'Dog' : 'Perro') : (isEn ? 'Cat' : 'Gato')} · ${formatWeight(activePet.weightKg, lang)}`
+                    : (isEn ? 'Register a pet' : 'Registra una mascota')}
                 </span>
               </div>
 
@@ -262,22 +298,22 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl z-50 p-2 space-y-2 animate-fade-in ring-1 ring-black/5 dark:ring-white/10">
                 <div className="px-3 pt-2 pb-1.5 flex items-center justify-between border-b border-stone-100 dark:border-stone-800">
                   <span className="text-[10px] font-black uppercase tracking-wider text-stone-400 dark:text-stone-500">
-                    Tus Mascotas ({pets.length})
+                    {isEn ? `Your Pets (${pets.length})` : `Tus Mascotas (${pets.length})`}
                   </span>
                   <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                    Cambiar perfil
+                    {isEn ? 'Switch profile' : 'Cambiar perfil'}
                   </span>
                 </div>
 
                 <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
                   {pets.length === 0 ? (
                     <div className="p-3 text-center text-xs text-stone-500 dark:text-stone-400">
-                      Sin mascotas registradas
+                      {isEn ? 'No pets registered' : 'Sin mascotas registradas'}
                     </div>
                   ) : (
                     pets.map(pet => {
                       const isActive = pet.id === activePetId;
-                      const breed = POPULAR_BREEDS.find(b => b.id === pet.breedId)?.name || (pet.type === 'dog' ? 'Perro' : 'Gato');
+                      const breed = getLocalizedBreedName(pet.breedId, POPULAR_BREEDS, lang, pet.type);
                       return (
                         <div
                           key={pet.id}
@@ -309,12 +345,12 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                                 </span>
                                 {isActive && (
                                   <span className="flex items-center gap-0.5 text-[9px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-900/60 px-1.5 py-0.2 rounded-full shrink-0">
-                                    <Check className="w-2.5 h-2.5" /> Activa
+                                    <Check className="w-2.5 h-2.5" /> {isEn ? 'Active' : 'Activa'}
                                   </span>
                                 )}
                               </div>
                               <span className="text-[10px] text-stone-500 dark:text-stone-400 block truncate">
-                                {breed} · {pet.weightKg} kg
+                                {breed} · {formatWeight(pet.weightKg, lang)}
                               </span>
                             </div>
                           </button>
@@ -327,13 +363,17 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                               setPetToDelete(pet);
                             }}
                             disabled={pets.length <= 1}
-                            title={pets.length <= 1 ? 'No puedes eliminar la única mascota registrada' : `Eliminar perfil de ${pet.name}`}
+                            title={
+                              pets.length <= 1
+                                ? (isEn ? 'You cannot delete the only registered pet' : 'No puedes eliminar la única mascota registrada')
+                                : (isEn ? `Delete ${pet.name}'s profile` : `Eliminar perfil de ${pet.name}`)
+                            }
                             className={`p-1.5 rounded-lg transition-all ml-1 shrink-0 ${
                               pets.length <= 1
                                 ? 'text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-40'
                                 : 'text-stone-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer active:scale-95'
                             }`}
-                            aria-label={`Eliminar perfil de ${pet.name}`}
+                            aria-label={isEn ? `Delete ${pet.name}'s profile` : `Eliminar perfil de ${pet.name}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -357,7 +397,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                     className="w-full py-2 px-3 rounded-xl border border-dashed border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/50 dark:bg-emerald-950/30 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs active:scale-98"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Agregar Nueva Mascota {!isPro && pets.length >= 1 && '👑'}</span>
+                    <span>{isEn ? 'Add New Pet' : 'Agregar Nueva Mascota'} {!isPro && pets.length >= 1 && '👑'}</span>
                   </button>
 
                   {/* Opción de Panel Administrador en el menú desplegable */}
@@ -371,7 +411,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                       className="w-full py-2 px-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/50 border border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-200 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs active:scale-98"
                     >
                       <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                      <span>Panel Administrador</span>
+                      <span>{isEn ? 'Admin Dashboard' : 'Panel Administrador'}</span>
                     </button>
                   )}
                 </div>
@@ -379,20 +419,22 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
             )}
           </div>
 
-          {/* Estado de Suscripción, Sincronización y Cuenta Google */}
-          <div className="flex items-center justify-end gap-2 shrink-0">
+          {/* Estado de Suscripción, Idioma, Sincronización y Cuenta Google */}
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
             {/* Acceso rápido a Panel Administrador visible en versión web */}
             {isAdminUser && onOpenAdminModal && (
               <button
                 type="button"
                 onClick={onOpenAdminModal}
-                title="Abrir Panel Administrador"
+                title={isEn ? 'Open Admin Dashboard' : 'Abrir Panel Administrador'}
                 className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 dark:hover:bg-purple-900/50 border border-purple-300 dark:border-purple-700 text-purple-900 dark:text-purple-200 text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                <span>Panel Admin</span>
+                <span>{isEn ? 'Admin' : 'Panel Admin'}</span>
               </button>
             )}
+
+            <LanguageSwitcher compact />
 
             {user && (
               <button
@@ -407,10 +449,12 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 <Crown className="w-3.5 h-3.5 text-amber-200 shrink-0" />
                 <span className="hidden sm:inline">
                   {isPro && trialDaysRemaining > 30
-                    ? 'NutriPet Pro Activo'
+                    ? (isEn ? 'NutriPet Pro Active' : 'NutriPet Pro Activo')
                     : trialDaysRemaining > 0
-                    ? `🎁 Prueba Full (${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'día' : 'días'} restantes)`
-                    : '🔒 Prueba Expirada — Activar Pro'}
+                    ? (isEn
+                        ? `🎁 Full Trial (${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'day' : 'days'} left)`
+                        : `🎁 Prueba Full (${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'día' : 'días'} restantes)`)
+                    : (isEn ? '🔒 Trial Expired — Activate Pro' : '🔒 Prueba Expirada — Activar Pro')}
                 </span>
                 <span className="sm:hidden">
                   {trialDaysRemaining > 0 ? `${trialDaysRemaining}d` : 'Pro'}
@@ -421,8 +465,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('nutripet_start_tour'))}
-              title="Ver Tour Interactivo"
-              aria-label="Ver Tour Interactivo"
+              title={isEn ? 'Interactive Tour' : 'Ver Tour Interactivo'}
+              aria-label={isEn ? 'Interactive Tour' : 'Ver Tour Interactivo'}
               className="w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-700 flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs shrink-0"
             >
               <Compass className="w-4 h-4" />
@@ -432,8 +476,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               <button
                 type="button"
                 onClick={onToggleDarkMode}
-                title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                aria-label={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                title={darkMode ? (isEn ? 'Switch to light mode' : 'Cambiar a modo claro') : (isEn ? 'Switch to dark mode' : 'Cambiar a modo oscuro')}
+                aria-label={darkMode ? (isEn ? 'Switch to light mode' : 'Cambiar a modo claro') : (isEn ? 'Switch to dark mode' : 'Cambiar a modo oscuro')}
                 className="w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 flex items-center justify-center text-xs transition-all cursor-pointer active:scale-95 shadow-2xs"
               >
                 {darkMode ? '☀️' : '🌙'}
@@ -452,8 +496,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 <button
                   type="button"
                   onClick={logout}
-                  title="Cerrar sesión"
-                  aria-label="Cerrar sesión"
+                  title={isEn ? 'Sign out' : 'Cerrar sesión'}
+                  aria-label={isEn ? 'Sign out' : 'Cerrar sesión'}
                   className="text-stone-500 hover:text-red-600 dark:text-stone-400 dark:hover:text-red-400 p-1 rounded-lg transition-colors cursor-pointer shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" />
@@ -462,8 +506,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                   type="button"
                   onClick={handleDeleteAccount}
                   disabled={isDeletingAccount}
-                  title="Eliminar permanentemente la cuenta y sus datos"
-                  aria-label="Eliminar cuenta y datos"
+                  title={isEn ? 'Permanently delete account and data' : 'Eliminar permanentemente la cuenta y sus datos'}
+                  aria-label={isEn ? 'Delete account and data' : 'Eliminar cuenta y datos'}
                   className="text-stone-500 hover:text-red-600 dark:text-stone-400 dark:hover:text-red-400 p-1 rounded-lg transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-wait"
                 >
                   {isDeletingAccount
@@ -474,8 +518,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
             ) : (
               <button
                 type="button"
-                onClick={() => navigate('/sign-in')}
-                title="Inicia sesión con tu cuenta de Google para respaldar tus mascotas"
+                onClick={() => navigate(signInPath)}
+                title={isEn ? 'Sign in with Google to back up your pets' : 'Inicia sesión con tu cuenta de Google para respaldar tus mascotas'}
                 className="flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-2xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-emerald-500 text-stone-800 dark:text-stone-100 text-xs font-black shadow-sm transition-all cursor-pointer ring-2 ring-emerald-400/30 hover:scale-[1.02]"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -484,8 +528,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                 </svg>
-                <span className="hidden sm:inline">Iniciar Sesión con Google</span>
-                <span className="sm:hidden font-bold">Ingresar</span>
+                <span className="hidden sm:inline">{isEn ? 'Sign in with Google' : 'Iniciar Sesión con Google'}</span>
+                <span className="sm:hidden font-bold">{isEn ? 'Sign in' : 'Ingresar'}</span>
               </button>
             )}
           </div>
@@ -528,13 +572,13 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
           >
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 id="modal-title" className="font-heading font-extrabold text-base text-stone-900">
-                Registrar Nueva Mascota
+                {isEn ? 'Register New Pet' : 'Registrar Nueva Mascota'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
                 className="p-1 rounded-lg hover:bg-stone-100 text-stone-400"
-                aria-label="Cerrar modal"
+                aria-label={isEn ? 'Close modal' : 'Cerrar modal'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -549,11 +593,11 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
 
             <form onSubmit={handleAddPet} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-stone-700 mb-1">Nombre *</label>
+                <label className="block font-bold text-stone-700 mb-1">{isEn ? 'Name *' : 'Nombre *'}</label>
                 <input
                   type="text"
                   required
-                  placeholder="Escribe el nombre de tu mascota"
+                  placeholder={isEn ? 'Enter your pet’s name' : 'Escribe el nombre de tu mascota'}
                   value={newPetName}
                   onChange={e => setNewPetName(e.target.value)}
                   className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -562,7 +606,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">Especie</label>
+                  <label className="block font-bold text-stone-700 mb-1">{isEn ? 'Species' : 'Especie'}</label>
                   <select
                     value={newPetType}
                     onChange={e => {
@@ -572,20 +616,22 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                     }}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   >
-                    <option value="dog">Perro 🐶</option>
-                    <option value="cat">Gato 🐱</option>
+                    <option value="dog">{isEn ? 'Dog 🐶' : 'Perro 🐶'}</option>
+                    <option value="cat">{isEn ? 'Cat 🐱' : 'Gato 🐱'}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">Peso aprox (kg)</label>
+                  <label className="block font-bold text-stone-700 mb-1">
+                    {isEn ? `Approx. weight (${weightUnit(lang)})` : `Peso aprox (${weightUnit(lang)})`}
+                  </label>
                   <input
                     type="number"
                     step="0.1"
                     min="0.1"
-                    max="200"
+                    max={isEn ? '440' : '200'}
                     required
-                    value={newPetWeight}
+                    value={displayWeightValue(newPetWeight, lang)}
                     onChange={e => handleWeightChange(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   />
@@ -593,13 +639,13 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 mb-1">Raza</label>
+                <label className="block font-bold text-stone-700 mb-1">{isEn ? 'Breed' : 'Raza'}</label>
                 <select
                   value={newPetBreed}
                   onChange={e => setNewPetBreed(e.target.value)}
                   className="w-full px-3 py-2 border border-stone-300 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                 >
-                  <option value="">-- Mestizo / Criollo --</option>
+                  <option value="">{isEn ? '-- Mixed Breed --' : '-- Mestizo / Criollo --'}</option>
                   {filteredBreeds.map(b => (
                     <option key={b.id} value={b.id}>{b.name}</option>
                   ))}
@@ -612,7 +658,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2 rounded-xl border border-stone-300 hover:bg-stone-50 font-bold"
                 >
-                  Cancelar
+                  {isEn ? 'Cancel' : 'Cancelar'}
                 </button>
                 <button
                   type="submit"
@@ -622,10 +668,10 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                   {isCreatingPet ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Creando...</span>
+                      <span>{isEn ? 'Creating...' : 'Creando...'}</span>
                     </>
                   ) : (
-                    'Crear Mascota'
+                    isEn ? 'Create Pet' : 'Crear Mascota'
                   )}
                 </button>
               </div>
@@ -673,10 +719,10 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               </div>
               <div>
                 <h3 id="delete-modal-title" className="text-lg font-black text-stone-900 dark:text-stone-100">
-                  ¿Eliminar a {petToDelete.name}?
+                  {isEn ? `Delete ${petToDelete.name}?` : `¿Eliminar a ${petToDelete.name}?`}
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
-                  Esta acción no se puede deshacer.
+                  {isEn ? 'This action cannot be undone.' : 'Esta acción no se puede deshacer.'}
                 </p>
               </div>
             </div>
@@ -684,10 +730,14 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
             <div className="p-3.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-2xl text-xs text-amber-900 dark:text-amber-200 space-y-1">
               <div className="flex items-center gap-1.5 font-bold">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Advertencia sobre el historial</span>
+                <span>{isEn ? 'Records warning' : 'Advertencia sobre el historial'}</span>
               </div>
               <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
-                Al eliminar el perfil de <strong>{petToDelete.name}</strong>, se eliminarán sus expedientes clínicos, carnet de vacunación, registros de peso y porciones calculadas asociadas.
+                {isEn ? (
+                  <>Deleting <strong>{petToDelete.name}</strong>’s profile will permanently remove their medical records, vaccination history, weight logs, and calculated portions.</>
+                ) : (
+                  <>Al eliminar el perfil de <strong>{petToDelete.name}</strong>, se eliminarán sus expedientes clínicos, carnet de vacunación, registros de peso y porciones calculadas asociadas.</>
+                )}
               </p>
             </div>
 
@@ -707,7 +757,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 }}
                 className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-xs cursor-pointer transition-all disabled:opacity-50"
               >
-                Cancelar
+                {isEn ? 'Cancel' : 'Cancelar'}
               </button>
               <button
                 type="button"
@@ -716,7 +766,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer transition-all shadow-md active:scale-95 flex items-center gap-2 disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>{isDeleting ? 'Eliminando...' : 'Sí, eliminar mascota'}</span>
+                <span>{isDeleting ? (isEn ? 'Deleting...' : 'Eliminando...') : (isEn ? 'Yes, delete pet' : 'Sí, eliminar mascota')}</span>
               </button>
             </div>
           </div>
@@ -758,7 +808,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 type="button"
                 onClick={() => setShowAuthModal(false)}
                 className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer"
-                aria-label="Cerrar modal"
+                aria-label={isEn ? 'Close modal' : 'Cerrar modal'}
               >
                 <X className="w-5 h-5"/>
               </button>
@@ -766,22 +816,24 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
 
             <div className="text-center space-y-2">
               <h4 className="text-lg font-bold text-stone-900 dark:text-stone-100">
-                Guarda el perfil de tus mascotas
+                {isEn ? 'Save your pet profiles' : 'Guarda el perfil de tus mascotas'}
               </h4>
               <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-                Inicia sesión para sincronizar historiales clínicos, cálculos calóricos y fichas de salud en la nube.
+                {isEn
+                  ? 'Sign in to sync medical records, calorie calculations, and health profiles in the cloud.'
+                  : 'Inicia sesión para sincronizar historiales clínicos, cálculos calóricos y fichas de salud en la nube.'}
               </p>
             </div>
 
             <div className="space-y-2.5 bg-stone-50 dark:bg-stone-850 p-3.5 rounded-2xl border border-stone-200/60 dark:border-stone-755 text-xs">
               <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-semibold">
-                <span>☁️</span> <span>Sincronización automática multi-dispositivo</span>
+                <span>☁️</span> <span>{isEn ? 'Automatic multi-device sync' : 'Sincronización automática multi-dispositivo'}</span>
               </div>
               <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-semibold">
-                <span>📋</span> <span>Historial de vacunas, peso y recetas seguro</span>
+                <span>📋</span> <span>{isEn ? 'Secure vaccines, weight & recipes log' : 'Historial de vacunas, peso y recetas seguro'}</span>
               </div>
               <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-semibold">
-                <span>🎁</span> <span>Acceso a funciones NutriPet Pro</span>
+                <span>🎁</span> <span>{isEn ? 'Access to NutriPet Pro features' : 'Acceso a funciones NutriPet Pro'}</span>
               </div>
             </div>
 
@@ -799,7 +851,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
               </svg>
-              <span>Continuar con Google</span>
+              <span>{isEn ? 'Continue with Google' : 'Continuar con Google'}</span>
             </button>
           </div>
         </div>

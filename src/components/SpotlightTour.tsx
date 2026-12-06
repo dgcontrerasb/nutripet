@@ -16,6 +16,7 @@ import {
   Crown
 } from 'lucide-react';
 import { AppTab } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 
 export interface TourStep {
   id: string;
@@ -155,6 +156,7 @@ export const SpotlightTour: React.FC<Props> = ({
   petName,
   onGoToSignIn
 }) => {
+  const { isEn } = useLanguage();
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
@@ -170,175 +172,340 @@ export const SpotlightTour: React.FC<Props> = ({
   const visibleSteps = useMemo<TourStep[]>(() => {
     const displayPetName = hasActivePet && petName?.trim() ? petName.trim() : 'Boby';
 
-    const baseSteps: Array<Omit<TourStep, 'badge'> & { category: string }> = [
-      {
-        id: 'welcome-step',
-        targetTab: 'calculator',
-        targetSelector: '#calculator-biometrics-box',
-        category: 'BIENVENIDA',
-        title: hasActivePet
-          ? `Perfil biométrico de ${displayPetName}`
-          : 'Te presentamos el perfil clínico de Boby',
-        description: hasActivePet
-          ? `Aquí ajustas los datos fisiológicos de ${displayPetName} (foto, especie, raza y peso) para recalcular automáticamente sus pautas nutricionales y médicas.`
-          : 'Estás explorando NutriPet con nuestra mascota de ejemplo oficial (Boby, Cocker Spaniel, 13.5 kg). Aquí verás cómo toda la app calcula sus pautas nutricionales, médicas y preventivas en tiempo real.',
-        icon: <Compass className="w-5 h-5 text-emerald-400" />,
-        highlights: hasActivePet
-          ? [
-              'Edición rápida de peso, raza y fotografía oficial en vivo.',
-              'Los cambios se reflejan al instante en toda la ficha clínica.'
-            ]
-          : [
-              'Datos biométricos y curva de peso oficial FEDIAF calculados en vivo.',
-              'Modo de ejemplo seguro en memoria: cero riesgo de modificar tu base de datos.'
-            ]
-      },
-      {
-        id: 'calculator-step',
-        targetTab: 'calculator',
-        targetSelector: '#print-pet-sheet',
-        category: 'NUTRICIÓN FEDIAF',
-        title: 'Porciones y raciones exactas al gramo',
-        description: hasActivePet
-          ? `Calculamos las calorías base (RER), de mantenimiento (MER) y la ración diaria de ${displayPetName} en croquetas, BARF o mixta, junto con su hidratación recomendada.`
-          : 'Calculamos las calorías de mantenimiento (MER: 670 kcal/d) y la ración oficial (179 g/día de croquetas o equivalente en BARF), divididas en 2 tomas exactas de 90g con hidratación diaria recomendada.',
-        icon: <Scale className="w-5 h-5 text-emerald-400" />,
-        highlights: hasActivePet
-          ? [
-              'Cálculo metabólico adaptado al peso, etapa de vida y actividad.',
-              'Comparte la ficha nutricional de forma rápida cuando lo necesites.'
-            ]
-          : [
-              'Ajuste para sobrepeso (+1.5 kg) hacia la meta ideal de 12.0 kg.',
-              'Rango hídrico sugerido: 743 a 1013 ml de agua fresca por día.'
-            ]
-      },
-      {
-        id: 'foods-step',
-        targetTab: 'foods',
-        targetSelector: '#toxic-foods-preview-grid',
-        category: 'SEGURIDAD ALIMENTARIA',
-        title: 'Semáforo de toxicidad y superalimentos',
-        description: hasActivePet
-          ? `Consulta con certeza qué alimentos son letales, de precaución o aptos para cuidar la alimentación diaria de ${displayPetName} y prevenir reacciones adversas.`
-          : 'Conoce con certeza qué alimentos son letales, peligrosos o aptos. Dado que Boby presenta sensibilidad a la proteína de pollo y cereales con gluten, el semáforo te alerta para prevenir reacciones alérgicas.',
-        icon: <AlertTriangle className="w-5 h-5 text-amber-400" />,
-        highlights: [
-          'Alimentos letales: Cebolla, chocolate, uvas y aguacate.',
-          'Superalimentos digestivos: Manzana sin semillas, calabaza y arándanos.'
-        ]
-      },
-      {
-        id: 'routine-step',
-        targetTab: 'routine',
-        targetSelector: '#first-routine-event-card',
-        category: 'HORARIOS & RUTINA',
-        title: 'Cronograma diario inteligente sincronizado',
-        description: hasActivePet
-          ? `Organiza los momentos clave del día de ${displayPetName}: paseos, tomas de alimento reguladas, hidratación y reposo digestivo.`
-          : 'Organiza los 5 momentos clave del día de Boby: paseo matutino, desayuno regulado de 89g, revisión de agua fresca, cena y caminata nocturna para evitar estrés digestivo y torsión gástrica.',
-        icon: <Clock className="w-5 h-5 text-emerald-400" />,
-        highlights: hasActivePet
-          ? [
-              'Distribución horaria clara de comidas y paseos diarios.',
-              'Ventanas de reposo post-ingesta para prevenir estrés digestivo.'
-            ]
-          : [
-              '07:00 AM: Paseo matutino y activación muscular (30 min).',
-              '07:45 AM y 07:00 PM: Tomas medidas con reposo post-ingesta obligatorio.'
-            ]
-      }
-    ];
-
-    const proOrFallbackSteps: Array<Omit<TourStep, 'badge'> & { category: string }> = isProOrTrial
+    const baseSteps: Array<Omit<TourStep, 'badge'> & { category: string }> = isEn
       ? [
           {
-            id: 'sheet-step',
-            targetTab: 'sheet',
-            targetSelector: '#pet-card-3d-flipper',
-            category: 'CREDENCIAL & QR SOS',
-            title: 'Ficha médica oficial y pasaporte de rescate',
+            id: 'welcome-step',
+            targetTab: 'calculator',
+            targetSelector: '#calculator-biometrics-box',
+            category: 'WELCOME',
+            title: hasActivePet
+              ? `${displayPetName}'s biometric profile`
+              : "Meet Boby's clinical profile",
             description: hasActivePet
-              ? `Credencial 3D interactiva de ${displayPetName} con giro anverso/reverso, microchip ISO, contacto veterinario y un código QR único para rescate inmediato.`
-              : 'Credencial 3D interactiva con giro anverso/reverso. Contiene el número de microchip ISO, contacto de la veterinaria Dra. Camila Morales y un código QR único para rescate inmediato en caso de pérdida.',
-            icon: <QrCode className="w-5 h-5 text-emerald-400" />,
+              ? `Adjust ${displayPetName}'s physiological details (photo, species, breed, and weight) here to automatically recalculate nutritional and medical guidelines.`
+              : "You're exploring NutriPet with our official sample pet (Boby, Cocker Spaniel, 29.8 lb). See how the entire app calculates nutritional, medical, and preventive plans in real time.",
+            icon: <Compass className="w-5 h-5 text-emerald-400" />,
+            highlights: hasActivePet
+              ? [
+                  'Quick live editing for weight, breed, and official photo.',
+                  'Changes reflect immediately across the entire clinical record.'
+                ]
+              : [
+                  'Official FEDIAF biometric data and weight curve calculated live.',
+                  'Safe in-memory demo mode: zero risk of modifying your database.'
+                ]
+          },
+          {
+            id: 'calculator-step',
+            targetTab: 'calculator',
+            targetSelector: '#print-pet-sheet',
+            category: 'FEDIAF NUTRITION',
+            title: 'Precision portions down to the ounce',
+            description: hasActivePet
+              ? `We calculate resting energy (RER), maintenance calories (MER), and ${displayPetName}'s daily ration in kibble, BARF, or mixed diets, along with recommended daily hydration.`
+              : 'We calculate maintenance calories (MER: 670 kcal/day) and the official ration (6.3 oz/day of kibble or BARF equivalent), split into 2 exact 3.2 oz meals with daily hydration.',
+            icon: <Scale className="w-5 h-5 text-emerald-400" />,
+            highlights: hasActivePet
+              ? [
+                  'Metabolic calculations tailored to weight, life stage, and activity.',
+                  'Share the nutrition summary sheet anytime you need it.'
+                ]
+              : [
+                  'Overweight adjustment (+3.3 lb) toward the ideal goal of 26.5 lb.',
+                  'Suggested water intake: 25 to 34 fl oz of fresh water per day.'
+                ]
+          },
+          {
+            id: 'foods-step',
+            targetTab: 'foods',
+            targetSelector: '#toxic-foods-preview-grid',
+            category: 'FOOD SAFETY',
+            title: 'Toxicity traffic light & superfoods',
+            description: hasActivePet
+              ? `Check with certainty which foods are lethal, risky, or safe to protect ${displayPetName}'s daily diet and prevent adverse reactions.`
+              : 'Know with certainty which foods are lethal, hazardous, or safe. Since Boby has sensitivities to chicken protein and gluten grains, the traffic light helps prevent allergic flare-ups.',
+            icon: <AlertTriangle className="w-5 h-5 text-amber-400" />,
             highlights: [
-              'Giro a Ficha SOS: Llamada con un toque a veterinario y tutor responsable.',
-              'Exportación en PDF clínico para imprimir tamaño carnet de billetera.'
+              'Lethal foods: Onion, chocolate, grapes, and avocado.',
+              'Digestive superfoods: Seedless apple, pumpkin, and blueberries.'
             ]
           },
           {
-            id: 'medical-step',
-            targetTab: 'medical',
-            targetSelector: '#medical-subtabs-cockpit',
-            category: 'EXPEDIENTE & PESO',
-            title: 'Historial clínico y curva de reducción',
+            id: 'routine-step',
+            targetTab: 'routine',
+            targetSelector: '#first-routine-event-card',
+            category: 'SCHEDULE & ROUTINE',
+            title: 'Smart synced daily schedule',
             description: hasActivePet
-              ? `Lleva la bitácora de consultas, fórmulas y cirugías de ${displayPetName}, y visualiza su curva histórica de peso frente a los rangos ideales.`
-              : 'Lleva la bitácora de consultas, fórmulas y cirugías. Visualiza la curva histórica de peso de Boby, desde su diagnóstico inicial en 14.8 kg hasta los 13.5 kg de hoy, rumbo a su meta óptima.',
-            icon: <Stethoscope className="w-5 h-5 text-teal-400" />,
-            highlights: [
-              hasActivePet
-                ? 'Registro organizado de consultas, exámenes, cirugías y fórmulas.'
-                : 'Consultas documentadas: Chequeo preventivo y control otológico.',
-              'Gráfica de pesajes FEDIAF con cálculo automático de variación (kg).'
-            ]
-          },
-          {
-            id: 'reminders-step',
-            targetTab: 'reminders',
-            targetSelector: '#vaccine-radar-pillars',
-            category: 'BLINDAJE BIOLÓGICO',
-            title: 'Radar sanitario 360° y calendario preventivo',
-            description: hasActivePet
-              ? `Automatiza alertas para vacunas, antiparasitarios, chequeos y baños de ${displayPetName}, con exportación a calendario y recordatorios directos.`
-              : 'Automatiza alertas para pipetas antipulgas, vacuna séxtuple anual y baños hipoalergénicos. Sincroniza con Google/Apple Calendar y envía recordatorios directos por WhatsApp.',
-            icon: <Bell className="w-5 h-5 text-emerald-400" />,
-            highlights: [
-              'Radar 360°: Vacunas, antiparasitario externo e interno.',
-              'Alertas automáticas exportables con periodicidad programada.'
-            ]
-          },
-          {
-            id: 'recipes-step',
-            targetTab: 'recipes',
-            targetSelector: '#barf-first-recipe-card',
-            category: 'DIETAS BARF & CASERAS',
-            title: 'Generador de recetas caseras al gramo',
-            description: hasActivePet
-              ? `Diseña dietas naturales crudas o cocinadas con las proporciones exactas según especie y peso de ${displayPetName}, o crea recetas con los ingredientes de tu hogar.`
-              : 'Diseña dietas naturales crudas o cocinadas con las proporciones exactas según especie y peso de Boby (hueso carnoso, músculo, vísceras y fibra), o crea recetas con lo que tengas en tu despensa.',
-            icon: <Utensils className="w-5 h-5 text-amber-400" />,
-            highlights: [
-              'Fórmulas naturales equilibradas según pautas nutricionales NRC/FEDIAF.',
-              'Calculadora inteligente adaptada a los ingredientes de tu hogar.'
-            ]
+              ? `Organize ${displayPetName}'s key daily moments: walks, measured meals, fresh water checks, and post-meal digestive rest.`
+              : "Organize Boby's 5 key daily moments: morning walk, measured 3.1 oz breakfast, fresh water check, dinner, and evening walk to prevent digestive stress and bloat.",
+            icon: <Clock className="w-5 h-5 text-emerald-400" />,
+            highlights: hasActivePet
+              ? [
+                  'Clear daily timeline for meals and exercise.',
+                  'Post-meal rest windows to prevent digestive distress.'
+                ]
+              : [
+                  '07:00 AM: Morning walk and muscle activation (30 min).',
+                  '07:45 AM & 07:00 PM: Measured meals with mandatory post-meal rest.'
+                ]
           }
         ]
       : [
           {
-            id: 'pro-overview-step',
-            targetTab: 'sheet',
-            targetSelector: '#pettechsheet-container',
-            category: 'FUNCIONES PRO',
-            title: 'Funciones PRO disponibles con tu cuenta',
-            description: isAuthenticated
-              ? 'NutriPet Pro desbloquea la credencial 3D con código QR SOS, expediente clínico con curva de peso, calendario de vacunas y recetas BARF al gramo.'
-              : 'NutriPet Pro desbloquea la credencial 3D con código QR SOS, expediente clínico con curva de peso, calendario de vacunas y recetas BARF al gramo. Al iniciar sesión con Google recibes 15 días de prueba gratuita sin tarjeta.',
-            icon: <Crown className="w-5 h-5 text-amber-500" />,
+            id: 'welcome-step',
+            targetTab: 'calculator',
+            targetSelector: '#calculator-biometrics-box',
+            category: 'BIENVENIDA',
+            title: hasActivePet
+              ? `Perfil biométrico de ${displayPetName}`
+              : 'Te presentamos el perfil clínico de Boby',
+            description: hasActivePet
+              ? `Aquí ajustas los datos fisiológicos de ${displayPetName} (foto, especie, raza y peso) para recalcular automáticamente sus pautas nutricionales y médicas.`
+              : 'Estás explorando NutriPet con nuestra mascota de ejemplo oficial (Boby, Cocker Spaniel, 13.5 kg). Aquí verás cómo toda la app calcula sus pautas nutricionales, médicas y preventivas en tiempo real.',
+            icon: <Compass className="w-5 h-5 text-emerald-400" />,
+            highlights: hasActivePet
+              ? [
+                  'Edición rápida de peso, raza y fotografía oficial en vivo.',
+                  'Los cambios se reflejan al instante en toda la ficha clínica.'
+                ]
+              : [
+                  'Datos biométricos y curva de peso oficial FEDIAF calculados en vivo.',
+                  'Modo de ejemplo seguro en memoria: cero riesgo de modificar tu base de datos.'
+                ]
+          },
+          {
+            id: 'calculator-step',
+            targetTab: 'calculator',
+            targetSelector: '#print-pet-sheet',
+            category: 'NUTRICIÓN FEDIAF',
+            title: 'Porciones y raciones exactas al gramo',
+            description: hasActivePet
+              ? `Calculamos las calorías base (RER), de mantenimiento (MER) y la ración diaria de ${displayPetName} en croquetas, BARF o mixta, junto con su hidratación recomendada.`
+              : 'Calculamos las calorías de mantenimiento (MER: 670 kcal/d) y la ración oficial (179 g/día de croquetas o equivalente en BARF), divididas en 2 tomas exactas de 90g con hidratación diaria recomendada.',
+            icon: <Scale className="w-5 h-5 text-emerald-400" />,
+            highlights: hasActivePet
+              ? [
+                  'Cálculo metabólico adaptado al peso, etapa de vida y actividad.',
+                  'Comparte la ficha nutricional de forma rápida cuando lo necesites.'
+                ]
+              : [
+                  'Ajuste para sobrepeso (+1.5 kg) hacia la meta ideal de 12.0 kg.',
+                  'Rango hídrico sugerido: 743 a 1013 ml de agua fresca por día.'
+                ]
+          },
+          {
+            id: 'foods-step',
+            targetTab: 'foods',
+            targetSelector: '#toxic-foods-preview-grid',
+            category: 'SEGURIDAD ALIMENTARIA',
+            title: 'Semáforo de toxicidad y superalimentos',
+            description: hasActivePet
+              ? `Consulta con certeza qué alimentos son letales, de precaución o aptos para cuidar la alimentación diaria de ${displayPetName} y prevenir reacciones adversas.`
+              : 'Conoce con certeza qué alimentos son letales, peligrosos o aptos. Dado que Boby presenta sensibilidad a la proteína de pollo y cereales con gluten, el semáforo te alerta para prevenir reacciones alérgicas.',
+            icon: <AlertTriangle className="w-5 h-5 text-amber-400" />,
             highlights: [
-              'Credencial QR SOS imprimible + expediente clínico completo.',
-              'Radar de vacunas, antiparasitarios y generador de dietas BARF.'
+              'Alimentos letales: Cebolla, chocolate, uvas y aguacate.',
+              'Superalimentos digestivos: Manzana sin semillas, calabaza y arándanos.'
             ]
+          },
+          {
+            id: 'routine-step',
+            targetTab: 'routine',
+            targetSelector: '#first-routine-event-card',
+            category: 'HORARIOS & RUTINA',
+            title: 'Cronograma diario inteligente sincronizado',
+            description: hasActivePet
+              ? `Organiza los momentos clave del día de ${displayPetName}: paseos, tomas de alimento reguladas, hidratación y reposo digestivo.`
+              : 'Organiza los 5 momentos clave del día de Boby: paseo matutino, desayuno regulado de 89g, revisión de agua fresca, cena y caminata nocturna para evitar estrés digestivo y torsión gástrica.',
+            icon: <Clock className="w-5 h-5 text-emerald-400" />,
+            highlights: hasActivePet
+              ? [
+                  'Distribución horaria clara de comidas y paseos diarios.',
+                  'Ventanas de reposo post-ingesta para prevenir estrés digestivo.'
+                ]
+              : [
+                  '07:00 AM: Paseo matutino y activación muscular (30 min).',
+                  '07:45 AM y 07:00 PM: Tomas medidas con reposo post-ingesta obligatorio.'
+                ]
           }
         ];
+
+    const proOrFallbackSteps: Array<Omit<TourStep, 'badge'> & { category: string }> = isProOrTrial
+      ? isEn
+        ? [
+            {
+              id: 'sheet-step',
+              targetTab: 'sheet',
+              targetSelector: '#pet-card-3d-flipper',
+              category: 'ID CARD & SOS QR',
+              title: 'Official medical ID & rescue passport',
+              description: hasActivePet
+                ? `${displayPetName}'s interactive 3D front/back ID card with ISO microchip number, veterinarian contact, and a unique SOS QR code for instant rescue.`
+                : 'Interactive 3D front/back ID card with ISO microchip number, veterinarian Dr. Camila Morales contact info, and a unique QR code for instant lost-pet rescue.',
+              icon: <QrCode className="w-5 h-5 text-emerald-400" />,
+              highlights: [
+                'Flip to SOS Card: One-tap call to veterinarian and pet parent.',
+                'Clinical PDF export ready to print in wallet-card size.'
+              ]
+            },
+            {
+              id: 'medical-step',
+              targetTab: 'medical',
+              targetSelector: '#medical-subtabs-cockpit',
+              category: 'MEDICAL RECORD & WEIGHT',
+              title: 'Clinical history & weight-loss curve',
+              description: hasActivePet
+                ? `Log ${displayPetName}'s vet visits, prescriptions, and surgeries, and track their historical weight curve against ideal ranges.`
+                : "Track vet visits, prescriptions, and surgeries. Follow Boby's historical weight curve from his initial 32.6 lb diagnosis down to 29.8 lb today, on track toward his ideal goal.",
+              icon: <Stethoscope className="w-5 h-5 text-teal-400" />,
+              highlights: [
+                hasActivePet
+                  ? 'Organized log of checkups, lab tests, surgeries, and prescriptions.'
+                  : 'Documented visits: Preventive wellness exam and ear follow-up.',
+                'FEDIAF weight chart with automatic variance tracking (lb).'
+              ]
+            },
+            {
+              id: 'reminders-step',
+              targetTab: 'reminders',
+              targetSelector: '#vaccine-radar-pillars',
+              category: 'PREVENTIVE CARE',
+              title: '360° health radar & preventive calendar',
+              description: hasActivePet
+                ? `Automate alerts for ${displayPetName}'s vaccines, parasite treatments, checkups, and baths with calendar export and direct reminders.`
+                : 'Automate alerts for flea treatments, annual core vaccines, and hypoallergenic baths. Sync with Google/Apple Calendar and send direct reminders via WhatsApp.',
+              icon: <Bell className="w-5 h-5 text-emerald-400" />,
+              highlights: [
+                '360° Radar: Vaccines, flea/tick control, and internal deworming.',
+                'Exportable automatic alerts with custom recurrence.'
+              ]
+            },
+            {
+              id: 'recipes-step',
+              targetTab: 'recipes',
+              targetSelector: '#barf-first-recipe-card',
+              category: 'BARF & HOMEMADE DIETS',
+              title: 'Precision homemade recipe generator',
+              description: hasActivePet
+                ? `Build balanced raw or cooked natural diets tailored to ${displayPetName}'s species and weight, or generate recipes from ingredients in your kitchen.`
+                : "Build balanced raw or cooked natural diets tailored to Boby's species and weight (meaty bones, muscle meat, organs, and fiber), or create recipes from what's in your pantry.",
+              icon: <Utensils className="w-5 h-5 text-amber-400" />,
+              highlights: [
+                'Balanced natural formulas following NRC/FEDIAF nutrition guidelines.',
+                'Smart calculator adapted to the ingredients you have at home.'
+              ]
+            }
+          ]
+        : [
+            {
+              id: 'sheet-step',
+              targetTab: 'sheet',
+              targetSelector: '#pet-card-3d-flipper',
+              category: 'CREDENCIAL & QR SOS',
+              title: 'Ficha médica oficial y pasaporte de rescate',
+              description: hasActivePet
+                ? `Credencial 3D interactiva de ${displayPetName} con giro anverso/reverso, microchip ISO, contacto veterinario y un código QR único para rescate inmediato.`
+                : 'Credencial 3D interactiva con giro anverso/reverso. Contiene el número de microchip ISO, contacto de la veterinaria Dra. Camila Morales y un código QR único para rescate inmediato en caso de pérdida.',
+              icon: <QrCode className="w-5 h-5 text-emerald-400" />,
+              highlights: [
+                'Giro a Ficha SOS: Llamada con un toque a veterinario y tutor responsable.',
+                'Exportación en PDF clínico para imprimir tamaño carnet de billetera.'
+              ]
+            },
+            {
+              id: 'medical-step',
+              targetTab: 'medical',
+              targetSelector: '#medical-subtabs-cockpit',
+              category: 'EXPEDIENTE & PESO',
+              title: 'Historial clínico y curva de reducción',
+              description: hasActivePet
+                ? `Lleva la bitácora de consultas, fórmulas y cirugías de ${displayPetName}, y visualiza su curva histórica de peso frente a los rangos ideales.`
+                : 'Lleva la bitácora de consultas, fórmulas y cirugías. Visualiza la curva histórica de peso de Boby, desde su diagnóstico inicial en 14.8 kg hasta los 13.5 kg de hoy, rumbo a su meta óptima.',
+              icon: <Stethoscope className="w-5 h-5 text-teal-400" />,
+              highlights: [
+                hasActivePet
+                  ? 'Registro organizado de consultas, exámenes, cirugías y fórmulas.'
+                  : 'Consultas documentadas: Chequeo preventivo y control otológico.',
+                'Gráfica de pesajes FEDIAF con cálculo automático de variación (kg).'
+              ]
+            },
+            {
+              id: 'reminders-step',
+              targetTab: 'reminders',
+              targetSelector: '#vaccine-radar-pillars',
+              category: 'BLINDAJE BIOLÓGICO',
+              title: 'Radar sanitario 360° y calendario preventivo',
+              description: hasActivePet
+                ? `Automatiza alertas para vacunas, antiparasitarios, chequeos y baños de ${displayPetName}, con exportación a calendario y recordatorios directos.`
+                : 'Automatiza alertas para pipetas antipulgas, vacuna séxtuple anual y baños hipoalergénicos. Sincroniza con Google/Apple Calendar y envía recordatorios directos por WhatsApp.',
+              icon: <Bell className="w-5 h-5 text-emerald-400" />,
+              highlights: [
+                'Radar 360°: Vacunas, antiparasitario externo e interno.',
+                'Alertas automáticas exportables con periodicidad programada.'
+              ]
+            },
+            {
+              id: 'recipes-step',
+              targetTab: 'recipes',
+              targetSelector: '#barf-first-recipe-card',
+              category: 'DIETAS BARF & CASERAS',
+              title: 'Generador de recetas caseras al gramo',
+              description: hasActivePet
+                ? `Diseña dietas naturales crudas o cocinadas con las proporciones exactas según especie y peso de ${displayPetName}, o crea recetas con los ingredientes de tu hogar.`
+                : 'Diseña dietas naturales crudas o cocinadas con las proporciones exactas según especie y peso de Boby (hueso carnoso, músculo, vísceras y fibra), o crea recetas con lo que tengas en tu despensa.',
+              icon: <Utensils className="w-5 h-5 text-amber-400" />,
+              highlights: [
+                'Fórmulas naturales equilibradas según pautas nutricionales NRC/FEDIAF.',
+                'Calculadora inteligente adaptada a los ingredientes de tu hogar.'
+              ]
+            }
+          ]
+      : isEn
+        ? [
+            {
+              id: 'pro-overview-step',
+              targetTab: 'sheet',
+              targetSelector: '#pettechsheet-container',
+              category: 'PRO FEATURES',
+              title: 'PRO features available with your account',
+              description: isAuthenticated
+                ? 'NutriPet Pro unlocks the 3D ID card with SOS QR code, full clinical record with weight curve, vaccine calendar, and precision BARF recipes.'
+                : 'NutriPet Pro unlocks the 3D ID card with SOS QR code, full clinical record with weight curve, vaccine calendar, and precision BARF recipes. Sign in with Google to get a 15-day free trial with no card required.',
+              icon: <Crown className="w-5 h-5 text-amber-500" />,
+              highlights: [
+                'Printable SOS QR ID card + full clinical record.',
+                'Vaccine & parasite radar plus BARF diet generator.'
+              ]
+            }
+          ]
+        : [
+            {
+              id: 'pro-overview-step',
+              targetTab: 'sheet',
+              targetSelector: '#pettechsheet-container',
+              category: 'FUNCIONES PRO',
+              title: 'Funciones PRO disponibles con tu cuenta',
+              description: isAuthenticated
+                ? 'NutriPet Pro desbloquea la credencial 3D con código QR SOS, expediente clínico con curva de peso, calendario de vacunas y recetas BARF al gramo.'
+                : 'NutriPet Pro desbloquea la credencial 3D con código QR SOS, expediente clínico con curva de peso, calendario de vacunas y recetas BARF al gramo. Al iniciar sesión con Google recibes 15 días de prueba gratuita sin tarjeta.',
+              icon: <Crown className="w-5 h-5 text-amber-500" />,
+              highlights: [
+                'Credencial QR SOS imprimible + expediente clínico completo.',
+                'Radar de vacunas, antiparasitarios y generador de dietas BARF.'
+              ]
+            }
+          ];
 
     const combined = [...baseSteps, ...proOrFallbackSteps];
     return combined.map(({ category, ...rest }, index) => ({
       ...rest,
-      badge: `PASO ${index + 1} DE ${combined.length} • ${category}`
+      badge: isEn
+        ? `STEP ${index + 1} OF ${combined.length} • ${category}`
+        : `PASO ${index + 1} DE ${combined.length} • ${category}`
     }));
-  }, [hasActivePet, petName, isProOrTrial, isAuthenticated]);
+  }, [isEn, hasActivePet, petName, isProOrTrial, isAuthenticated]);
 
   const safeStepIndex = Math.min(currentStepIndex, Math.max(0, visibleSteps.length - 1));
   const step = visibleSteps[safeStepIndex] || visibleSteps[0];
@@ -385,10 +552,10 @@ export const SpotlightTour: React.FC<Props> = ({
   };
 
   const finalButtonLabel = !isAuthenticated
-    ? 'Iniciar sesión y guardar'
+    ? (isEn ? 'Sign in & save' : 'Iniciar sesión y guardar')
     : !hasActivePet
-      ? '¡Registrar mi mascota!'
-      : 'Finalizar tour';
+      ? (isEn ? 'Register my pet!' : '¡Registrar mi mascota!')
+      : (isEn ? 'Finish tour' : 'Finalizar tour');
 
   // Sincronización delicada por fases (Cross-fade en cambio de pestaña, morph en misma pestaña)
   useEffect(() => {
@@ -573,9 +740,9 @@ export const SpotlightTour: React.FC<Props> = ({
               type="button"
               onClick={handleCloseTour}
               className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 text-xs font-bold px-2 py-0.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors flex items-center gap-1 cursor-pointer"
-              title="Cerrar el tutorial interactivo"
+              title={isEn ? 'Close interactive tour' : 'Cerrar el tutorial interactivo'}
             >
-              <span>Saltar</span>
+              <span>{isEn ? 'Skip' : 'Saltar'}</span>
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -624,11 +791,11 @@ export const SpotlightTour: React.FC<Props> = ({
                       ? 'w-5 bg-emerald-600 dark:bg-emerald-400'
                       : 'w-1.5 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300'
                   }`}
-                  title={`Ir al paso ${idx + 1}`}
+                  title={isEn ? `Go to step ${idx + 1}` : `Ir al paso ${idx + 1}`}
                 />
               ))}
               <span className="text-[9.5px] font-mono font-bold text-stone-400 dark:text-stone-500 ml-1">
-                {safeStepIndex + 1}/{visibleSteps.length}
+                {isEn ? `Step ${safeStepIndex + 1} of ${visibleSteps.length}` : `${safeStepIndex + 1}/${visibleSteps.length}`}
               </span>
             </div>
 
@@ -641,7 +808,7 @@ export const SpotlightTour: React.FC<Props> = ({
                   className="px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-[11px] sm:text-xs font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Anterior</span>
+                  <span>{isEn ? 'Back' : 'Anterior'}</span>
                 </button>
               )}
 
@@ -660,7 +827,7 @@ export const SpotlightTour: React.FC<Props> = ({
                   onClick={handleNext}
                   className="px-3.5 py-1.5 rounded-lg bg-[#143826] hover:bg-[#1a4a32] text-white text-[11px] sm:text-xs font-bold shadow-xs flex items-center gap-1 transition-all cursor-pointer active:scale-95"
                 >
-                  <span>Siguiente</span>
+                  <span>{isEn ? 'Next' : 'Siguiente'}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               )}

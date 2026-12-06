@@ -8,6 +8,7 @@ import {
   isFirebaseAuthError
 } from '../server/firebaseAdmin.ts';
 import { getOrCreateTrialStart } from '../server/trialState.ts';
+import { enforceRateLimit } from '../server/rateLimit.ts';
 
 type ApiRequest = IncomingMessage & {
   method?: string;
@@ -57,6 +58,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     initializeFirebaseAdmin();
     const decodedToken = await getAuth().verifyIdToken(idToken);
     const { uid } = decodedToken;
+    const rateLimit = enforceRateLimit(`trial:${uid}`, 20, 60_000);
+    if (!rateLimit.allowed) {
+      return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta de nuevo en unos segundos.' });
+    }
     const verifiedEmail = decodedToken.email_verified && typeof decodedToken.email === 'string'
       ? decodedToken.email
       : null;

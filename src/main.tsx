@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { PetProvider } from './context/PetContext.tsx';
+import { LanguageProvider, getPreferredLanguage, getSignInPath, getTabPath } from './context/LanguageContext.tsx';
 import './index.css';
 
 const App = lazy(() => import('./App.tsx'));
@@ -31,41 +32,46 @@ const RootRedirect = () => {
     return <RouteFallback />;
   }
 
-  const target = user ? '/porciones' : '/sign-in';
+  const preferredLang = getPreferredLanguage();
+  const target = user ? getTabPath('calculator', preferredLang) : getSignInPath(preferredLang);
   return <Navigate to={`${target}${location.search}`} replace />;
 };
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          {/* Rutas para código QR público y carnet de emergencia (carga ultrarrápida aislada) */}
-          <Route path="/qr/:publicToken" element={<PublicPetProfile />} />
-          <Route path="/pet/:publicToken" element={<PublicPetProfile />} />
-          <Route path="/public/:publicToken" element={<PublicPetProfile />} />
+      <LanguageProvider>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            {/* Rutas para código QR público y carnet de emergencia (carga ultrarrápida aislada) */}
+            <Route path="/qr/:publicToken" element={<PublicPetProfile />} />
+            <Route path="/pet/:publicToken" element={<PublicPetProfile />} />
+            <Route path="/public/:publicToken" element={<PublicPetProfile />} />
 
-          {/* Rutas autenticables y de la aplicación interna con una sola instancia de AuthProvider */}
-          <Route element={<AuthLayout />}>
-            <Route path="/" element={<RootRedirect />} />
+            {/* Rutas autenticables y de la aplicación interna con una sola instancia de AuthProvider */}
+            <Route element={<AuthLayout />}>
+              <Route path="/" element={<RootRedirect />} />
 
-            {/* Rutas dedicadas de autenticación y bienvenida oficial */}
-            <Route path="/sign-in" element={<LoginPage />} />
-            <Route path="/sing-in" element={<LoginPage />} />
-            <Route path="/login" element={<LoginPage />} />
+              {/* Rutas dedicadas de autenticación y bienvenida oficial (ES + EN) */}
+              <Route path="/sign-in" element={<LoginPage />} />
+              <Route path="/sing-in" element={<LoginPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/en/sign-in" element={<LoginPage />} />
+              <Route path="/en/login" element={<LoginPage />} />
 
-            {/* Todas las demás rutas de la app interna cargan App con PetProvider */}
-            <Route
-              path="/*"
-              element={
-                <PetProvider>
-                  <App />
-                </PetProvider>
-              }
-            />
-          </Route>
-        </Routes>
-      </Suspense>
+              {/* Todas las demás rutas de la app interna cargan App con PetProvider */}
+              <Route
+                path="/*"
+                element={
+                  <PetProvider>
+                    <App />
+                  </PetProvider>
+                }
+              />
+            </Route>
+          </Routes>
+        </Suspense>
+      </LanguageProvider>
     </BrowserRouter>
   </StrictMode>,
 );

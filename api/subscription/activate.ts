@@ -11,6 +11,7 @@ import {
   PaymentAlreadyProcessedError
 } from '../../server/subscriptionPayments.ts';
 import { getWompiApiBaseUrl } from '../../server/paymentProviders.ts';
+import { enforceRateLimit } from '../../server/rateLimit.ts';
 
 type ApiRequest = IncomingMessage & {
   method?: string;
@@ -45,6 +46,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     initializeFirebaseAdmin();
     const decodedToken = await getAuth().verifyIdToken(idToken);
     const uid = decodedToken.uid;
+    const rateLimit = enforceRateLimit(`wompi-activate:${uid}`, 10, 60_000);
+    if (!rateLimit.allowed) {
+      return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta de nuevo en unos segundos.' });
+    }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const planId = String(body.planId || '');
     const transactionId = typeof body.wompiTransactionId === 'string'

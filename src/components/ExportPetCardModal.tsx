@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { usePets } from '../context/PetContext';
+import { useLanguage } from '../context/LanguageContext';
+import { formatWeight } from '../utils/units';
 import { auth } from '../lib/firebase';
 import { 
   X, 
@@ -36,6 +38,7 @@ interface Props {
 
 export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSubscriptionModal }) => {
   const { activePet, reminders, setPetPublicId, isProOrTrial } = usePets();
+  const { lang, isEn } = useLanguage();
   const handleOpenSub = onOpenSubscriptionModal || (() => {});
   const [isExporting, setIsExporting] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -97,7 +100,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
 
   const publicId = activePet ? (activePet.publicId || activePet.id) : '';
   const breed = activePet ? POPULAR_BREEDS.find(b => b.id === activePet.breedId) : null;
-  const breedName = activePet ? (breed ? breed.name : activePet.breedCustom || 'Mestizo / Único') : '';
+  const breedName = activePet ? (breed ? breed.name : activePet.breedCustom || (isEn ? 'Mixed / Unique' : 'Mestizo / Único')) : '';
   const photoSrc = activePet ? (activePet.photoUrl || activePet.photoURL) : null;
 
   useEffect(() => {
@@ -159,7 +162,12 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
     }
 
     if (!auth.currentUser?.uid) {
-      setQrStatusMsg({ type: 'error', text: 'Debes haber iniciado sesión para administrar el carnet QR público.' });
+      setQrStatusMsg({
+        type: 'error',
+        text: isEn
+          ? 'You must be signed in to manage the public QR passport.'
+          : 'Debes haber iniciado sesión para administrar el carnet QR público.'
+      });
       return;
     }
 
@@ -184,14 +192,20 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
         setQrActive(newActiveState);
         setQrStatusMsg({
           type: 'success',
-          text: newActiveState 
-            ? '¡Pasaporte QR activo y actualizado con éxito en la nube!' 
-            : 'Pasaporte QR desactivado. Nadie podrá consultar el carnet público.'
+          text: newActiveState
+            ? (isEn
+                ? 'QR Passport is active and updated in the cloud!'
+                : '¡Pasaporte QR activo y actualizado con éxito en la nube!')
+            : (isEn
+                ? 'QR Passport disabled. No one can view the public card.'
+                : 'Pasaporte QR desactivado. Nadie podrá consultar el carnet público.')
         });
       } else {
         setQrStatusMsg({
           type: 'error',
-          text: 'No se pudo actualizar el carnet público. Revisa los datos de la mascota.'
+          text: isEn
+            ? 'Could not update the public card. Please check your pet’s details.'
+            : 'No se pudo actualizar el carnet público. Revisa los datos de la mascota.'
         });
       }
     } catch (error: any) {
@@ -205,9 +219,19 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
       });
       const code = error?.code || '';
       if (code === 'permission-denied') {
-        setQrStatusMsg({ type: 'error', text: 'No tienes permisos para modificar este carnet o el formato no cumple con las reglas de seguridad.' });
+        setQrStatusMsg({
+          type: 'error',
+          text: isEn
+            ? 'You do not have permission to edit this card or the format does not meet security rules.'
+            : 'No tienes permisos para modificar este carnet o el formato no cumple con las reglas de seguridad.'
+        });
       } else {
-        setQrStatusMsg({ type: 'error', text: `Error al conectar con la base de datos: ${error?.message || error}` });
+        setQrStatusMsg({
+          type: 'error',
+          text: isEn
+            ? `Database connection error: ${error?.message || error}`
+            : `Error al conectar con la base de datos: ${error?.message || error}`
+        });
       }
     } finally {
       setIsSavingQr(false);
@@ -220,34 +244,58 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
       const now = new Date();
       let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
       if (now.getDate() < birth.getDate()) months--;
-      if (months <= 0) return 'Menos de 1 mes';
+      if (months <= 0) return isEn ? 'Under 1 month' : 'Menos de 1 mes';
       const years = Math.floor(months / 12);
       const remMonths = months % 12;
+      if (isEn) {
+        if (years === 0) return `${remMonths} ${remMonths === 1 ? 'month' : 'months'}`;
+        if (remMonths === 0) return `${years} ${years === 1 ? 'year' : 'years'}`;
+        return `${years} ${years === 1 ? 'year' : 'years'} & ${remMonths} ${remMonths === 1 ? 'month' : 'months'}`;
+      }
       if (years === 0) return `${remMonths} meses`;
       if (remMonths === 0) return `${years} ${years === 1 ? 'año' : 'años'}`;
       return `${years} ${years === 1 ? 'año' : 'años'} y ${remMonths} meses`;
     }
-    return `${activePet.ageMonths} meses`;
+    return isEn ? `${activePet.ageMonths} months` : `${activePet.ageMonths} meses`;
   };
+
+  const formattedWeight = formatWeight(activePet.weightKg, lang);
 
   const handleShareWhatsApp = () => {
     const qrLink = qrActive ? `https://nutripet-v2.vercel.app/qr/${encodeURIComponent(publicId)}` : null;
-    const lines = [
-      `🐾 *FICHA TÉCNICA Y CARNET VETERINARIO - ${activePet.name.toUpperCase()}* 🐾`,
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `• *Especie:* ${activePet.type === 'dog' ? '🐶 Canino' : '🐱 Felino'}`,
-      `• *Raza:* ${breedName}`,
-      `• *Edad:* ${calculateAge()}`,
-      `• *Peso Actual:* ${activePet.weightKg} kg`,
-      `• *Esterilizado:* ${activePet.neutered ? 'Sí' : 'No'}`,
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `👤 *TUTOR Y CONTACTO:*`,
-      `• *Tutor:* ${activePet.ownerName || 'No registrado'}`,
-      activePet.ownerPhone ? `• *Teléfono:* ${activePet.ownerPhone}` : null,
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      qrLink ? `🛡️ *Pasaporte Digital QR:* ${qrLink}` : null,
-      `✨ _Generado con NutriPet (https://nutripet-v2.vercel.app)_`
-    ].filter(Boolean).join('\n');
+    const lines = isEn
+      ? [
+          `🐾 *PET HEALTH ID & VETERINARY CARD - ${activePet.name.toUpperCase()}* 🐾`,
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+          `• *Species:* ${activePet.type === 'dog' ? '🐶 Canine' : '🐱 Feline'}`,
+          `• *Breed:* ${breedName}`,
+          `• *Age:* ${calculateAge()}`,
+          `• *Current Weight:* ${formattedWeight}`,
+          `• *Spayed / Neutered:* ${activePet.neutered ? 'Yes' : 'No'}`,
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+          `👤 *OWNER & CONTACT:*`,
+          `• *Owner:* ${activePet.ownerName || 'Not recorded'}`,
+          activePet.ownerPhone ? `• *Phone:* ${activePet.ownerPhone}` : null,
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+          qrLink ? `🛡️ *Digital QR Passport:* ${qrLink}` : null,
+          `✨ _Generated with NutriPet (https://nutripet-v2.vercel.app/en)_`
+        ].filter(Boolean).join('\n')
+      : [
+          `🐾 *FICHA TÉCNICA Y CARNET VETERINARIO - ${activePet.name.toUpperCase()}* 🐾`,
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+          `• *Especie:* ${activePet.type === 'dog' ? '🐶 Canino' : '🐱 Felino'}`,
+          `• *Raza:* ${breedName}`,
+          `• *Edad:* ${calculateAge()}`,
+          `• *Peso Actual:* ${formattedWeight}`,
+          `• *Esterilizado:* ${activePet.neutered ? 'Sí' : 'No'}`,
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+          `👤 *TUTOR Y CONTACTO:*`,
+          `• *Tutor:* ${activePet.ownerName || 'No registrado'}`,
+          activePet.ownerPhone ? `• *Teléfono:* ${activePet.ownerPhone}` : null,
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+          qrLink ? `🛡️ *Pasaporte Digital QR:* ${qrLink}` : null,
+          `✨ _Generado con NutriPet (https://nutripet-v2.vercel.app)_`
+        ].filter(Boolean).join('\n');
 
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(lines)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -264,13 +312,13 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
     setIsExporting(true);
     setPdfError(null);
 
-    const safeName = activePet.name ? activePet.name.replace(/\s+/g, '_') : 'Mascota';
-    const filename = `Carnet_${safeName}_NutriPet.pdf`;
+    const safeName = activePet.name ? activePet.name.replace(/\s+/g, '_') : (isEn ? 'Pet' : 'Mascota');
+    const filename = isEn ? `Pet_ID_${safeName}_NutriPet.pdf` : `Carnet_${safeName}_NutriPet.pdf`;
 
     try {
       await downloadElementAsPdf('printable-pet-card', filename);
     } catch (err: any) {
-      const errorMsg = err?.message || 'Error al exportar el carnet a PDF.';
+      const errorMsg = err?.message || (isEn ? 'Error exporting pet card to PDF.' : 'Error al exportar el carnet a PDF.');
       console.error('❌ [PDF] Error de exportación capturado en modal:', err);
       setPdfError(errorMsg);
     } finally {
@@ -291,10 +339,12 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
             <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
             <div>
               <h3 className="font-heading font-extrabold text-sm sm:text-base text-white">
-                Carnet de Salud & Ficha Médica Oficial
+                {isEn ? 'Health ID & Official Medical Card' : 'Carnet de Salud & Ficha Médica Oficial'}
               </h3>
               <p className="text-[11px] text-stone-400">
-                Documento oficial descargable en PDF y Pasaporte QR de Emergencia
+                {isEn
+                  ? 'Downloadable official PDF document & Emergency QR Passport'
+                  : 'Documento oficial descargable en PDF y Pasaporte QR de Emergencia'}
               </p>
             </div>
           </div>
@@ -307,7 +357,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
               className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-extrabold shadow-sm transition-colors cursor-pointer disabled:opacity-50"
             >
               {isExporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              <span>{isExporting ? 'Generando PDF...' : 'Descargar PDF'}</span>
+              <span>{isExporting ? (isEn ? 'Generating PDF...' : 'Generando PDF...') : (isEn ? 'Download PDF' : 'Descargar PDF')}</span>
             </button>
             <button
               type="button"
@@ -334,13 +384,25 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
             <div className="no-print">
               <ProFeatureLock
                 compact
-                featureName="Exportación a PDF & Pasaporte QR de Emergencia"
-                description="Exporta el carnet oficial imprimible de tu mascota y activa la ficha médica pública por código QR."
-                benefits={[
-                  "Exportación oficial a PDF en alta resolución",
-                  "Pasaporte digital QR para placa de identificación",
-                  "Sincronización en tiempo real de carnet médico"
-                ]}
+                featureName={isEn ? 'PDF Export & Emergency QR Passport' : 'Exportación a PDF & Pasaporte QR de Emergencia'}
+                description={
+                  isEn
+                    ? 'Export your pet’s printable official ID card and activate the public QR emergency profile.'
+                    : 'Exporta el carnet oficial imprimible de tu mascota y activa la ficha médica pública por código QR.'
+                }
+                benefits={
+                  isEn
+                    ? [
+                        'High-resolution official PDF export',
+                        'Digital QR passport for collar ID tags',
+                        'Real-time medical card cloud sync'
+                      ]
+                    : [
+                        'Exportación oficial a PDF en alta resolución',
+                        'Pasaporte digital QR para placa de identificación',
+                        'Sincronización en tiempo real de carnet médico'
+                      ]
+                }
                 onOpenSubscriptionModal={handleOpenSub || (() => {})}
               />
             </div>
@@ -369,18 +431,20 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
               <div className="flex items-center gap-2">
                 <QrCode className="w-5 h-5 text-emerald-600" />
                 <h4 className="font-heading font-extrabold text-stone-900 text-sm">
-                  Pasaporte QR de Emergencia (Público)
+                  {isEn ? 'Emergency QR Passport (Public)' : 'Pasaporte QR de Emergencia (Público)'}
                 </h4>
               </div>
               <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${
                 qrActive ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-stone-100 text-stone-600'
               }`}>
-                {qrActive ? '● QR Activo' : '○ QR Inactivo'}
+                {qrActive ? (isEn ? '● QR Active' : '● QR Activo') : (isEn ? '○ QR Inactive' : '○ QR Inactivo')}
               </span>
             </div>
 
             <p className="text-xs text-stone-600 leading-relaxed">
-              Configura qué datos deseas que sean visibles públicamente al escanear el código QR del collar o placa. Por privacidad, los datos se almacenan de forma aislada y bajo un token seguro.
+              {isEn
+                ? 'Choose which details are publicly visible when someone scans your pet’s collar or tag QR code. For privacy, data is stored separately under a secure token.'
+                : 'Configura qué datos deseas que sean visibles públicamente al escanear el código QR del collar o placa. Por privacidad, los datos se almacenan de forma aislada y bajo un token seguro.'}
             </p>
 
             {/* Opciones de Consentimiento */}
@@ -392,7 +456,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                   onChange={e => setShareHealth(e.target.checked)}
                   className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
                 />
-                <span>Alergias & Salud</span>
+                <span>{isEn ? 'Allergies & Health' : 'Alergias & Salud'}</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer font-medium text-stone-800">
@@ -402,7 +466,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                   onChange={e => setShareOwner(e.target.checked)}
                   className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
                 />
-                <span>Teléfono Tutor</span>
+                <span>{isEn ? 'Owner Phone' : 'Teléfono Tutor'}</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer font-medium text-stone-800">
@@ -412,7 +476,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                   onChange={e => setShareVet(e.target.checked)}
                   className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
                 />
-                <span>Contacto Veterinario</span>
+                <span>{isEn ? 'Vet Contact' : 'Contacto Veterinario'}</span>
               </label>
             </div>
 
@@ -436,7 +500,11 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                   ) : (
                     <Eye className="w-3.5 h-3.5" />
                   )}
-                  <span>{qrActive ? 'Desactivar QR Público' : 'Activar Pasaporte QR'}</span>
+                  <span>
+                    {qrActive
+                      ? (isEn ? 'Disable Public QR' : 'Desactivar QR Público')
+                      : (isEn ? 'Activate QR Passport' : 'Activar Pasaporte QR')}
+                  </span>
                 </button>
 
                 <button
@@ -446,7 +514,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                   className="flex items-center gap-1.5 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {isSavingQr ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                  <span>Guardar Cambios</span>
+                  <span>{isEn ? 'Save Changes' : 'Guardar Cambios'}</span>
                 </button>
               </div>
             </div>
@@ -492,33 +560,37 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                 <div className="flex-1">
                   <NutriPetLogo size="sm" />
                   <h1 className="text-2xl font-black text-stone-900 mt-1">{activePet.name}</h1>
-                  <p className="text-sm text-emerald-800 font-bold">{activePet.type === 'dog' ? 'Canino' : 'Felino'} • {breedName}</p>
+                  <p className="text-sm text-emerald-800 font-bold">
+                    {activePet.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino')} • {breedName}
+                  </p>
                 </div>
               </div>
 
               {/* Datos Generales */}
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between border-b border-stone-100 py-1">
-                  <span className="text-stone-500 font-bold">Edad:</span>
+                  <span className="text-stone-500 font-bold">{isEn ? 'Age:' : 'Edad:'}</span>
                   <span className="font-bold text-stone-800">{calculateAge()}</span>
                 </div>
                 <div className="flex justify-between border-b border-stone-100 py-1">
-                  <span className="text-stone-500 font-bold">Sexo / Peso:</span>
-                  <span className="font-bold text-stone-800">{activePet.gender === 'male' ? 'Macho' : 'Hembra'} / {activePet.weightKg} kg</span>
+                  <span className="text-stone-500 font-bold">{isEn ? 'Sex / Weight:' : 'Sexo / Peso:'}</span>
+                  <span className="font-bold text-stone-800">
+                    {activePet.gender === 'male' ? (isEn ? 'Male' : 'Macho') : (isEn ? 'Female' : 'Hembra')} / {formattedWeight}
+                  </span>
                 </div>
                 <div className="flex justify-between border-b border-stone-100 py-1">
-                  <span className="text-stone-500 font-bold">Esterilizado / Castrado:</span>
-                  <span className="font-bold text-stone-800">{activePet.neutered ? 'Sí' : 'No'}</span>
+                  <span className="text-stone-500 font-bold">{isEn ? 'Spayed / Neutered:' : 'Esterilizado / Castrado:'}</span>
+                  <span className="font-bold text-stone-800">{activePet.neutered ? (isEn ? 'Yes' : 'Sí') : 'No'}</span>
                 </div>
                 {activePet.ownerName && (
                   <div className="flex justify-between border-b border-stone-100 py-1">
-                    <span className="text-stone-500 font-bold">Tutor Responsable:</span>
+                    <span className="text-stone-500 font-bold">{isEn ? 'Pet Owner:' : 'Tutor Responsable:'}</span>
                     <span className="font-bold text-stone-800">{activePet.ownerName} {activePet.ownerPhone ? `(${activePet.ownerPhone})` : ''}</span>
                   </div>
                 )}
                 {activePet.veterinarian && (
                   <div className="flex justify-between border-b border-stone-100 py-1">
-                    <span className="text-stone-500 font-bold">Veterinario Tratante:</span>
+                    <span className="text-stone-500 font-bold">{isEn ? 'Veterinarian:' : 'Veterinario Tratante:'}</span>
                     <span className="font-bold text-stone-800">{activePet.veterinarian} {activePet.veterinarianPhone ? `(${activePet.veterinarianPhone})` : ''}</span>
                   </div>
                 )}
@@ -528,25 +600,25 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
               <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl space-y-1.5 text-xs">
                 <div className="flex items-center gap-1.5 font-bold text-amber-900 text-[11px] uppercase tracking-wider border-b border-amber-200/60 pb-1">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Historial de Salud & Alergias</span>
+                  <span>{isEn ? 'Health History & Allergies' : 'Historial de Salud & Alergias'}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-0.5">
                   <div>
-                    <span className="text-stone-500 font-bold block">Alergias o Intolerancias:</span>
+                    <span className="text-stone-500 font-bold block">{isEn ? 'Allergies or Intolerances:' : 'Alergias o Intolerancias:'}</span>
                     <span className="font-semibold text-stone-900">
-                      {activePet.allergies && activePet.allergies.trim() ? activePet.allergies : 'Ninguna reportada'}
+                      {activePet.allergies && activePet.allergies.trim() ? activePet.allergies : (isEn ? 'None reported' : 'Ninguna reportada')}
                     </span>
                   </div>
                   <div>
-                    <span className="text-stone-500 font-bold block">Enfermedades o Condiciones:</span>
+                    <span className="text-stone-500 font-bold block">{isEn ? 'Conditions or Illnesses:' : 'Enfermedades o Condiciones:'}</span>
                     <span className="font-semibold text-stone-900">
-                      {activePet.knownDiseases && activePet.knownDiseases.trim() ? activePet.knownDiseases : 'Sano / Sin antecedentes'}
+                      {activePet.knownDiseases && activePet.knownDiseases.trim() ? activePet.knownDiseases : (isEn ? 'Healthy / No history' : 'Sano / Sin antecedentes')}
                     </span>
                   </div>
                 </div>
                 {activePet.notes && activePet.notes.trim() && (
                   <div className="pt-1 text-[11px] border-t border-amber-200/40">
-                    <span className="text-stone-500 font-bold">Notas de cuidado: </span>
+                    <span className="text-stone-500 font-bold">{isEn ? 'Care notes: ' : 'Notas de cuidado: '}</span>
                     <span className="text-stone-800">{activePet.notes}</span>
                   </div>
                 )}
@@ -559,20 +631,22 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                     <>
                       <img 
                         src={qrDataUrl}
-                        alt="QR Emergencia NutriPet" 
+                        alt={isEn ? 'NutriPet Emergency QR' : 'QR Emergencia NutriPet'} 
                         className="w-28 h-28"
                       />
-                      <p className="text-[10px] font-bold text-emerald-800 mt-1 uppercase tracking-wider">Pasaporte QR Activo</p>
+                      <p className="text-[10px] font-bold text-emerald-800 mt-1 uppercase tracking-wider">
+                        {isEn ? 'QR Passport Active' : 'Pasaporte QR Activo'}
+                      </p>
                     </>
                   ) : qrUrl && isGeneratingQr ? (
                     <div className="w-28 h-28 bg-stone-50 rounded-xl flex flex-col items-center justify-center text-stone-400 p-2 text-center border border-stone-200">
                       <Loader2 className="w-6 h-6 animate-spin text-emerald-600 mb-1" />
-                      <span className="text-[9px] font-bold">Generando QR...</span>
+                      <span className="text-[9px] font-bold">{isEn ? 'Generating QR...' : 'Generando QR...'}</span>
                     </div>
                   ) : (
                     <div className="w-28 h-28 bg-stone-100 rounded-xl flex flex-col items-center justify-center text-stone-400 p-2 text-center border border-dashed border-stone-300">
                       <QrCode className="w-8 h-8 mb-1" />
-                      <span className="text-[9px] font-bold">QR Inactivo</span>
+                      <span className="text-[9px] font-bold">{isEn ? 'QR Inactive' : 'QR Inactivo'}</span>
                     </div>
                   )}
                 </div>
@@ -586,21 +660,21 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                 <div className="flex items-center gap-1.5 border-b border-stone-200 pb-1">
                   <Syringe className="w-3.5 h-3.5 text-purple-600" />
                   <h3 className="font-heading font-extrabold text-[11px] uppercase tracking-wider text-stone-900">
-                    Vacunas 💉
+                    {isEn ? 'Vaccines 💉' : 'Vacunas 💉'}
                   </h3>
                 </div>
 
                 {vaccines.length === 0 ? (
                   <div className="p-2 bg-stone-50 rounded-xl text-center border border-dashed border-stone-200">
-                    <p className="text-[9px] text-stone-400 italic">Sin vacunas registradas.</p>
+                    <p className="text-[9px] text-stone-400 italic">{isEn ? 'No vaccines recorded.' : 'Sin vacunas registradas.'}</p>
                   </div>
                 ) : (
                   <div className="border border-stone-200 rounded-xl overflow-hidden bg-white text-[10px]">
                     <table className="w-full text-left">
                       <thead className="bg-purple-50 text-[9px] font-bold border-b border-stone-200">
                         <tr>
-                          <th className="p-1.5">Vacuna</th>
-                          <th className="p-1.5">Fecha</th>
+                          <th className="p-1.5">{isEn ? 'Vaccine' : 'Vacuna'}</th>
+                          <th className="p-1.5">{isEn ? 'Date' : 'Fecha'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stone-100">
@@ -620,21 +694,21 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                 <div className="flex items-center gap-1.5 border-b border-stone-200 pb-1">
                   <Pill className="w-3.5 h-3.5 text-amber-600" />
                   <h3 className="font-heading font-extrabold text-[11px] uppercase tracking-wider text-stone-900">
-                    Desparasitaciones 🧴
+                    {isEn ? 'Deworming 🧴' : 'Desparasitaciones 🧴'}
                   </h3>
                 </div>
 
                 {dewormings.length === 0 ? (
                   <div className="p-2 bg-stone-50 rounded-xl text-center border border-dashed border-stone-200">
-                    <p className="text-[9px] text-stone-400 italic">Sin registros.</p>
+                    <p className="text-[9px] text-stone-400 italic">{isEn ? 'No records.' : 'Sin registros.'}</p>
                   </div>
                 ) : (
                   <div className="border border-stone-200 rounded-xl overflow-hidden bg-white text-[10px]">
                     <table className="w-full text-left">
                       <thead className="bg-amber-50 text-[9px] font-bold border-b border-stone-200">
                         <tr>
-                          <th className="p-1.5">Producto</th>
-                          <th className="p-1.5">Fecha</th>
+                          <th className="p-1.5">{isEn ? 'Product' : 'Producto'}</th>
+                          <th className="p-1.5">{isEn ? 'Date' : 'Fecha'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stone-100">
@@ -654,10 +728,10 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
             {/* Firmas */}
             <div className="pt-4 border-t border-stone-200 grid grid-cols-2 gap-8 text-center text-[10px]">
               <div className="h-10 border-b border-dashed border-stone-300 flex items-end justify-center pb-1">
-                <span className="text-[8px] text-stone-400 italic">Firma del Tutor</span>
+                <span className="text-[8px] text-stone-400 italic">{isEn ? 'Owner Signature' : 'Firma del Tutor'}</span>
               </div>
               <div className="h-10 border-b border-dashed border-stone-300 flex items-end justify-center pb-1">
-                <span className="text-[8px] text-stone-400 italic">Sello / Firma VET</span>
+                <span className="text-[8px] text-stone-400 italic">{isEn ? 'VET Stamp / Signature' : 'Sello / Firma VET'}</span>
               </div>
             </div>
 

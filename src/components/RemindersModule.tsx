@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { usePets } from '../context/PetContext';
+import { useLanguage } from '../context/LanguageContext';
+import { formatWeight } from '../utils/units';
 import {
   Plus,
   Trash2,
@@ -64,9 +66,52 @@ export const RemindersModule: React.FC = () => {
     deleteBathLog
   } = usePets();
 
+  const { lang, isEn } = useLanguage();
   const pet = activePet || DEMO_PET_PROFILE;
   const isDemo = !activePet;
-  const effectiveReminders = isDemo ? DEMO_REMINDERS : reminders;
+  const effectiveReminders = useMemo(() => {
+    if (!isDemo) return reminders;
+    if (!isEn) return DEMO_REMINDERS;
+    return [
+      {
+        ...DEMO_REMINDERS[0],
+        name: 'Flea & Tick Spot-On Treatment',
+        dosage: '1 topical pipette (22-44 lb)',
+        notes: 'Apply directly to the skin between the shoulder blades.'
+      },
+      {
+        ...DEMO_REMINDERS[1],
+        name: 'Annual DHPP+L Booster Vaccine',
+        dosage: '1 subcutaneous dose at clinic',
+        notes: 'Protects against Parvovirus, Distemper, Hepatitis, and Leptospirosis.'
+      },
+      {
+        ...DEMO_REMINDERS[2],
+        name: 'Quarterly Oral Internal Deworming',
+        dosage: `1.5 tablets by weight (${formatWeight(13.5, lang)})`,
+        notes: 'Given with a small piece of pet-safe apple.'
+      },
+      {
+        ...DEMO_REMINDERS[3],
+        name: 'Maintenance Bath & Ear Drying',
+        dosage: 'Hypoallergenic oatmeal shampoo',
+        notes: 'Focus on drying ear folds thoroughly with a warm towel.'
+      }
+    ];
+  }, [isDemo, isEn, lang, reminders]);
+
+  const formatDisplayDate = useCallback(
+    (dateStr: string) => {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      if (!y || !m || !d) return dateStr;
+      return new Date(y, m - 1, d).toLocaleDateString(isEn ? 'en-US' : 'es-ES', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    },
+    [isEn]
+  );
 
   const [activeTab, setActiveTab] = useState<'vaccines' | 'bath' | 'calendar'>('vaccines');
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
@@ -265,22 +310,56 @@ export const RemindersModule: React.FC = () => {
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
     // Pilar 1: Vacunas
-    const nextVaccine = pendingAll.find(
-      r => r.type === 'vaccine' || r.name.toLowerCase().includes('vacuna') || r.name.toLowerCase().includes('antirrábica') || r.name.toLowerCase().includes('triple')
-    );
+    const nextVaccine = pendingAll.find(r => {
+      const n = r.name.toLowerCase();
+      return (
+        r.type === 'vaccine' ||
+        n.includes('vacuna') ||
+        n.includes('antirrábica') ||
+        n.includes('triple') ||
+        n.includes('vaccine') ||
+        n.includes('rabies') ||
+        n.includes('dhpp') ||
+        n.includes('fvrcp') ||
+        n.includes('bordetella') ||
+        n.includes('felv')
+      );
+    });
     const vaccineDays = nextVaccine ? getDiffDaysFromToday(todayStr, nextVaccine.dueDate) : null;
 
     // Pilar 2: Antipulgas & Garrapatas
     const nextFlea = pendingAll.find(r => {
       const n = r.name.toLowerCase();
-      return n.includes('pulga') || n.includes('pipeta') || n.includes('garrapata') || n.includes('ectopar');
+      return (
+        n.includes('pulga') ||
+        n.includes('pipeta') ||
+        n.includes('garrapata') ||
+        n.includes('ectopar') ||
+        n.includes('flea') ||
+        n.includes('tick') ||
+        n.includes('spot-on')
+      );
     });
     const fleaDays = nextFlea ? getDiffDaysFromToday(todayStr, nextFlea.dueDate) : null;
 
     // Pilar 3: Desparasitación Interna
     const nextDeworm = pendingAll.find(r => {
       const n = r.name.toLowerCase();
-      return (r.type === 'deworming' && !n.includes('pulga') && !n.includes('pipeta')) || n.includes('desparasit') || n.includes('interno') || n.includes('trimestral');
+      const isFlea =
+        n.includes('pulga') ||
+        n.includes('pipeta') ||
+        n.includes('flea') ||
+        n.includes('tick') ||
+        n.includes('spot-on');
+      return (
+        (r.type === 'deworming' && !isFlea) ||
+        n.includes('desparasit') ||
+        n.includes('interno') ||
+        n.includes('trimestral') ||
+        n.includes('deworm') ||
+        n.includes('internal') ||
+        n.includes('quarterly')
+      );
     });
     const dewormDays = nextDeworm ? getDiffDaysFromToday(todayStr, nextDeworm.dueDate) : null;
 
@@ -309,11 +388,23 @@ export const RemindersModule: React.FC = () => {
     const ageYears = Math.floor(ageMonths / 12);
 
     if (ageMonths < 12) {
-      return { stage: 'cachorro', label: 'Cachorro', advice: 'Esquema de vacunación inicial' };
+      return {
+        stage: 'cachorro',
+        label: isEn ? (pet.type === 'cat' ? 'Kitten' : 'Puppy') : 'Cachorro',
+        advice: isEn ? 'Initial vaccination schedule' : 'Esquema de vacunación inicial'
+      };
     } else if (ageYears >= 7) {
-      return { stage: 'senior', label: 'Senior', advice: 'Chequeos más frecuentes recomendados' };
+      return {
+        stage: 'senior',
+        label: 'Senior',
+        advice: isEn ? 'More frequent checkups recommended' : 'Chequeos más frecuentes recomendados'
+      };
     } else {
-      return { stage: 'adulto', label: 'Adulto', advice: 'Refuerzos anuales' };
+      return {
+        stage: 'adulto',
+        label: isEn ? 'Adult' : 'Adulto',
+        advice: isEn ? 'Annual boosters' : 'Refuerzos anuales'
+      };
     }
   };
 
@@ -333,12 +424,24 @@ export const RemindersModule: React.FC = () => {
    * Encapsulado 100% en encodeURIComponent con endpoint directo api.whatsapp.com/send
    */
   const handleSendWhatsAppReminder = (reminder: Reminder) => {
-    const message =
-`🐾 *NUTRIPET CLINICAL CARE • RECORDATORIO DE SALUD*
+    const message = isEn
+      ? `🐾 *NUTRIPET CLINICAL CARE • HEALTH REMINDER*
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🩺 *Patient:* ${pet.name} (${pet.type === 'dog' ? 'Canine' : 'Feline'})
+💉 *Treatment:* ${reminder.name}
+🗓️ *Scheduled Date:* ${formatDisplayDate(reminder.dueDate)}
+⚖️ *Dosage / Schedule:* ${reminder.dosage || reminder.notes || '1 booster dose'}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛡️ *Care Guidelines:*
+• Keep ${pet.name} resting and avoid intense exercise throughout the day.
+• For vaccinations, avoid bathing for the next 48 hours.
+
+📲 _Managed via the NutriPet Digital Record_`
+      : `🐾 *NUTRIPET CLINICAL CARE • RECORDATORIO DE SALUD*
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 🩺 *Paciente:* ${pet.name} (${pet.type === 'dog' ? 'Canino' : 'Felino'})
 💉 *Tratamiento:* ${reminder.name}
-🗓️ *Fecha Programada:* ${reminder.dueDate}
+🗓️ *Fecha Programada:* ${formatDisplayDate(reminder.dueDate)}
 ⚖️ *Dosis / Pauta:* ${reminder.dosage || reminder.notes || '1 aplicación de refuerzo'}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 🛡️ *Pautas de Cuidado:*
@@ -355,10 +458,12 @@ export const RemindersModule: React.FC = () => {
 
   const exportToCalendar = (rem: Reminder) => {
     const title = `[NutriPet] ${rem.name} - ${pet.name}`;
-    const details = `Recordatorio para ${pet.name}. Dosis: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`;
+    const details = isEn
+      ? `Reminder for ${pet.name}. Dosage: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`
+      : `Recordatorio para ${pet.name}. Dosis: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`;
     const dateFormatted = rem.dueDate.replace(/-/g, '');
 
-    const icsContent = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//NutriPet//ES\nBEGIN:VEVENT\nSUMMARY:${title}\nDESCRIPTION:${details}\nDTSTART;VALUE=DATE:${dateFormatted}\nDTEND;VALUE=DATE:${dateFormatted}\nEND:VEVENT\nEND:VCALENDAR`;
+    const icsContent = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//NutriPet//${isEn ? 'EN' : 'ES'}\nBEGIN:VEVENT\nSUMMARY:${title}\nDESCRIPTION:${details}\nDTSTART;VALUE=DATE:${dateFormatted}\nDTEND;VALUE=DATE:${dateFormatted}\nEND:VEVENT\nEND:VCALENDAR`;
 
     const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
     const url = window.URL.createObjectURL(blob);
@@ -377,17 +482,22 @@ export const RemindersModule: React.FC = () => {
 
     const events = pendingReminders.map(rem => {
       const title = `[NutriPet] ${rem.name} - ${pet.name}`;
-      const details = `Recordatorio de salud para ${pet.name}. Dosis: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`;
+      const details = isEn
+        ? `Health reminder for ${pet.name}. Dosage: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`
+        : `Recordatorio de salud para ${pet.name}. Dosis: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`;
       const dateFormatted = rem.dueDate.replace(/-/g, '');
       return `BEGIN:VEVENT\nSUMMARY:${title}\nDESCRIPTION:${details}\nDTSTART;VALUE=DATE:${dateFormatted}\nDTEND;VALUE=DATE:${dateFormatted}\nEND:VEVENT`;
     }).join('\n');
 
-    const icsContent = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//NutriPet//ES\n${events}\nEND:VCALENDAR`;
+    const icsContent = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//NutriPet//${isEn ? 'EN' : 'ES'}\n${events}\nEND:VCALENDAR`;
     const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `nutripet_calendario_${pet.name.toLowerCase().replace(/\s+/g, '_')}.ics`);
+    link.setAttribute(
+      'download',
+      `nutripet_${isEn ? 'calendar' : 'calendario'}_${pet.name.toLowerCase().replace(/\s+/g, '_')}.ics`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -423,25 +533,54 @@ export const RemindersModule: React.FC = () => {
     }
     const nameLower = (rem.name + ' ' + (rem.notes || '')).toLowerCase();
 
-    if (rem.type === 'bath' || nameLower.includes('baño') || nameLower.includes('grooming')) {
-      if (nameLower.includes('medicado') || nameLower.includes('dermatol')) return 7;
-      if (nameLower.includes('corte') || nameLower.includes('peluquer') || nameLower.includes('grooming')) return 45;
-      if (nameLower.includes('uñas') || nameLower.includes('oídos')) return 15;
-      if (nameLower.includes('seco') || nameLower.includes('cepillado')) return 7;
+    if (rem.type === 'bath' || nameLower.includes('baño') || nameLower.includes('grooming') || nameLower.includes('bath')) {
+      if (nameLower.includes('medicado') || nameLower.includes('medicated') || nameLower.includes('dermatol')) return 7;
+      if (nameLower.includes('corte') || nameLower.includes('peluquer') || nameLower.includes('grooming') || nameLower.includes('trim')) return 45;
+      if (nameLower.includes('uñas') || nameLower.includes('oídos') || nameLower.includes('nail') || nameLower.includes('ear')) return 15;
+      if (nameLower.includes('seco') || nameLower.includes('cepillado') || nameLower.includes('dry') || nameLower.includes('brush')) return 7;
       return 21;
     }
 
-    if (rem.type === 'deworming' || nameLower.includes('antipulgas') || nameLower.includes('pipeta') || nameLower.includes('desparasit')) {
-      if (nameLower.includes('trimestral') || nameLower.includes('interno') || nameLower.includes('oral')) return 90;
+    if (
+      rem.type === 'deworming' ||
+      nameLower.includes('antipulgas') ||
+      nameLower.includes('pipeta') ||
+      nameLower.includes('desparasit') ||
+      nameLower.includes('flea') ||
+      nameLower.includes('tick') ||
+      nameLower.includes('deworm')
+    ) {
+      if (
+        nameLower.includes('trimestral') ||
+        nameLower.includes('interno') ||
+        nameLower.includes('oral') ||
+        nameLower.includes('quarterly') ||
+        nameLower.includes('internal')
+      ) return 90;
       return 30;
     }
 
-    if (rem.type === 'vaccine' || nameLower.includes('vacuna') || nameLower.includes('antirrábica') || nameLower.includes('triple')) {
-      if (nameLower.includes('semestral') || nameLower.includes('tos') || nameLower.includes('bordetella')) return 180;
+    if (
+      rem.type === 'vaccine' ||
+      nameLower.includes('vacuna') ||
+      nameLower.includes('antirrábica') ||
+      nameLower.includes('triple') ||
+      nameLower.includes('vaccine') ||
+      nameLower.includes('rabies') ||
+      nameLower.includes('dhpp') ||
+      nameLower.includes('fvrcp')
+    ) {
+      if (
+        nameLower.includes('semestral') ||
+        nameLower.includes('tos') ||
+        nameLower.includes('bordetella') ||
+        nameLower.includes('kennel') ||
+        nameLower.includes('semi-annual')
+      ) return 180;
       return 365;
     }
 
-    if (rem.type === 'checkup' || nameLower.includes('control') || nameLower.includes('chequeo')) {
+    if (rem.type === 'checkup' || nameLower.includes('control') || nameLower.includes('chequeo') || nameLower.includes('checkup') || nameLower.includes('exam')) {
       return 180;
     }
 
@@ -487,8 +626,13 @@ export const RemindersModule: React.FC = () => {
       const nextDueDate = addDaysToDate(completionDate, recurringDays);
 
       let nextNotes = reminder.notes;
-      if (!nextNotes || !nextNotes.includes('Programado automáticamente')) {
-        nextNotes = `Programado automáticamente tras completar el ${completionDate}.`;
+      if (
+        !nextNotes ||
+        (!nextNotes.includes('Programado automáticamente') && !nextNotes.includes('Automatically scheduled'))
+      ) {
+        nextNotes = isEn
+          ? `Automatically scheduled after completing on ${completionDate}.`
+          : `Programado automáticamente tras completar el ${completionDate}.`;
       }
 
       await addReminder({
@@ -505,15 +649,17 @@ export const RemindersModule: React.FC = () => {
     if (reminder.type === 'bath' && logBathHistory) {
       const nameLower = reminder.name.toLowerCase();
       const bathType: BathLog['type'] =
-        nameLower.includes('medicado') ? 'medicated' :
-        nameLower.includes('corte') || nameLower.includes('peluquer') ? 'grooming' :
-        nameLower.includes('seco') ? 'dry_wash' : 'routine';
+        nameLower.includes('medicado') || nameLower.includes('medicated') ? 'medicated' :
+        nameLower.includes('corte') || nameLower.includes('peluquer') || nameLower.includes('grooming') || nameLower.includes('trim') ? 'grooming' :
+        nameLower.includes('seco') || nameLower.includes('dry') ? 'dry_wash' : 'routine';
 
       await addBathLog({
         date: completionDate,
         type: bathType,
         shampooUsed: shampooUsed.trim() || undefined,
-        notes: `Completado desde recordatorios (${reminder.name})`
+        notes: isEn
+          ? `Completed from reminders (${reminder.name})`
+          : `Completado desde recordatorios (${reminder.name})`
       });
     }
 
@@ -521,61 +667,91 @@ export const RemindersModule: React.FC = () => {
   };
 
   const getUrgency = (dueDate: string, completed: boolean) => {
-    if (completed) return { label: 'Completado', color: 'text-stone-400 bg-stone-100 border-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:border-stone-700' };
+    if (completed) return { label: isEn ? 'Completed' : 'Completado', color: 'text-stone-400 bg-stone-100 border-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:border-stone-700' };
     if (dueDate < todayStr) {
       const diffDays = Math.abs(getDiffDaysFromToday(todayStr, dueDate));
       return {
-        label: `⚠️ Vencido (${diffDays}d)`,
+        label: isEn ? `⚠️ Overdue (${diffDays}d)` : `⚠️ Vencido (${diffDays}d)`,
         color: 'text-red-700 bg-red-100 border-red-300 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800 font-extrabold shadow-2xs'
       };
     }
-    if (dueDate === todayStr) return { label: '¡Toca Hoy!', color: 'text-amber-800 bg-amber-100 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 font-extrabold' };
+    if (dueDate === todayStr) return { label: isEn ? 'Due Today!' : '¡Toca Hoy!', color: 'text-amber-800 bg-amber-100 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 font-extrabold' };
 
     const diffDays = getDiffDaysFromToday(todayStr, dueDate);
-    if (diffDays <= 7) return { label: `Faltan ${diffDays} días`, color: 'text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800' };
+    if (diffDays <= 7) {
+      return {
+        label: isEn
+          ? (diffDays === 1 ? 'In 1 day' : `In ${diffDays} days`)
+          : (diffDays === 1 ? 'Falta 1 día' : `Faltan ${diffDays} días`),
+        color: 'text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+      };
+    }
 
-    return { label: `En ${diffDays} días`, color: 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800' };
+    return {
+      label: isEn ? `In ${diffDays} days` : `En ${diffDays} días`,
+      color: 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+    };
   };
 
   const getReminderThemeBadge = (rem: Reminder) => {
     const nameLower = rem.name.toLowerCase();
-    if (rem.type === 'vaccine' || nameLower.includes('vacuna') || nameLower.includes('antirrábica') || nameLower.includes('triple') || nameLower.includes('polivalente')) {
+    if (
+      rem.type === 'vaccine' ||
+      nameLower.includes('vacuna') ||
+      nameLower.includes('antirrábica') ||
+      nameLower.includes('triple') ||
+      nameLower.includes('polivalente') ||
+      nameLower.includes('vaccine') ||
+      nameLower.includes('rabies') ||
+      nameLower.includes('dhpp') ||
+      nameLower.includes('fvrcp') ||
+      nameLower.includes('bordetella') ||
+      nameLower.includes('felv')
+    ) {
       return {
-        label: '💉 Vacuna',
+        label: isEn ? '💉 Vaccine' : '💉 Vacuna',
         cls: 'bg-purple-50 text-purple-800 border-purple-200/90 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800',
         dot: 'bg-purple-500'
       };
     }
-    if (nameLower.includes('pulga') || nameLower.includes('pipeta') || nameLower.includes('garrapata') || nameLower.includes('ectopar')) {
+    if (
+      nameLower.includes('pulga') ||
+      nameLower.includes('pipeta') ||
+      nameLower.includes('garrapata') ||
+      nameLower.includes('ectopar') ||
+      nameLower.includes('flea') ||
+      nameLower.includes('tick') ||
+      nameLower.includes('spot-on')
+    ) {
       return {
-        label: '🛡️ Antipulgas',
+        label: isEn ? '🛡️ Flea & Tick' : '🛡️ Antipulgas',
         cls: 'bg-amber-50 text-amber-800 border-amber-200/90 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
         dot: 'bg-amber-500'
       };
     }
-    if (rem.type === 'deworming' || nameLower.includes('desparasit')) {
+    if (rem.type === 'deworming' || nameLower.includes('desparasit') || nameLower.includes('deworm')) {
       return {
-        label: '💊 Desparasitación',
+        label: isEn ? '💊 Deworming' : '💊 Desparasitación',
         cls: 'bg-emerald-50 text-emerald-800 border-emerald-200/90 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
         dot: 'bg-emerald-500'
       };
     }
-    if (rem.type === 'bath' || nameLower.includes('baño') || nameLower.includes('grooming')) {
+    if (rem.type === 'bath' || nameLower.includes('baño') || nameLower.includes('grooming') || nameLower.includes('bath')) {
       return {
-        label: '🛁 Baño',
+        label: isEn ? '🛁 Bath' : '🛁 Baño',
         cls: 'bg-blue-50 text-blue-800 border-blue-200/90 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
         dot: 'bg-blue-500'
       };
     }
     if (rem.type === 'checkup') {
       return {
-        label: '🩺 Control',
+        label: isEn ? '🩺 Checkup' : '🩺 Control',
         cls: 'bg-teal-50 text-teal-800 border-teal-200/90 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
         dot: 'bg-teal-500'
       };
     }
     return {
-      label: '💊 Medicación',
+      label: isEn ? '💊 Medication' : '💊 Medicación',
       cls: 'bg-rose-50 text-rose-800 border-rose-200/90 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
       dot: 'bg-rose-500'
     };
@@ -614,6 +790,10 @@ export const RemindersModule: React.FC = () => {
   };
 
   const addQuickBathTemplate = (name: string, bathType: BathLog['type'], daysToNext: number, shampooUsed: string) => {
+    if (isDemo) {
+      window.dispatchEvent(new Event('nutripet_open_add_pet'));
+      return;
+    }
     setConfirmQuickBath({
       name,
       bathType,
@@ -630,17 +810,21 @@ export const RemindersModule: React.FC = () => {
       date: confirmQuickBath.bathDate,
       type: confirmQuickBath.bathType,
       shampooUsed: confirmQuickBath.shampooUsed,
-      notes: `Registrado vía plantilla rápida (${confirmQuickBath.name})`
+      notes: isEn
+        ? `Logged via quick template (${confirmQuickBath.name})`
+        : `Registrado vía plantilla rápida (${confirmQuickBath.name})`
     });
 
     const nextDate = addDaysToDate(confirmQuickBath.bathDate, confirmQuickBath.daysToNext);
 
     await addReminder({
       type: 'bath',
-      name: `Próximo Baño: ${confirmQuickBath.name}`,
+      name: isEn ? `Next Bath: ${confirmQuickBath.name}` : `Próximo Baño: ${confirmQuickBath.name}`,
       dueDate: nextDate,
       dosage: confirmQuickBath.shampooUsed ? `Shampoo: ${confirmQuickBath.shampooUsed}` : undefined,
-      notes: `Programado automáticamente tras el baño del ${confirmQuickBath.bathDate}.`,
+      notes: isEn
+        ? `Automatically scheduled after the bath on ${confirmQuickBath.bathDate}.`
+        : `Programado automáticamente tras el baño del ${confirmQuickBath.bathDate}.`,
       completed: false
     });
 
@@ -661,16 +845,22 @@ export const RemindersModule: React.FC = () => {
     const nextDate = addDaysToDate(bathForm.date, bathForm.nextBathDays);
 
     const bathTypeLabel =
-      bathForm.type === 'routine' ? 'Baño Rutinario' :
-      bathForm.type === 'medicated' ? 'Baño Medicado' :
-      bathForm.type === 'dry_wash' ? 'Baño en Seco' : 'Peluquería Completa';
+      bathForm.type === 'routine'
+        ? (isEn ? 'Routine Bath' : 'Baño Rutinario')
+        : bathForm.type === 'medicated'
+        ? (isEn ? 'Medicated Bath' : 'Baño Medicado')
+        : bathForm.type === 'dry_wash'
+        ? (isEn ? 'Dry Bath' : 'Baño en Seco')
+        : (isEn ? 'Full Grooming' : 'Peluquería Completa');
 
     await addReminder({
       type: 'bath',
-      name: `Próximo Baño: ${bathTypeLabel}`,
+      name: isEn ? `Next Bath: ${bathTypeLabel}` : `Próximo Baño: ${bathTypeLabel}`,
       dueDate: nextDate,
       dosage: bathForm.shampooUsed ? `Shampoo: ${bathForm.shampooUsed}` : undefined,
-      notes: `Programado automáticamente tras el baño del ${bathForm.date}.`,
+      notes: isEn
+        ? `Automatically scheduled after the bath on ${bathForm.date}.`
+        : `Programado automáticamente tras el baño del ${bathForm.date}.`,
       completed: false
     });
 
@@ -687,11 +877,18 @@ export const RemindersModule: React.FC = () => {
   // Variables del Mini-Calendario integrado
   const calYear = miniCalDate.getFullYear();
   const calMonth = miniCalDate.getMonth();
-  const monthNames = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-  ];
-  const daysOfWeekShort = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  const monthNames = isEn
+    ? [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ]
+    : [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+      ];
+  const daysOfWeekShort = isEn
+    ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    : ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   const daysInCalMonth = new Date(calYear, calMonth + 1, 0).getDate();
   let firstDayOfCalMonth = new Date(calYear, calMonth, 1).getDay();
   firstDayOfCalMonth = firstDayOfCalMonth === 0 ? 6 : firstDayOfCalMonth - 1;
@@ -709,22 +906,26 @@ export const RemindersModule: React.FC = () => {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-heading font-extrabold text-base sm:text-lg text-stone-900 dark:text-stone-100 truncate">
-                Vacunas & Notificaciones
+                {isEn ? 'Vaccines & Reminders' : 'Vacunas & Notificaciones'}
               </h3>
               <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
                 {pet.name}
               </span>
               {isDemo && (
                 <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
-                  Vista de ejemplo
+                  {isEn ? 'Sample preview' : 'Vista de ejemplo'}
                 </span>
               )}
               <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-                {healthReminders.filter(r => !r.completed).length} pendiente{healthReminders.filter(r => !r.completed).length === 1 ? '' : 's'}
+                {isEn
+                  ? `${healthReminders.filter(r => !r.completed).length} pending`
+                  : `${healthReminders.filter(r => !r.completed).length} pendiente${healthReminders.filter(r => !r.completed).length === 1 ? '' : 's'}`}
               </span>
             </div>
             <p className="text-[11px] text-stone-600 dark:text-stone-300 font-medium">
-              Calendario preventivo de salud, higiene y desparasitación al día.
+              {isEn
+                ? 'Preventive calendar for vaccines, grooming, and deworming.'
+                : 'Calendario preventivo de salud, higiene y desparasitación al día.'}
             </p>
           </div>
         </div>
@@ -742,8 +943,8 @@ export const RemindersModule: React.FC = () => {
           >
             <LayoutList className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">
-              <span className="sm:hidden">Vacunas</span>
-              <span className="hidden sm:inline">Vacunas & Salud</span>
+              <span className="sm:hidden">{isEn ? 'Vaccines' : 'Vacunas'}</span>
+              <span className="hidden sm:inline">{isEn ? 'Vaccines & Health' : 'Vacunas & Salud'}</span>
             </span>
           </button>
 
@@ -758,8 +959,8 @@ export const RemindersModule: React.FC = () => {
           >
             <Droplets className="w-3.5 h-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
             <span className="truncate">
-              <span className="sm:hidden">Higiene</span>
-              <span className="hidden sm:inline">Baño & Grooming</span>
+              <span className="sm:hidden">{isEn ? 'Hygiene' : 'Higiene'}</span>
+              <span className="hidden sm:inline">{isEn ? 'Bath & Grooming' : 'Baño & Grooming'}</span>
             </span>
           </button>
 
@@ -773,7 +974,7 @@ export const RemindersModule: React.FC = () => {
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-            <span className="truncate">Calendario</span>
+            <span className="truncate">{isEn ? 'Calendar' : 'Calendario'}</span>
           </button>
         </div>
 
@@ -783,12 +984,12 @@ export const RemindersModule: React.FC = () => {
             type="button"
             onClick={exportAllToCalendar}
             className="w-full sm:w-auto justify-center bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 min-w-0"
-            title="Añadir a mi Calendario (Google / Apple)"
+            title={isEn ? 'Add to my Calendar (Google / Apple)' : 'Añadir a mi Calendario (Google / Apple)'}
           >
             <Calendar className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400 shrink-0" />
             <span className="truncate">
-              <span className="sm:hidden">Sincronizar</span>
-              <span className="hidden sm:inline">Sincronizar Calendario</span>
+              <span className="sm:hidden">{isEn ? 'Sync' : 'Sincronizar'}</span>
+              <span className="hidden sm:inline">{isEn ? 'Sync Calendar' : 'Sincronizar Calendario'}</span>
             </span>
           </button>
 
@@ -799,8 +1000,12 @@ export const RemindersModule: React.FC = () => {
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span className="truncate">
-              <span className="sm:hidden">+ Recordatorio</span>
-              <span className="hidden sm:inline">{isDemo ? '+ Registrar mi mascota' : 'Crear Recordatorio'}</span>
+              <span className="sm:hidden">{isEn ? '+ Reminder' : '+ Recordatorio'}</span>
+              <span className="hidden sm:inline">
+                {isDemo
+                  ? (isEn ? '+ Add my pet' : '+ Registrar mi mascota')
+                  : (isEn ? 'New Reminder' : 'Crear Recordatorio')}
+              </span>
             </span>
           </button>
         </div>
@@ -814,7 +1019,7 @@ export const RemindersModule: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-mono font-bold tracking-wider text-stone-800 dark:text-stone-100 uppercase flex items-center gap-1.5 drop-shadow-2xs">
                 <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                PROTECCIÓN PREVENTIVA INTEGRAL
+                {isEn ? 'COMPREHENSIVE PREVENTIVE PROTECTION' : 'PROTECCIÓN PREVENTIVA INTEGRAL'}
               </span>
               <span className="sm:hidden text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded-md bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shadow-2xs">
                 {activeShieldIndex + 1}/3
@@ -835,7 +1040,7 @@ export const RemindersModule: React.FC = () => {
                         ? 'w-4 h-1.5 bg-[#143826] dark:bg-emerald-400'
                         : 'w-1.5 h-1.5 bg-stone-300 dark:bg-stone-600 hover:bg-stone-400'
                     }`}
-                    aria-label={`Ver pilar ${idx + 1}`}
+                    aria-label={isEn ? `View pillar ${idx + 1}` : `Ver pilar ${idx + 1}`}
                   />
                 ))}
               </div>
@@ -850,8 +1055,8 @@ export const RemindersModule: React.FC = () => {
                     ? 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-200 shadow-2xs hover:border-[#143826] active:scale-90 cursor-pointer'
                     : 'bg-stone-100/60 dark:bg-stone-800/40 border-stone-200/40 text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-40'
                 }`}
-                aria-label="Pilar anterior"
-                title="Deslizar al pilar anterior"
+                aria-label={isEn ? 'Previous pillar' : 'Pilar anterior'}
+                title={isEn ? 'Scroll to previous pillar' : 'Deslizar al pilar anterior'}
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -866,8 +1071,8 @@ export const RemindersModule: React.FC = () => {
                     ? 'bg-white dark:bg-stone-900 border-emerald-400/80 dark:border-emerald-700 text-[#143826] dark:text-emerald-300 shadow-2xs hover:border-[#143826] active:scale-90 cursor-pointer ring-2 ring-emerald-500/10'
                     : 'bg-stone-100/60 dark:bg-stone-800/40 border-stone-200/40 text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-40'
                 }`}
-                aria-label="Pilar siguiente"
-                title="Deslizar al siguiente pilar"
+                aria-label={isEn ? 'Next pillar' : 'Pilar siguiente'}
+                title={isEn ? 'Scroll to next pillar' : 'Deslizar al siguiente pilar'}
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -894,28 +1099,32 @@ export const RemindersModule: React.FC = () => {
                       : 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
                   }`}>
                     {shieldPillars.vaccineDays !== null && shieldPillars.vaccineDays < 0
-                      ? 'Refuerzo Vencido'
-                      : 'Vigente / Protegido'}
+                      ? (isEn ? 'Booster Overdue' : 'Refuerzo Vencido')
+                      : (isEn ? 'Up to Date / Protected' : 'Vigente / Protegido')}
                   </span>
                 </div>
 
                 <div>
                   <span className="text-[10px] font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
-                    VACUNAS ESENCIALES
+                    {isEn ? 'CORE VACCINES' : 'VACUNAS ESENCIALES'}
                   </span>
                   <p className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm mt-0.5 truncate">
                     {shieldPillars.nextVaccine
                       ? shieldPillars.nextVaccine.name
-                      : `${petAgeInfo.label}: Esquema al día`}
+                      : (isEn ? `${petAgeInfo.label}: Schedule up to date` : `${petAgeInfo.label}: Esquema al día`)}
                   </p>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
                     {shieldPillars.nextVaccine
                       ? shieldPillars.vaccineDays === 0
-                        ? '¡Aplicación programada hoy!'
+                        ? (isEn ? 'Scheduled for today!' : '¡Aplicación programada hoy!')
                         : shieldPillars.vaccineDays! > 0
-                        ? `Próxima en ${shieldPillars.vaccineDays} días (${shieldPillars.nextVaccine.dueDate})`
-                        : `Vencida hace ${Math.abs(shieldPillars.vaccineDays!)} días`
-                      : 'Cobertura anual activa'}
+                        ? (isEn
+                            ? `Next in ${shieldPillars.vaccineDays} days (${formatDisplayDate(shieldPillars.nextVaccine.dueDate)})`
+                            : `Próxima en ${shieldPillars.vaccineDays} días (${formatDisplayDate(shieldPillars.nextVaccine.dueDate)})`)
+                        : (isEn
+                            ? `Overdue by ${Math.abs(shieldPillars.vaccineDays!)} days`
+                            : `Vencida hace ${Math.abs(shieldPillars.vaccineDays!)} días`)
+                      : (isEn ? 'Active annual coverage' : 'Cobertura anual activa')}
                   </p>
                 </div>
               </div>
@@ -929,27 +1138,27 @@ export const RemindersModule: React.FC = () => {
                   <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800">
                     {shieldPillars.fleaDays !== null
                       ? shieldPillars.fleaDays < 0
-                        ? `Vencido (${Math.abs(shieldPillars.fleaDays)}d)`
+                        ? (isEn ? `Overdue (${Math.abs(shieldPillars.fleaDays)}d)` : `Vencido (${Math.abs(shieldPillars.fleaDays)}d)`)
                         : shieldPillars.fleaDays === 0
-                        ? '¡Toca Hoy!'
-                        : `Faltan ${shieldPillars.fleaDays} días`
-                      : 'Al día'}
+                        ? (isEn ? 'Due Today!' : '¡Toca Hoy!')
+                        : (isEn ? `In ${shieldPillars.fleaDays} days` : `Faltan ${shieldPillars.fleaDays} días`)
+                      : (isEn ? 'Up to Date' : 'Al día')}
                   </span>
                 </div>
 
                 <div>
                   <span className="text-[10px] font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
-                    PROTECCIÓN CONTRA PULGAS Y GARRAPATAS
+                    {isEn ? 'FLEA & TICK PROTECTION' : 'PROTECCIÓN CONTRA PULGAS Y GARRAPATAS'}
                   </span>
                   <p className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm mt-0.5 truncate">
                     {shieldPillars.nextFlea
                       ? shieldPillars.nextFlea.name
-                      : 'Barrera Ectoparasitaria'}
+                      : (isEn ? 'Ectoparasite Shield' : 'Barrera Ectoparasitaria')}
                   </p>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
                     {shieldPillars.nextFlea
-                      ? `Fecha: ${shieldPillars.nextFlea.dueDate}`
-                      : 'Ciclo preventivo cada 30 días'}
+                      ? (isEn ? `Date: ${formatDisplayDate(shieldPillars.nextFlea.dueDate)}` : `Fecha: ${formatDisplayDate(shieldPillars.nextFlea.dueDate)}`)
+                      : (isEn ? 'Preventive cycle every 30 days' : 'Ciclo preventivo cada 30 días')}
                   </p>
                 </div>
               </div>
@@ -963,25 +1172,27 @@ export const RemindersModule: React.FC = () => {
                   <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800">
                     {shieldPillars.dewormDays !== null
                       ? shieldPillars.dewormDays < 0
-                        ? `Vencido (${Math.abs(shieldPillars.dewormDays)}d)`
-                        : `Faltan ${shieldPillars.dewormDays} días`
-                      : 'Ciclo Trimestral'}
+                        ? (isEn ? `Overdue (${Math.abs(shieldPillars.dewormDays)}d)` : `Vencido (${Math.abs(shieldPillars.dewormDays)}d)`)
+                        : shieldPillars.dewormDays === 0
+                        ? (isEn ? 'Due Today!' : '¡Toca Hoy!')
+                        : (isEn ? `In ${shieldPillars.dewormDays} days` : `Faltan ${shieldPillars.dewormDays} días`)
+                      : (isEn ? 'Quarterly Cycle' : 'Ciclo Trimestral')}
                   </span>
                 </div>
 
                 <div>
                   <span className="text-[10px] font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
-                    DESPARASITACIÓN INTERNA
+                    {isEn ? 'INTERNAL DEWORMING' : 'DESPARASITACIÓN INTERNA'}
                   </span>
                   <p className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm mt-0.5 truncate">
                     {shieldPillars.nextDeworm
                       ? shieldPillars.nextDeworm.name
-                      : 'Control Gastrointestinal'}
+                      : (isEn ? 'Gastrointestinal Control' : 'Control Gastrointestinal')}
                   </p>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
                     {shieldPillars.nextDeworm
-                      ? `Programado: ${shieldPillars.nextDeworm.dueDate}`
-                      : 'Pauta oral cada 90 días'}
+                      ? (isEn ? `Scheduled: ${formatDisplayDate(shieldPillars.nextDeworm.dueDate)}` : `Programado: ${formatDisplayDate(shieldPillars.nextDeworm.dueDate)}`)
+                      : (isEn ? 'Oral protocol every 90 days' : 'Pauta oral cada 90 días')}
                   </p>
                 </div>
               </div>
@@ -998,10 +1209,14 @@ export const RemindersModule: React.FC = () => {
             </div>
             <div>
               <h4 className="font-heading font-black text-red-950 dark:text-red-200 text-xs sm:text-sm">
-                ⚠️ Tienes {totalOverdue} recordatorio(s) vencido(s)
+                {isEn
+                  ? `⚠️ You have ${totalOverdue} overdue reminder${totalOverdue === 1 ? '' : 's'}`
+                  : `⚠️ Tienes ${totalOverdue} recordatorio(s) vencido(s)`}
               </h4>
               <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
-                Haz clic en el círculo (⭕) para completarlos y reprogramar el siguiente ciclo automáticamente.
+                {isEn
+                  ? 'Click the circle (⭕) to mark them complete and automatically schedule the next cycle.'
+                  : 'Haz clic en el círculo (⭕) para completarlos y reprogramar el siguiente ciclo automáticamente.'}
               </p>
             </div>
           </div>
@@ -1010,7 +1225,7 @@ export const RemindersModule: React.FC = () => {
             onClick={() => setFilter('pending')}
             className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl transition-all cursor-pointer shrink-0 shadow-2xs"
           >
-            Ver Pendientes ({totalOverdue})
+            {isEn ? `View Pending (${totalOverdue})` : `Ver Pendientes (${totalOverdue})`}
           </button>
         </div>
       )}
@@ -1039,26 +1254,36 @@ export const RemindersModule: React.FC = () => {
                     </span>
                     <div>
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300/90 block">
-                        DERMATOLOGÍA & MANTO
+                        {isEn ? 'DERMATOLOGY & COAT' : 'DERMATOLOGÍA & MANTO'}
                       </span>
                       <h4 className="font-heading font-extrabold text-base sm:text-lg text-white">
-                        Control de Baño e Higiene de {pet.name}
+                        {isEn ? `${pet.name}'s Bath & Hygiene Control` : `Control de Baño e Higiene de ${pet.name}`}
                       </h4>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap gap-2.5 pt-1">
                     <div className="bg-emerald-950/50 rounded-xl px-3 py-1.5 border border-emerald-500/20 text-xs">
-                      <span className="text-emerald-200/80 block text-[10px] font-mono uppercase font-bold">Último Baño</span>
+                      <span className="text-emerald-200/80 block text-[10px] font-mono uppercase font-bold">
+                        {isEn ? 'Last Bath' : 'Último Baño'}
+                      </span>
                       <strong className="text-white font-extrabold text-xs">
-                        {lastBath ? `${lastBath.date} (${daysSinceLastBath === 0 ? 'Hoy' : `hace ${daysSinceLastBath}d`})` : 'Sin registros'}
+                        {lastBath
+                          ? `${formatDisplayDate(lastBath.date)} (${
+                              daysSinceLastBath === 0
+                                ? (isEn ? 'Today' : 'Hoy')
+                                : (isEn ? `${daysSinceLastBath}d ago` : `hace ${daysSinceLastBath}d`)
+                            })`
+                          : (isEn ? 'No records' : 'Sin registros')}
                       </strong>
                     </div>
 
                     <div className="bg-emerald-950/50 rounded-xl px-3 py-1.5 border border-emerald-500/20 text-xs">
-                      <span className="text-emerald-200/80 block text-[10px] font-mono uppercase font-bold">Próximo Baño</span>
+                      <span className="text-emerald-200/80 block text-[10px] font-mono uppercase font-bold">
+                        {isEn ? 'Next Bath' : 'Próximo Baño'}
+                      </span>
                       <strong className="text-amber-300 font-extrabold text-xs">
-                        {nextBathReminder ? nextBathReminder.dueDate : 'Por programar'}
+                        {nextBathReminder ? formatDisplayDate(nextBathReminder.dueDate) : (isEn ? 'Not scheduled' : 'Por programar')}
                       </strong>
                     </div>
                   </div>
@@ -1070,7 +1295,11 @@ export const RemindersModule: React.FC = () => {
                   className="px-4 py-2.5 bg-white text-[#143826] hover:bg-emerald-50 font-extrabold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-2 shrink-0"
                 >
                   <Droplets className="w-4 h-4 text-emerald-700" />
-                  <span>{isDemo ? '+ Registrar mi mascota' : 'Registrar Baño Realizado Hoy'}</span>
+                  <span>
+                    {isDemo
+                      ? (isEn ? '+ Add my pet' : '+ Registrar mi mascota')
+                      : (isEn ? 'Log Bath Done Today' : 'Registrar Baño Realizado Hoy')}
+                  </span>
                 </button>
               </div>
             </div>
@@ -1078,47 +1307,82 @@ export const RemindersModule: React.FC = () => {
             <div className="p-4 sm:p-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 shadow-2xs space-y-3">
               <div>
                 <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
-                  AGENDA RÁPIDA DE PELUQUERÍA
+                  {isEn ? 'QUICK GROOMING SCHEDULE' : 'AGENDA RÁPIDA DE PELUQUERÍA'}
                 </span>
                 <h5 className="text-xs font-extrabold text-stone-900 dark:text-stone-100 mt-0.5">
-                  Plantillas Rápidas de Higiene & Grooming
+                  {isEn ? 'Quick Hygiene & Grooming Templates' : 'Plantillas Rápidas de Higiene & Grooming'}
                 </h5>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => addQuickBathTemplate('Baño Rutinario con Agua y Shampoo', 'routine', 21, 'Shampoo neutro canino')}
+                  onClick={() =>
+                    addQuickBathTemplate(
+                      isEn ? 'Routine Water & Shampoo Bath' : 'Baño Rutinario con Agua y Shampoo',
+                      'routine',
+                      21,
+                      isEn ? 'Neutral pet shampoo' : 'Shampoo neutro canino'
+                    )
+                  }
                   className="px-3 py-1.5 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-800 dark:text-stone-200 transition-all cursor-pointer"
                 >
-                  🧼 + Baño Rutinario (21d)
+                  {isEn ? '🧼 + Routine Bath (21d)' : '🧼 + Baño Rutinario (21d)'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => addQuickBathTemplate('Baño Medicado / Dermatológico', 'medicated', 7, 'Shampoo clorhexidina o hipoalergénico')}
+                  onClick={() =>
+                    addQuickBathTemplate(
+                      isEn ? 'Medicated / Dermatological Bath' : 'Baño Medicado / Dermatológico',
+                      'medicated',
+                      7,
+                      isEn ? 'Chlorhexidine or hypoallergenic shampoo' : 'Shampoo clorhexidina o hipoalergénico'
+                    )
+                  }
                   className="px-3 py-1.5 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-800 dark:text-stone-200 transition-all cursor-pointer"
                 >
-                  🧴 + Baño Medicado (7d)
+                  {isEn ? '🧴 + Medicated Bath (7d)' : '🧴 + Baño Medicado (7d)'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => addQuickBathTemplate('Peluquería y Corte de Pelo', 'grooming', 45, 'Servicio completo de peluquería')}
+                  onClick={() =>
+                    addQuickBathTemplate(
+                      isEn ? 'Full Grooming & Haircut' : 'Peluquería y Corte de Pelo',
+                      'grooming',
+                      45,
+                      isEn ? 'Full grooming service' : 'Servicio completo de peluquería'
+                    )
+                  }
                   className="px-3 py-1.5 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-800 dark:text-stone-200 transition-all cursor-pointer"
                 >
-                  ✂️ + Peluquería & Corte (45d)
+                  {isEn ? '✂️ + Grooming & Trim (45d)' : '✂️ + Peluquería & Corte (45d)'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => addQuickBathTemplate('Corte de Uñas e Higiene de Oídos', 'routine', 15, 'Cortaúñas + solución auricular')}
+                  onClick={() =>
+                    addQuickBathTemplate(
+                      isEn ? 'Nail Trim & Ear Cleaning' : 'Corte de Uñas e Higiene de Oídos',
+                      'routine',
+                      15,
+                      isEn ? 'Nail clippers + ear cleansing solution' : 'Cortaúñas + solución auricular'
+                    )
+                  }
                   className="px-3 py-1.5 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-800 dark:text-stone-200 transition-all cursor-pointer"
                 >
-                  💅 + Uñas & Oídos (15d)
+                  {isEn ? '💅 + Nails & Ears (15d)' : '💅 + Uñas & Oídos (15d)'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => addQuickBathTemplate('Cepillado Profundo de Pelaje', 'dry_wash', 3, 'Peine o cepillo deslanador')}
+                  onClick={() =>
+                    addQuickBathTemplate(
+                      isEn ? 'Deep Coat Brushing' : 'Cepillado Profundo de Pelaje',
+                      'dry_wash',
+                      3,
+                      isEn ? 'Deshedding comb or slicker brush' : 'Peine o cepillo deslanador'
+                    )
+                  }
                   className="px-3 py-1.5 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-800 dark:text-stone-200 transition-all cursor-pointer"
                 >
-                  🪮 + Cepillado (3d)
+                  {isEn ? '🪮 + Brushing (3d)' : '🪮 + Cepillado (3d)'}
                 </button>
               </div>
             </div>
@@ -1129,10 +1393,10 @@ export const RemindersModule: React.FC = () => {
                 <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
                   <div>
                     <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
-                      AGENDA PRÓXIMA
+                      {isEn ? 'UPCOMING SCHEDULE' : 'AGENDA PRÓXIMA'}
                     </span>
                     <h5 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-sm">
-                      Recordatorios de Baño Programados
+                      {isEn ? 'Scheduled Bath Reminders' : 'Recordatorios de Baño Programados'}
                     </h5>
                   </div>
                   <span className="text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
@@ -1142,7 +1406,9 @@ export const RemindersModule: React.FC = () => {
 
                 {filteredBathReminders.length === 0 ? (
                   <p className="text-xs text-stone-500 dark:text-stone-400 text-center py-6">
-                    No hay próximos recordatorios de baño programados.
+                    {isEn
+                      ? 'No upcoming bath reminders scheduled.'
+                      : 'No hay próximos recordatorios de baño programados.'}
                   </p>
                 ) : (
                   <div className="space-y-2.5">
@@ -1170,7 +1436,7 @@ export const RemindersModule: React.FC = () => {
                               </button>
                               <div>
                                 <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border bg-blue-50 text-blue-800 border-blue-200/90">
-                                  🛁 Baño
+                                  {isEn ? '🛁 Bath' : '🛁 Baño'}
                                 </span>
                                 <h4 className={`font-heading font-black text-stone-900 dark:text-stone-100 text-sm mt-1 ${rem.completed ? 'line-through text-stone-400' : ''}`}>
                                   {rem.name}
@@ -1184,7 +1450,7 @@ export const RemindersModule: React.FC = () => {
 
                           <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800 pl-7">
                             <span className="text-xs font-mono text-stone-500 flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5 text-stone-400" /> {rem.dueDate}
+                              <Calendar className="w-3.5 h-3.5 text-stone-400" /> {formatDisplayDate(rem.dueDate)}
                             </span>
                             <div className="flex items-center gap-2">
                               <button
@@ -1206,7 +1472,7 @@ export const RemindersModule: React.FC = () => {
                                     }}
                                     className="px-2 py-0.5 bg-red-600 text-white rounded-md text-[10px] font-bold cursor-pointer"
                                   >
-                                    Sí
+                                    {isEn ? 'Yes' : 'Sí'}
                                   </button>
                                   <button
                                     type="button"
@@ -1221,6 +1487,7 @@ export const RemindersModule: React.FC = () => {
                                   type="button"
                                   onClick={() => setConfirmDeleteId(rem.id)}
                                   className="text-stone-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                                  title={isEn ? 'Delete reminder' : 'Eliminar recordatorio'}
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -1239,14 +1506,14 @@ export const RemindersModule: React.FC = () => {
                 <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
                   <div>
                     <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
-                      BITÁCORA DERMATOLÓGICA
+                      {isEn ? 'DERMATOLOGY LOG' : 'BITÁCORA DERMATOLÓGICA'}
                     </span>
                     <h5 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-sm">
-                      Historial de Baños de {pet.name}
+                      {isEn ? `${pet.name}'s Bath History` : `Historial de Baños de ${pet.name}`}
                     </h5>
                   </div>
                   <span className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-0.5 rounded-full border border-teal-200 dark:border-teal-800">
-                    {sortedBathLogs.length} realizados
+                    {sortedBathLogs.length} {isEn ? 'logged' : 'realizados'}
                   </span>
                 </div>
 
@@ -1254,16 +1521,20 @@ export const RemindersModule: React.FC = () => {
                   <div className="text-center py-6 space-y-1.5">
                     <Droplets className="w-8 h-8 text-teal-400 mx-auto opacity-60" />
                     <p className="text-xs font-bold text-stone-700 dark:text-stone-300">
-                      Sin baños registrados aún
+                      {isEn ? 'No baths logged yet' : 'Sin baños registrados aún'}
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
                     {sortedBathLogs.map(log => {
                       const typeName =
-                        log.type === 'routine' ? 'Baño Rutinario' :
-                        log.type === 'medicated' ? 'Baño Medicado' :
-                        log.type === 'dry_wash' ? 'Baño en Seco' : 'Peluquería Completa';
+                        log.type === 'routine'
+                          ? (isEn ? 'Routine Bath' : 'Baño Rutinario')
+                          : log.type === 'medicated'
+                          ? (isEn ? 'Medicated Bath' : 'Baño Medicado')
+                          : log.type === 'dry_wash'
+                          ? (isEn ? 'Dry Bath' : 'Baño en Seco')
+                          : (isEn ? 'Full Grooming' : 'Peluquería Completa');
 
                       return (
                         <div key={log.id} className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-3">
@@ -1272,7 +1543,7 @@ export const RemindersModule: React.FC = () => {
                               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/80 uppercase">
                                 {typeName}
                               </span>
-                              <span className="text-xs font-mono font-bold text-stone-900 dark:text-stone-100">{log.date}</span>
+                              <span className="text-xs font-mono font-bold text-stone-900 dark:text-stone-100">{formatDisplayDate(log.date)}</span>
                             </div>
                             {log.shampooUsed && (
                               <p className="text-xs text-stone-600 dark:text-stone-300">
@@ -1284,7 +1555,7 @@ export const RemindersModule: React.FC = () => {
                             type="button"
                             onClick={() => deleteBathLog(log.id)}
                             className="p-1.5 rounded-lg hover:bg-red-50 text-stone-400 hover:text-red-600 transition-colors cursor-pointer"
-                            title="Eliminar del historial"
+                            title={isEn ? 'Delete from history' : 'Eliminar del historial'}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1308,14 +1579,14 @@ export const RemindersModule: React.FC = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-3">
                   <div>
                     <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
-                      SEGUIMIENTO CLÍNICO ACTIVO
+                      {isEn ? 'ACTIVE CLINICAL TRACKING' : 'SEGUIMIENTO CLÍNICO ACTIVO'}
                     </span>
                     <div className="flex items-center gap-2 mt-0.5">
                       <h4 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-base">
-                        Próximos Refuerzos & Hitos de Salud
+                        {isEn ? 'Upcoming Boosters & Health Milestones' : 'Próximos Refuerzos & Hitos de Salud'}
                       </h4>
                       <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-                        {healthReminders.filter(r => !r.completed).length} activos
+                        {healthReminders.filter(r => !r.completed).length} {isEn ? 'active' : 'activos'}
                       </span>
                     </div>
                   </div>
@@ -1330,7 +1601,7 @@ export const RemindersModule: React.FC = () => {
                           : 'text-stone-500 hover:text-stone-800 dark:text-stone-400'
                       }`}
                     >
-                      Todos ({healthReminders.length})
+                      {isEn ? `All (${healthReminders.length})` : `Todos (${healthReminders.length})`}
                     </button>
                     <button
                       type="button"
@@ -1341,7 +1612,9 @@ export const RemindersModule: React.FC = () => {
                           : 'text-stone-500 hover:text-stone-800 dark:text-stone-400'
                       }`}
                     >
-                      Pendientes ({healthReminders.filter(r => !r.completed).length})
+                      {isEn
+                        ? `Pending (${healthReminders.filter(r => !r.completed).length})`
+                        : `Pendientes (${healthReminders.filter(r => !r.completed).length})`}
                     </button>
                     <button
                       type="button"
@@ -1352,7 +1625,9 @@ export const RemindersModule: React.FC = () => {
                           : 'text-stone-500 hover:text-stone-800 dark:text-stone-400'
                       }`}
                     >
-                      Listos ({healthReminders.filter(r => r.completed).length})
+                      {isEn
+                        ? `Completed (${healthReminders.filter(r => r.completed).length})`
+                        : `Listos (${healthReminders.filter(r => r.completed).length})`}
                     </button>
                   </div>
                 </div>
@@ -1364,13 +1639,15 @@ export const RemindersModule: React.FC = () => {
                     </div>
                     <h4 className="font-heading font-extrabold text-stone-800 dark:text-stone-200 text-sm">
                       {filter === 'all'
-                        ? 'Sin vacunas ni refuerzos programados'
+                        ? (isEn ? 'No vaccines or boosters scheduled' : 'Sin vacunas ni refuerzos programados')
                         : filter === 'pending'
-                        ? '¡No tienes refuerzos pendientes!'
-                        : 'Aún no hay registros completados'}
+                        ? (isEn ? 'No pending boosters!' : '¡No tienes refuerzos pendientes!')
+                        : (isEn ? 'No completed records yet' : 'Aún no hay registros completados')}
                     </h4>
                     <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
-                      Usa el botón "+ Recordatorio" o las recomendaciones de salud al pie para agendar en 1 clic.
+                      {isEn
+                        ? 'Use the "+ Reminder" button or the recommended preventive protocols below to schedule in 1 click.'
+                        : 'Usa el botón "+ Recordatorio" o las recomendaciones de salud al pie para agendar en 1 clic.'}
                     </p>
                   </div>
                 ) : (
@@ -1397,7 +1674,11 @@ export const RemindersModule: React.FC = () => {
                                 type="button"
                                 onClick={() => handleAttemptToggle(rem)}
                                 className="mt-0.5 text-stone-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer transition-colors shrink-0"
-                                title={rem.completed ? 'Marcar como pendiente' : 'Marcar como completado'}
+                                title={
+                                  rem.completed
+                                    ? (isEn ? 'Mark as pending' : 'Marcar como pendiente')
+                                    : (isEn ? 'Mark as completed' : 'Marcar como completado')
+                                }
                               >
                                 {rem.completed ? (
                                   <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
@@ -1441,7 +1722,7 @@ export const RemindersModule: React.FC = () => {
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100 dark:border-stone-800 pl-8">
                             <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-stone-600 dark:text-stone-400">
                               <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                              {rem.dueDate}
+                              {formatDisplayDate(rem.dueDate)}
                             </span>
 
                             <div className="flex items-center gap-2">
@@ -1449,7 +1730,7 @@ export const RemindersModule: React.FC = () => {
                                 type="button"
                                 onClick={() => handleSendWhatsAppReminder(rem)}
                                 className="bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-3xs cursor-pointer active:scale-95 transition-all"
-                                title="Enviar recordatorio clínico por WhatsApp"
+                                title={isEn ? 'Send clinical reminder via WhatsApp' : 'Enviar recordatorio clínico por WhatsApp'}
                               >
                                 <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                 <span>WhatsApp</span>
@@ -1459,15 +1740,15 @@ export const RemindersModule: React.FC = () => {
                                 type="button"
                                 onClick={() => exportToCalendar(rem)}
                                 className="px-2.5 py-1.5 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
-                                title="Añadir a mi Calendario (Google / Apple)"
+                                title={isEn ? 'Add to my Calendar (Google / Apple)' : 'Añadir a mi Calendario (Google / Apple)'}
                               >
                                 <Calendar className="w-3.5 h-3.5 text-stone-500" />
-                                <span className="hidden sm:inline">Añadir a Calendario</span>
+                                <span className="hidden sm:inline">{isEn ? 'Add to Calendar' : 'Añadir a Calendario'}</span>
                               </button>
 
                               {isConfirming ? (
                                 <div className="flex items-center gap-1 bg-red-50 dark:bg-red-950/60 px-2 py-1 rounded-xl border border-red-200 dark:border-red-900">
-                                  <span className="text-[10px] font-bold text-red-700 dark:text-red-300">¿Borrar?</span>
+                                  <span className="text-[10px] font-bold text-red-700 dark:text-red-300">{isEn ? 'Delete?' : '¿Borrar?'}</span>
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -1476,7 +1757,7 @@ export const RemindersModule: React.FC = () => {
                                     }}
                                     className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded-md text-[10px] font-bold cursor-pointer"
                                   >
-                                    Sí
+                                    {isEn ? 'Yes' : 'Sí'}
                                   </button>
                                   <button
                                     type="button"
@@ -1491,7 +1772,7 @@ export const RemindersModule: React.FC = () => {
                                   type="button"
                                   onClick={() => setConfirmDeleteId(rem.id)}
                                   className="text-stone-400 hover:text-red-600 dark:hover:text-red-400 p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
-                                  title="Eliminar este recordatorio"
+                                  title={isEn ? 'Delete this reminder' : 'Eliminar este recordatorio'}
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -1512,7 +1793,7 @@ export const RemindersModule: React.FC = () => {
                       className="text-[11px] font-bold text-stone-400 hover:text-red-600 transition-colors flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
-                      <span>Vaciar lista de recordatorios</span>
+                      <span>{isEn ? 'Clear reminder list' : 'Vaciar lista de recordatorios'}</span>
                     </button>
                   </div>
                 )}
@@ -1525,7 +1806,7 @@ export const RemindersModule: React.FC = () => {
                 <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-2.5">
                   <div>
                     <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
-                      RADAR MENSUAL
+                      {isEn ? 'MONTHLY RADAR' : 'RADAR MENSUAL'}
                     </span>
                     <h4 className="font-heading font-extrabold text-sm text-stone-900 dark:text-stone-100">
                       {monthNames[calMonth]} {calYear}
@@ -1542,13 +1823,13 @@ export const RemindersModule: React.FC = () => {
                       }}
                       className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 font-bold text-[11px] transition-colors cursor-pointer"
                     >
-                      Hoy
+                      {isEn ? 'Today' : 'Hoy'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setMiniCalDate(new Date(calYear, calMonth - 1, 1))}
                       className="p-1.5 rounded-lg bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 text-stone-600 dark:text-stone-300 border border-stone-200/80 dark:border-stone-700 cursor-pointer"
-                      aria-label="Mes anterior"
+                      aria-label={isEn ? 'Previous month' : 'Mes anterior'}
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                     </button>
@@ -1556,7 +1837,7 @@ export const RemindersModule: React.FC = () => {
                       type="button"
                       onClick={() => setMiniCalDate(new Date(calYear, calMonth + 1, 1))}
                       className="p-1.5 rounded-lg bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 text-stone-600 dark:text-stone-300 border border-stone-200/80 dark:border-stone-700 cursor-pointer"
-                      aria-label="Mes siguiente"
+                      aria-label={isEn ? 'Next month' : 'Mes siguiente'}
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
@@ -1628,14 +1909,16 @@ export const RemindersModule: React.FC = () => {
                 <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-mono font-bold text-stone-500 dark:text-stone-400 uppercase">
-                      📅 Día: {selectedMiniDateStr} ({selectedMiniDateEvents.length} evento{selectedMiniDateEvents.length === 1 ? '' : 's'})
+                      {isEn
+                        ? `📅 Day: ${formatDisplayDate(selectedMiniDateStr)} (${selectedMiniDateEvents.length} event${selectedMiniDateEvents.length === 1 ? '' : 's'})`
+                        : `📅 Día: ${formatDisplayDate(selectedMiniDateStr)} (${selectedMiniDateEvents.length} evento${selectedMiniDateEvents.length === 1 ? '' : 's'})`}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleOpenAddModalWithDate(selectedMiniDateStr)}
                       className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
                     >
-                      <Plus className="w-3 h-3" /> Agendar aquí
+                      <Plus className="w-3 h-3" /> {isEn ? 'Schedule here' : 'Agendar aquí'}
                     </button>
                   </div>
 
@@ -1671,15 +1954,17 @@ export const RemindersModule: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-[10px] font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
-                    PLAN PREVENTIVO RECOMENDADO
+                    {isEn ? 'RECOMMENDED PREVENTIVE PLAN' : 'PLAN PREVENTIVO RECOMENDADO'}
                   </span>
                   <h4 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs sm:text-sm">
-                    Esquema Preventivo Oficial ({pet.type === 'dog' ? 'Caninos' : 'Felinos'})
+                    {isEn
+                      ? `Official Preventive Schedule (${pet.type === 'dog' ? 'Canines' : 'Felines'})`
+                      : `Esquema Preventivo Oficial (${pet.type === 'dog' ? 'Caninos' : 'Felinos'})`}
                   </h4>
                 </div>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 self-start sm:self-auto">
-                Etapa: {petAgeInfo.label}
+                {isEn ? 'Stage:' : 'Etapa:'} {petAgeInfo.label}
               </span>
             </div>
 
@@ -1689,17 +1974,23 @@ export const RemindersModule: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-purple-50 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800 uppercase">
-                      💉 Inmunización
+                      {isEn ? '💉 Immunization' : '💉 Inmunización'}
                     </span>
-                    <span className="text-[10px] font-mono font-bold text-stone-500">Anual</span>
+                    <span className="text-[10px] font-mono font-bold text-stone-500">{isEn ? 'Annual' : 'Anual'}</span>
                   </div>
                   <h5 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs">
-                    {pet.type === 'dog' ? 'Antirrábica & Polivalente' : 'Triple Felina & Antirrábica'}
+                    {pet.type === 'dog'
+                      ? (isEn ? 'Rabies & DHPP Core' : 'Antirrábica & Polivalente')
+                      : (isEn ? 'FVRCP & Rabies' : 'Triple Felina & Antirrábica')}
                   </h5>
                   <p className="text-[11px] text-stone-600 dark:text-stone-300 mt-1 leading-snug">
                     {pet.type === 'dog'
-                      ? 'Protección contra rabia, parvovirus, moquillo, adenovirus y leptospirosis.'
-                      : 'Protección contra panleucopenia, rinotraqueitis, calicivirus y rabia.'}
+                      ? (isEn
+                          ? 'Protection against rabies, parvovirus, distemper, adenovirus, and leptospirosis.'
+                          : 'Protección contra rabia, parvovirus, moquillo, adenovirus y leptospirosis.')
+                      : (isEn
+                          ? 'Protection against panleukopenia, rhinotracheitis, calicivirus, and rabies.'
+                          : 'Protección contra panleucopenia, rinotraqueitis, calicivirus y rabia.')}
                   </p>
                 </div>
 
@@ -1708,34 +1999,62 @@ export const RemindersModule: React.FC = () => {
                     <>
                       <button
                         type="button"
-                        onClick={() => addQuickTemplate('Vacuna Antirrábica Anual', 'vaccine', 365, '1 dosis anual')}
+                        onClick={() =>
+                          addQuickTemplate(
+                            isEn ? 'Annual Rabies Vaccine' : 'Vacuna Antirrábica Anual',
+                            'vaccine',
+                            365,
+                            isEn ? '1 annual dose' : '1 dosis anual'
+                          )
+                        }
                         className="w-full py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100/90 text-emerald-900 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/80 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 shadow-2xs"
                       >
-                        <span>+ Agendar Antirrábica</span>
+                        <span>{isEn ? '+ Schedule Rabies' : '+ Agendar Antirrábica'}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => addQuickTemplate('Vacuna Polivalente Canina (Sextuple)', 'vaccine', 365, '1 dosis anual')}
+                        onClick={() =>
+                          addQuickTemplate(
+                            isEn ? 'Canine DHPP+L Core Vaccine' : 'Vacuna Polivalente Canina (Sextuple)',
+                            'vaccine',
+                            365,
+                            isEn ? '1 annual dose' : '1 dosis anual'
+                          )
+                        }
                         className="w-full py-1.5 px-2 bg-purple-50 hover:bg-purple-100/90 text-purple-900 border border-purple-200/80 dark:bg-purple-950/40 dark:text-purple-200 dark:border-purple-800/80 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 shadow-2xs"
                       >
-                        <span>+ Agendar Polivalente</span>
+                        <span>{isEn ? '+ Schedule DHPP' : '+ Agendar Polivalente'}</span>
                       </button>
                     </>
                   ) : (
                     <>
                       <button
                         type="button"
-                        onClick={() => addQuickTemplate('Vacuna Triple Felina RPC', 'vaccine', 365, '1 dosis anual')}
+                        onClick={() =>
+                          addQuickTemplate(
+                            isEn ? 'Feline FVRCP Core Vaccine' : 'Vacuna Triple Felina RPC',
+                            'vaccine',
+                            365,
+                            isEn ? '1 annual dose' : '1 dosis anual'
+                          )
+                        }
                         className="w-full py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100/90 text-emerald-900 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/80 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 shadow-2xs"
                       >
-                        <span>+ Agendar Triple Felina</span>
+                        <span>{isEn ? '+ Schedule FVRCP' : '+ Agendar Triple Felina'}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => addQuickTemplate('Vacuna Antirrábica Felina', 'vaccine', 365, '1 dosis anual')}
+                        onClick={() =>
+                          addQuickTemplate(
+                            isEn ? 'Feline Rabies Vaccine' : 'Vacuna Antirrábica Felina',
+                            'vaccine',
+                            365,
+                            isEn ? '1 annual dose' : '1 dosis anual'
+                          )
+                        }
                         className="w-full py-1.5 px-2 bg-purple-50 hover:bg-purple-100/90 text-purple-900 border border-purple-200/80 dark:bg-purple-950/40 dark:text-purple-200 dark:border-purple-800/80 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 shadow-2xs"
                       >
-                        <span>+ Agendar Antirrábica</span>
+                        <span>{isEn ? '+ Schedule Rabies' : '+ Agendar Antirrábica'}</span>
                       </button>
                     </>
                   )}
@@ -1747,32 +2066,54 @@ export const RemindersModule: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800 uppercase">
-                      🛡️ Antiparasitario
+                      {isEn ? '🛡️ Antiparasitic' : '🛡️ Antiparasitario'}
                     </span>
                     <span className="text-[10px] font-mono font-bold text-stone-500">30d - 90d</span>
                   </div>
                   <h5 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs">
-                    Pipetas, Pastillas & Desparasitante
+                    {isEn ? 'Spot-On, Chewables & Dewormer' : 'Pipetas, Pastillas & Desparasitante'}
                   </h5>
                   <p className="text-[11px] text-stone-600 dark:text-stone-300 mt-1 leading-snug">
-                    Control mensual para pulgas/garrapatas y purga gastrointestinal trimestral según peso corporal.
+                    {isEn
+                      ? 'Monthly flea/tick prevention and quarterly internal deworming based on body weight.'
+                      : 'Control mensual para pulgas/garrapatas y purga gastrointestinal trimestral según peso corporal.'}
                   </p>
                 </div>
 
                 <div className="space-y-1.5 pt-1">
                   <button
                     type="button"
-                    onClick={() => addQuickTemplate(pet.type === 'dog' ? 'Pipeta o Pastilla Antipulgas / Garrapatas' : 'Pipeta Antipulgas Felina', 'deworming', 30, pet.type === 'dog' ? '1 dosis mensual' : '1 pipeta en cuello')}
+                    onClick={() =>
+                      addQuickTemplate(
+                        pet.type === 'dog'
+                          ? (isEn ? 'Flea & Tick Spot-On / Chewable' : 'Pipeta o Pastilla Antipulgas / Garrapatas')
+                          : (isEn ? 'Feline Flea Spot-On' : 'Pipeta Antipulgas Felina'),
+                        'deworming',
+                        30,
+                        pet.type === 'dog'
+                          ? (isEn ? '1 monthly dose' : '1 dosis mensual')
+                          : (isEn ? '1 topical pipette on neck' : '1 pipeta en cuello')
+                      )
+                    }
                     className="w-full py-1.5 px-2 bg-amber-50 hover:bg-amber-100/90 text-amber-900 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800/80 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 shadow-2xs"
                   >
-                    <span>+ Antipulgas (30 días)</span>
+                    <span>{isEn ? '+ Flea & Tick (30 days)' : '+ Antipulgas (30 días)'}</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => addQuickTemplate(pet.type === 'dog' ? 'Desparasitante Interno Oral' : 'Desparasitante Interno Felino', 'deworming', 90, '1 dosis según peso')}
+                    onClick={() =>
+                      addQuickTemplate(
+                        pet.type === 'dog'
+                          ? (isEn ? 'Oral Internal Dewormer' : 'Desparasitante Interno Oral')
+                          : (isEn ? 'Feline Internal Dewormer' : 'Desparasitante Interno Felino'),
+                        'deworming',
+                        90,
+                        isEn ? '1 dose by weight' : '1 dosis según peso'
+                      )
+                    }
                     className="w-full py-1.5 px-2 bg-stone-100 hover:bg-stone-200/90 text-stone-800 border border-stone-200 dark:bg-stone-700/60 dark:text-stone-200 dark:border-stone-600 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 shadow-2xs"
                   >
-                    <span>+ Desparasitación (90 días)</span>
+                    <span>{isEn ? '+ Deworming (90 days)' : '+ Desparasitación (90 días)'}</span>
                   </button>
                 </div>
               </div>
@@ -1782,43 +2123,70 @@ export const RemindersModule: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 uppercase">
-                      🩺 Controles & Salud
+                      {isEn ? '🩺 Checkups & Care' : '🩺 Controles & Salud'}
                     </span>
-                    <span className="text-[10px] font-mono font-bold text-stone-500">Semestral</span>
+                    <span className="text-[10px] font-mono font-bold text-stone-500">{isEn ? 'Semi-Annual' : 'Semestral'}</span>
                   </div>
                   <h5 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs">
-                    {pet.type === 'dog' ? 'Tos de Perreras & Chequeo' : 'Leucemia & Chequeo'}
+                    {pet.type === 'dog'
+                      ? (isEn ? 'Bordetella & Wellness Exam' : 'Tos de Perreras & Chequeo')
+                      : (isEn ? 'FeLV & Wellness Exam' : 'Leucemia & Chequeo')}
                   </h5>
                   <p className="text-[11px] text-stone-600 dark:text-stone-300 mt-1 leading-snug">
                     {pet.type === 'dog'
-                      ? 'Evaluación semestral del bienestar y refuerzo respiratorio.'
-                      : 'Chequeo veterinario preventivo y control de bolas de pelo.'}
+                      ? (isEn
+                          ? 'Semi-annual wellness checkup and respiratory kennel cough booster.'
+                          : 'Evaluación semestral del bienestar y refuerzo respiratorio.')
+                      : (isEn
+                          ? 'Preventive veterinary checkup and feline leukemia (FeLV) protection.'
+                          : 'Chequeo veterinario preventivo y control de bolas de pelo.')}
                   </p>
                 </div>
 
                 <div className="space-y-1.5 pt-1">
                   <button
                     type="button"
-                    onClick={() => addQuickTemplate('Control Veterinario General', 'checkup', 180, 'Chequeo preventivo')}
+                    onClick={() =>
+                      addQuickTemplate(
+                        isEn ? 'General Veterinary Checkup' : 'Control Veterinario General',
+                        'checkup',
+                        180,
+                        isEn ? 'Preventive wellness exam' : 'Chequeo preventivo'
+                      )
+                    }
                     className="w-full py-1.5 px-2 bg-blue-50 hover:bg-blue-100/90 text-blue-900 border border-blue-200/80 dark:bg-blue-950/40 dark:text-blue-200 dark:border-blue-800/80 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 shadow-2xs"
                   >
-                    <span>+ Control Veterinario (180d)</span>
+                    <span>{isEn ? '+ Vet Checkup (180d)' : '+ Control Veterinario (180d)'}</span>
                   </button>
                   {pet.type === 'dog' ? (
                     <button
                       type="button"
-                      onClick={() => addQuickTemplate('Vacuna Contra Tos de Perreras', 'vaccine', 180, '1 dosis semestral')}
+                      onClick={() =>
+                        addQuickTemplate(
+                          isEn ? 'Bordetella (Kennel Cough) Vaccine' : 'Vacuna Contra Tos de Perreras',
+                          'vaccine',
+                          180,
+                          isEn ? '1 semi-annual dose' : '1 dosis semestral'
+                        )
+                      }
                       className="w-full py-1.5 px-2 bg-stone-100 hover:bg-stone-200/90 text-stone-800 border border-stone-200 dark:bg-stone-700/60 dark:text-stone-200 dark:border-stone-600 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 shadow-2xs"
                     >
-                      <span>+ Tos de Perreras (180d)</span>
+                      <span>{isEn ? '+ Bordetella (180d)' : '+ Tos de Perreras (180d)'}</span>
                     </button>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => addQuickTemplate('Vacuna Leucemia Felina', 'vaccine', 365, '1 dosis anual')}
+                      onClick={() =>
+                        addQuickTemplate(
+                          isEn ? 'Feline Leukemia (FeLV) Vaccine' : 'Vacuna Leucemia Felina',
+                          'vaccine',
+                          365,
+                          isEn ? '1 annual dose' : '1 dosis anual'
+                        )
+                      }
                       className="w-full py-1.5 px-2 bg-stone-100 hover:bg-stone-200/90 text-stone-800 border border-stone-200 dark:bg-stone-700/60 dark:text-stone-200 dark:border-stone-600 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 shadow-2xs"
                     >
-                      <span>+ Leucemia FeLV (Anual)</span>
+                      <span>{isEn ? '+ FeLV Leukemia (Annual)' : '+ Leucemia FeLV (Anual)'}</span>
                     </button>
                   )}
                 </div>
@@ -1835,7 +2203,12 @@ export const RemindersModule: React.FC = () => {
           <Info className="w-4 h-4" />
         </div>
         <div className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-          <strong className="font-bold text-stone-900 dark:text-stone-100">Nota Clínica Preventiva:</strong> Este cronograma es una guía de acompañamiento. Nunca mediques ni vacunes a {pet.name} sin prescripción de un médico veterinario colegiado.
+          <strong className="font-bold text-stone-900 dark:text-stone-100">
+            {isEn ? 'Preventive Clinical Note:' : 'Nota Clínica Preventiva:'}
+          </strong>{' '}
+          {isEn
+            ? `This schedule is a companion guide. Never medicate or vaccinate ${pet.name} without a prescription from a licensed veterinarian.`
+            : `Este cronograma es una guía de acompañamiento. Nunca mediques ni vacunes a ${pet.name} sin prescripción de un médico veterinario colegiado.`}
         </div>
       </div>
 
@@ -1850,10 +2223,12 @@ export const RemindersModule: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                    ¿Vaciar todos los recordatorios?
+                    {isEn ? 'Clear all reminders?' : '¿Vaciar todos los recordatorios?'}
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-stone-400">
-                    Se eliminarán todos los recordatorios actuales de {pet.name}.
+                    {isEn
+                      ? `All current reminders for ${pet.name} will be deleted.`
+                      : `Se eliminarán todos los recordatorios actuales de ${pet.name}.`}
                   </p>
                 </div>
               </div>
@@ -1861,6 +2236,7 @@ export const RemindersModule: React.FC = () => {
                 type="button"
                 onClick={() => setShowClearAllModal(false)}
                 className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
+                aria-label={isEn ? 'Close' : 'Cerrar'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1868,7 +2244,9 @@ export const RemindersModule: React.FC = () => {
 
             <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
               <p className="text-xs text-stone-600 dark:text-stone-300 bg-stone-50 dark:bg-stone-900/40 p-3 rounded-xl border border-stone-100 dark:border-stone-800 leading-relaxed">
-                Esta acción borrará las vacunas y fechas registradas de tu mascota para que puedas comenzar con una lista en blanco.
+                {isEn
+                  ? 'This action will remove your pet’s logged vaccines and dates so you can start with a blank list.'
+                  : 'Esta acción borrará las vacunas y fechas registradas de tu mascota para que puedas comenzar con una lista en blanco.'}
               </p>
             </div>
 
@@ -1878,7 +2256,7 @@ export const RemindersModule: React.FC = () => {
                 onClick={() => setShowClearAllModal(false)}
                 className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
               >
-                Cancelar
+                {isEn ? 'Cancel' : 'Cancelar'}
               </button>
               <button
                 type="button"
@@ -1888,7 +2266,7 @@ export const RemindersModule: React.FC = () => {
                 }}
                 className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
               >
-                Sí, vaciar todo
+                {isEn ? 'Yes, clear all' : 'Sí, vaciar todo'}
               </button>
             </div>
           </div>
@@ -1901,12 +2279,13 @@ export const RemindersModule: React.FC = () => {
           <div className="bg-white dark:bg-[#1a231d] rounded-3xl max-w-md w-full shadow-2xl border border-stone-100 dark:border-stone-800 flex flex-col max-h-[90dvh] my-auto overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#1a231d]">
               <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                Confirmar Recordatorio
+                {isEn ? 'Confirm Reminder' : 'Confirmar Recordatorio'}
               </h3>
               <button
                 type="button"
                 onClick={() => setConfirmQuickTemplate(null)}
                 className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
+                aria-label={isEn ? 'Close' : 'Cerrar'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1914,13 +2293,15 @@ export const RemindersModule: React.FC = () => {
 
             <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
               <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800">
-                <p className="text-xs text-stone-600 dark:text-stone-400 mb-1">📌 Tratamiento:</p>
+                <p className="text-xs text-stone-600 dark:text-stone-400 mb-1">
+                  {isEn ? '📌 Treatment:' : '📌 Tratamiento:'}
+                </p>
                 <p className="font-bold text-stone-900 dark:text-stone-100 text-sm">{confirmQuickTemplate.name}</p>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  📅 Fecha programada:
+                  {isEn ? '📅 Scheduled date:' : '📅 Fecha programada:'}
                 </label>
                 <input
                   type="date"
@@ -1932,13 +2313,17 @@ export const RemindersModule: React.FC = () => {
                   className="w-full px-3 py-2.5 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden text-sm font-bold"
                 />
                 <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-                  Sugerido: {confirmQuickTemplate.calculatedDate} (+{confirmQuickTemplate.days} días)
+                  {isEn
+                    ? `Suggested: ${formatDisplayDate(confirmQuickTemplate.calculatedDate)} (+${confirmQuickTemplate.days} days)`
+                    : `Sugerido: ${formatDisplayDate(confirmQuickTemplate.calculatedDate)} (+${confirmQuickTemplate.days} días)`}
                 </p>
               </div>
 
               {confirmQuickTemplate.dosage && (
                 <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800">
-                  <p className="text-xs text-stone-600 dark:text-stone-400 mb-1">💊 Dosis / Pauta:</p>
+                  <p className="text-xs text-stone-600 dark:text-stone-400 mb-1">
+                    {isEn ? '💊 Dosage / Schedule:' : '💊 Dosis / Pauta:'}
+                  </p>
                   <p className="font-bold text-amber-900 dark:text-amber-300 text-sm">{confirmQuickTemplate.dosage}</p>
                 </div>
               )}
@@ -1950,14 +2335,14 @@ export const RemindersModule: React.FC = () => {
                 onClick={() => setConfirmQuickTemplate(null)}
                 className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
               >
-                Cancelar
+                {isEn ? 'Cancel' : 'Cancelar'}
               </button>
               <button
                 type="button"
                 onClick={confirmQuickTemplateCreate}
                 className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
               >
-                Confirmar y Agendar
+                {isEn ? 'Confirm & Schedule' : 'Confirmar y Agendar'}
               </button>
             </div>
           </div>
@@ -1970,12 +2355,13 @@ export const RemindersModule: React.FC = () => {
           <div className="bg-white dark:bg-[#1a231d] rounded-3xl max-w-md w-full shadow-2xl border border-stone-100 dark:border-stone-800 flex flex-col max-h-[90dvh] my-auto overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#1a231d]">
               <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                Nuevo Recordatorio de Salud
+                {isEn ? 'New Health Reminder' : 'Nuevo Recordatorio de Salud'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
                 className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
+                aria-label={isEn ? 'Close' : 'Cerrar'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1985,21 +2371,25 @@ export const RemindersModule: React.FC = () => {
               <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs flex-1">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Categoría *</label>
+                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Category *' : 'Categoría *'}
+                    </label>
                     <select
                       value={form.type}
                       onChange={e => setForm({ ...form, type: e.target.value as Reminder['type'] })}
                       className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden font-bold"
                     >
-                      <option value="vaccine">💉 Vacuna</option>
-                      <option value="deworming">🧴 Antipulgas / Desparasitante</option>
-                      <option value="medication">💊 Medicamento</option>
-                      <option value="checkup">🩺 Control Veterinario</option>
-                      <option value="bath">🛁 Baño & Grooming</option>
+                      <option value="vaccine">{isEn ? '💉 Vaccine' : '💉 Vacuna'}</option>
+                      <option value="deworming">{isEn ? '🧴 Flea & Tick / Dewormer' : '🧴 Antipulgas / Desparasitante'}</option>
+                      <option value="medication">{isEn ? '💊 Medication' : '💊 Medicamento'}</option>
+                      <option value="checkup">{isEn ? '🩺 Vet Checkup' : '🩺 Control Veterinario'}</option>
+                      <option value="bath">{isEn ? '🛁 Bath & Grooming' : '🛁 Baño & Grooming'}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Fecha Programada *</label>
+                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Scheduled Date *' : 'Fecha Programada *'}
+                    </label>
                     <input
                       type="date"
                       required
@@ -2011,11 +2401,13 @@ export const RemindersModule: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Nombre de la vacuna o tratamiento *</label>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Vaccine or treatment name *' : 'Nombre de la vacuna o tratamiento *'}
+                  </label>
                   <input
                     type="text"
                     required
-                    placeholder="Ej. Vacuna Séxtuple, Pipeta Mensual..."
+                    placeholder={isEn ? 'e.g. DHPP Booster, Monthly Flea Spot-On...' : 'Ej. Vacuna Séxtuple, Pipeta Mensual...'}
                     value={form.name}
                     onChange={e => setForm({ ...form, name: e.target.value })}
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -2023,10 +2415,12 @@ export const RemindersModule: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Dosis / Pauta</label>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Dosage / Schedule' : 'Dosis / Pauta'}
+                  </label>
                   <input
                     type="text"
-                    placeholder="Ej. 1 tableta masticable, 1 ml..."
+                    placeholder={isEn ? 'e.g. 1 chewable tablet, 1 ml...' : 'Ej. 1 tableta masticable, 1 ml...'}
                     value={form.dosage}
                     onChange={e => setForm({ ...form, dosage: e.target.value })}
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -2034,10 +2428,12 @@ export const RemindersModule: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Notas adicionales (opcional)</label>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Additional notes (optional)' : 'Notas adicionales (opcional)'}
+                  </label>
                   <input
                     type="text"
-                    placeholder="Indicaciones o clínica veterinaria"
+                    placeholder={isEn ? 'Instructions or veterinary clinic' : 'Indicaciones o clínica veterinaria'}
                     value={form.notes}
                     onChange={e => setForm({ ...form, notes: e.target.value })}
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
@@ -2051,13 +2447,13 @@ export const RemindersModule: React.FC = () => {
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
                 >
-                  Cancelar
+                  {isEn ? 'Cancel' : 'Cancelar'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
                 >
-                  Guardar Recordatorio
+                  {isEn ? 'Save Reminder' : 'Guardar Recordatorio'}
                 </button>
               </div>
             </form>
@@ -2075,13 +2471,14 @@ export const RemindersModule: React.FC = () => {
                   <Droplets className="w-5 h-5" />
                 </span>
                 <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                  Registrar Baño de {pet.name}
+                  {isEn ? `Log Bath for ${pet.name}` : `Registrar Baño de ${pet.name}`}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowBathModal(false)}
                 className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
+                aria-label={isEn ? 'Close' : 'Cerrar'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2091,7 +2488,9 @@ export const RemindersModule: React.FC = () => {
               <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs flex-1">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Fecha del Baño *</label>
+                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Bath Date *' : 'Fecha del Baño *'}
+                    </label>
                     <input
                       type="date"
                       required
@@ -2102,25 +2501,29 @@ export const RemindersModule: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Tipo de Baño *</label>
+                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      {isEn ? 'Bath Type *' : 'Tipo de Baño *'}
+                    </label>
                     <select
                       value={bathForm.type}
                       onChange={e => setBathForm({ ...bathForm, type: e.target.value as BathLog['type'] })}
                       className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-teal-500 font-bold"
                     >
-                      <option value="routine">🧼 Rutinario (Agua + Shampoo)</option>
-                      <option value="medicated">🧴 Medicado / Dermatológico</option>
-                      <option value="dry_wash">🧽 En Seco / Espuma</option>
-                      <option value="grooming">✂️ Peluquería & Corte</option>
+                      <option value="routine">{isEn ? '🧼 Routine (Water + Shampoo)' : '🧼 Rutinario (Agua + Shampoo)'}</option>
+                      <option value="medicated">{isEn ? '🧴 Medicated / Dermatological' : '🧴 Medicado / Dermatológico'}</option>
+                      <option value="dry_wash">{isEn ? '🧽 Dry Bath / Foam' : '🧽 En Seco / Espuma'}</option>
+                      <option value="grooming">{isEn ? '✂️ Grooming & Trim' : '✂️ Peluquería & Corte'}</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Shampoo / Producto Usado</label>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Shampoo / Product Used' : 'Shampoo / Producto Usado'}
+                  </label>
                   <input
                     type="text"
-                    placeholder="Ej. Hipoalergénico Avena, Clorhexidina"
+                    placeholder={isEn ? 'e.g. Hypoallergenic Oatmeal, Chlorhexidine' : 'Ej. Hipoalergénico Avena, Clorhexidina'}
                     value={bathForm.shampooUsed}
                     onChange={e => setBathForm({ ...bathForm, shampooUsed: e.target.value })}
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-teal-500 font-bold"
@@ -2128,26 +2531,30 @@ export const RemindersModule: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Programar Próximo Baño En *</label>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Schedule Next Bath In *' : 'Programar Próximo Baño En *'}
+                  </label>
                   <select
                     value={bathForm.nextBathDays}
                     onChange={e => setBathForm({ ...bathForm, nextBathDays: Number(e.target.value) })}
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl focus:ring-2 focus:ring-teal-500 font-bold text-teal-800 dark:text-teal-300 bg-teal-50/50 dark:bg-teal-950/40"
                   >
-                    <option value={7}>En 7 días (Recomendado Baño Medicado)</option>
-                    <option value={15}>En 15 días (Recomendado Pelo Largo)</option>
-                    <option value={21}>En 21 días (Frecuencia Estándar Canina)</option>
-                    <option value={30}>En 30 días (Frecuencia Pelo Corto)</option>
-                    <option value={45}>En 45 días (Peluquería & Felinos)</option>
-                    <option value={60}>En 60 días (Felinos / Baño Seco)</option>
+                    <option value={7}>{isEn ? 'In 7 days (Recommended for Medicated Bath)' : 'En 7 días (Recomendado Baño Medicado)'}</option>
+                    <option value={15}>{isEn ? 'In 15 days (Recommended for Long Coat)' : 'En 15 días (Recomendado Pelo Largo)'}</option>
+                    <option value={21}>{isEn ? 'In 21 days (Standard Canine Frequency)' : 'En 21 días (Frecuencia Estándar Canina)'}</option>
+                    <option value={30}>{isEn ? 'In 30 days (Short Coat Frequency)' : 'En 30 días (Frecuencia Pelo Corto)'}</option>
+                    <option value={45}>{isEn ? 'In 45 days (Grooming & Cats)' : 'En 45 días (Peluquería & Felinos)'}</option>
+                    <option value={60}>{isEn ? 'In 60 days (Cats / Dry Bath)' : 'En 60 días (Felinos / Baño Seco)'}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">Notas (opcional)</label>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Notes (optional)' : 'Notas (opcional)'}
+                  </label>
                   <input
                     type="text"
-                    placeholder="Ej. Secador tranquilo, oídos limpios"
+                    placeholder={isEn ? 'e.g. Calm with dryer, clean ears' : 'Ej. Secador tranquilo, oídos limpios'}
                     value={bathForm.notes}
                     onChange={e => setBathForm({ ...bathForm, notes: e.target.value })}
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-teal-500"
@@ -2161,13 +2568,13 @@ export const RemindersModule: React.FC = () => {
                   onClick={() => setShowBathModal(false)}
                   className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
                 >
-                  Cancelar
+                  {isEn ? 'Cancel' : 'Cancelar'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
                 >
-                  Guardar y Programar Siguiente
+                  {isEn ? 'Save & Schedule Next' : 'Guardar y Programar Siguiente'}
                 </button>
               </div>
             </form>
@@ -2185,13 +2592,14 @@ export const RemindersModule: React.FC = () => {
                   <Droplets className="w-5 h-5" />
                 </span>
                 <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                  Registrar Baño & Programar Siguiente
+                  {isEn ? 'Log Bath & Schedule Next' : 'Registrar Baño & Programar Siguiente'}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setConfirmQuickBath(null)}
                 className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
+                aria-label={isEn ? 'Close' : 'Cerrar'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2199,13 +2607,13 @@ export const RemindersModule: React.FC = () => {
 
             <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
               <div className="p-3 bg-teal-50 dark:bg-teal-950/40 rounded-2xl border border-teal-200 dark:border-teal-800 text-teal-950 dark:text-teal-200 font-bold flex items-center justify-between">
-                <span>Servicio:</span>
+                <span>{isEn ? 'Service:' : 'Servicio:'}</span>
                 <span className="text-teal-700 dark:text-teal-300 font-extrabold">{confirmQuickBath.name}</span>
               </div>
 
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  📅 Fecha realizada *
+                  {isEn ? '📅 Date completed *' : '📅 Fecha realizada *'}
                 </label>
                 <input
                   type="date"
@@ -2218,7 +2626,7 @@ export const RemindersModule: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  🧴 Shampoo / Producto:
+                  {isEn ? '🧴 Shampoo / Product:' : '🧴 Shampoo / Producto:'}
                 </label>
                 <input
                   type="text"
@@ -2229,9 +2637,13 @@ export const RemindersModule: React.FC = () => {
               </div>
 
               <div className="p-3 bg-stone-50 dark:bg-stone-900/40 rounded-2xl border border-stone-200 dark:border-stone-800 space-y-1">
-                <span className="text-stone-500 dark:text-stone-400 block text-[11px]">⏰ Próximo Recordatorio Automático:</span>
+                <span className="text-stone-500 dark:text-stone-400 block text-[11px]">
+                  {isEn ? '⏰ Next Automatic Reminder:' : '⏰ Próximo Recordatorio Automático:'}
+                </span>
                 <p className="font-bold text-teal-800 dark:text-teal-300">
-                  En {confirmQuickBath.daysToNext} días ({addDaysToDate(confirmQuickBath.bathDate, confirmQuickBath.daysToNext)})
+                  {isEn
+                    ? `In ${confirmQuickBath.daysToNext} days (${formatDisplayDate(addDaysToDate(confirmQuickBath.bathDate, confirmQuickBath.daysToNext))})`
+                    : `En ${confirmQuickBath.daysToNext} días (${formatDisplayDate(addDaysToDate(confirmQuickBath.bathDate, confirmQuickBath.daysToNext))})`}
                 </p>
               </div>
             </div>
@@ -2242,14 +2654,14 @@ export const RemindersModule: React.FC = () => {
                 onClick={() => setConfirmQuickBath(null)}
                 className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
               >
-                Cancelar
+                {isEn ? 'Cancel' : 'Cancelar'}
               </button>
               <button
                 type="button"
                 onClick={confirmQuickBathCreate}
                 className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
               >
-                Guardar y Programar
+                {isEn ? 'Save & Schedule' : 'Guardar y Programar'}
               </button>
             </div>
           </div>
@@ -2279,7 +2691,7 @@ export const RemindersModule: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                    Confirmar Realización de Tratamiento
+                    {isEn ? 'Confirm Treatment Completion' : 'Confirmar Realización de Tratamiento'}
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-stone-400">
                     {pet.name} • {completingReminderState.reminder.name}
@@ -2291,6 +2703,7 @@ export const RemindersModule: React.FC = () => {
                 type="button"
                 onClick={() => setCompletingReminderState(null)}
                 className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
+                aria-label={isEn ? 'Close' : 'Cerrar'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2299,7 +2712,7 @@ export const RemindersModule: React.FC = () => {
             <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
               <div className="space-y-2">
                 <label className="block font-extrabold text-stone-800 dark:text-stone-200">
-                  📅 ¿En qué fecha se aplicó? *
+                  {isEn ? '📅 On what date was it completed? *' : '📅 ¿En qué fecha se aplicó? *'}
                 </label>
 
                 <input
@@ -2326,7 +2739,7 @@ export const RemindersModule: React.FC = () => {
                         : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
                     }`}
                   >
-                    Realizado HOY ({todayStr})
+                    {isEn ? `Completed TODAY (${formatDisplayDate(todayStr)})` : `Realizado HOY (${formatDisplayDate(todayStr)})`}
                   </button>
 
                   {completingReminderState.reminder.dueDate !== todayStr && (
@@ -2342,7 +2755,9 @@ export const RemindersModule: React.FC = () => {
                           : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
                       }`}
                     >
-                      En fecha programada ({completingReminderState.reminder.dueDate})
+                      {isEn
+                        ? `On scheduled date (${formatDisplayDate(completingReminderState.reminder.dueDate)})`
+                        : `En fecha programada (${formatDisplayDate(completingReminderState.reminder.dueDate)})`}
                     </button>
                   )}
                 </div>
@@ -2359,13 +2774,17 @@ export const RemindersModule: React.FC = () => {
                     })}
                     className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 accent-emerald-600 cursor-pointer"
                   />
-                  <span>🔁 Programar automáticamente el próximo refuerzo</span>
+                  <span>
+                    {isEn ? '🔁 Automatically schedule next booster' : '🔁 Programar automáticamente el próximo refuerzo'}
+                  </span>
                 </label>
 
                 {completingReminderState.autoReschedule && (
                   <div className="space-y-2.5 pl-6 pt-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-stone-700 dark:text-stone-300 font-medium">Repetir ciclo cada:</span>
+                      <span className="text-stone-700 dark:text-stone-300 font-medium">
+                        {isEn ? 'Repeat cycle every:' : 'Repetir ciclo cada:'}
+                      </span>
                       <input
                         type="number"
                         min="1"
@@ -2377,11 +2796,16 @@ export const RemindersModule: React.FC = () => {
                         })}
                         className="w-20 px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-emerald-300 dark:border-emerald-700 rounded-lg text-center font-extrabold text-stone-900 dark:text-stone-100"
                       />
-                      <span className="text-stone-700 dark:text-stone-300 font-medium">días</span>
+                      <span className="text-stone-700 dark:text-stone-300 font-medium">
+                        {isEn ? 'days' : 'días'}
+                      </span>
                     </div>
 
                     <div className="p-2.5 bg-white dark:bg-stone-900 rounded-xl border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-300 font-bold">
-                      🗓️ Próxima fecha calculada: <span className="text-emerald-700 dark:text-emerald-400 font-black">{addDaysToDate(completingReminderState.completionDate, completingReminderState.recurringDays)}</span>
+                      {isEn ? '🗓️ Next calculated date: ' : '🗓️ Próxima fecha calculada: '}
+                      <span className="text-emerald-700 dark:text-emerald-400 font-black">
+                        {formatDisplayDate(addDaysToDate(completingReminderState.completionDate, completingReminderState.recurringDays))}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -2399,17 +2823,19 @@ export const RemindersModule: React.FC = () => {
                       })}
                       className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 accent-teal-600 cursor-pointer"
                     />
-                    <span>🛁 Guardar también en Historial de Baños Realizados</span>
+                    <span>
+                      {isEn ? '🛁 Also save to Completed Bath History' : '🛁 Guardar también en Historial de Baños Realizados'}
+                    </span>
                   </label>
 
                   {completingReminderState.logBathHistory && (
                     <div className="pl-6 pt-1 space-y-1">
                       <label className="block text-[11px] font-bold text-teal-900 dark:text-teal-300">
-                        Shampoo / Producto Usado:
+                        {isEn ? 'Shampoo / Product Used:' : 'Shampoo / Producto Usado:'}
                       </label>
                       <input
                         type="text"
-                        placeholder="Ej. Shampoo hipoalergénico..."
+                        placeholder={isEn ? 'e.g. Hypoallergenic shampoo...' : 'Ej. Shampoo hipoalergénico...'}
                         value={completingReminderState.shampooUsed}
                         onChange={e => setCompletingReminderState({
                           ...completingReminderState,
@@ -2429,14 +2855,14 @@ export const RemindersModule: React.FC = () => {
                 onClick={() => setCompletingReminderState(null)}
                 className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
               >
-                Cancelar
+                {isEn ? 'Cancel' : 'Cancelar'}
               </button>
               <button
                 type="button"
                 onClick={confirmCompleteReminder}
                 className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-extrabold text-xs cursor-pointer shadow-xs transition-all"
               >
-                Confirmar y Completar
+                {isEn ? 'Confirm & Complete' : 'Confirmar y Completar'}
               </button>
             </div>
           </div>

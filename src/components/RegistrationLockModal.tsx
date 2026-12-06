@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, ShieldCheck, CheckCircle2, ChevronRight, RefreshCw, AlertCircle, X } from 'lucide-react';
 import { usePets } from '../context/PetContext';
+import { useLanguage } from '../context/LanguageContext';
 import { NutriPetLogo } from './NutriPetLogo';
 
 interface RegistrationLockModalProps {
@@ -10,6 +11,7 @@ interface RegistrationLockModalProps {
 
 export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ forceOpen = false, onClose }) => {
   const { user, loginWithGoogle } = usePets();
+  const { isEn } = useLanguage();
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showModalInternal, setShowModalInternal] = useState<boolean>(false);
@@ -25,8 +27,12 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
       console.error('Error al iniciar sesión con Google:', err);
       setLoginError(
         err.code === 'auth/popup-closed-by-user'
-          ? 'Ventana de inicio de sesión cerrada. Intenta de nuevo cuando lo desees.'
-          : 'No se pudo completar el inicio de sesión. Revisa tu conexión a internet.'
+          ? (isEn
+              ? 'Sign-in window closed. Try again whenever you are ready.'
+              : 'Ventana de inicio de sesión cerrada. Intenta de nuevo cuando lo desees.')
+          : (isEn
+              ? 'Could not complete sign-in. Please check your internet connection.'
+              : 'No se pudo completar el inicio de sesión. Revisa tu conexión a internet.')
       );
     } finally {
       setIsLoggingIn(false);
@@ -77,7 +83,7 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
               type="button"
               onClick={handleClose}
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500 font-bold text-sm cursor-pointer transition-colors z-10"
-              title="Cerrar y continuar explorando"
+              title={isEn ? 'Close and keep exploring' : 'Cerrar y continuar explorando'}
             >
               <X className="w-4 h-4" />
             </button>
@@ -93,13 +99,19 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
               <div>
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase tracking-wider mb-2">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  Prueba Gratuita NutriPet Pro
+                  {isEn ? 'NutriPet Pro Free Trial' : 'Prueba Gratuita NutriPet Pro'}
                 </span>
                 <h3 className="text-xl sm:text-2xl font-heading font-black text-stone-900 leading-tight">
-                  Guarda la Ficha de tu Mascota y obtén <span className="text-emerald-700">15 Días Pro Gratis</span>
+                  {isEn ? (
+                    <>Save your Pet&apos;s Profile and get <span className="text-emerald-700">15 Days Pro Free</span></>
+                  ) : (
+                    <>Guarda la Ficha de tu Mascota y obtén <span className="text-emerald-700">15 Días Pro Gratis</span></>
+                  )}
                 </h3>
                 <p className="text-xs sm:text-sm text-stone-600 mt-2 leading-relaxed">
-                  Conecta tu cuenta de Google en 1 clic para que los expedientes de tu mascota queden guardados de forma segura en la nube.
+                  {isEn
+                    ? 'Connect your Google account in 1 click so your pet’s records stay safely backed up in the cloud.'
+                    : 'Conecta tu cuenta de Google en 1 clic para que los expedientes de tu mascota queden guardados de forma segura en la nube.'}
                 </p>
               </div>
 
@@ -108,19 +120,31 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
                 <div className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <p className="text-xs text-stone-800 leading-snug">
-                    <strong>15 Días Pro Gratis:</strong> Disfruta de Ficha Técnica PDF con QR, Asistente IA Groq y control de peso ilimitado.
+                    {isEn ? (
+                      <><strong>15 Days Pro Free:</strong> Enjoy PDF Health ID with QR, Groq AI Assistant, and unlimited weight tracking.</>
+                    ) : (
+                      <><strong>15 Días Pro Gratis:</strong> Disfruta de Ficha Técnica PDF con QR, Asistente IA Groq y control de peso ilimitado.</>
+                    )}
                   </p>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <p className="text-xs text-stone-800 leading-snug">
-                    <strong>Respaldo Multi-Dispositivo:</strong> Accede a la información de tu mascota desde cualquier teléfono o computador.
+                    {isEn ? (
+                      <><strong>Multi-Device Backup:</strong> Access your pet&apos;s information from any phone or computer.</>
+                    ) : (
+                      <><strong>Respaldo Multi-Dispositivo:</strong> Accede a la información de tu mascota desde cualquier teléfono o computador.</>
+                    )}
                   </p>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <p className="text-xs text-stone-800 leading-snug">
-                    <strong>Sin tarjeta de crédito:</strong> Registro 100% libre sin cargos ocultos ni cobros automáticos.
+                    {isEn ? (
+                      <><strong>No credit card required:</strong> 100% free sign-up with no hidden fees or automatic charges.</>
+                    ) : (
+                      <><strong>Sin tarjeta de crédito:</strong> Registro 100% libre sin cargos ocultos ni cobros automáticos.</>
+                    )}
                   </p>
                 </div>
               </div>
@@ -144,7 +168,7 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
                   {isLoggingIn ? (
                     <>
                       <RefreshCw className="w-5 h-5 animate-spin" />
-                      <span>Conectando con Google...</span>
+                      <span>{isEn ? 'Connecting with Google...' : 'Conectando con Google...'}</span>
                     </>
                   ) : (
                     <>
@@ -167,7 +191,7 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
                           d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                         />
                       </svg>
-                      <span>Continuar con Google (Activar 15 Días Pro)</span>
+                      <span>{isEn ? 'Continue with Google (Activate 15 Days Pro)' : 'Continuar con Google (Activar 15 Días Pro)'}</span>
                       <ChevronRight className="w-4 h-4" />
                     </>
                   )}
@@ -178,18 +202,18 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
                   onClick={handleClose}
                   className="text-xs text-stone-500 hover:text-stone-700 font-bold hover:underline cursor-pointer pt-1"
                 >
-                  Continuar explorando sin cuenta por ahora
+                  {isEn ? 'Continue exploring without an account for now' : 'Continuar explorando sin cuenta por ahora'}
                 </button>
               </div>
 
               {/* Pie de confianza */}
               <div className="pt-3 border-t border-stone-100 flex items-center justify-center gap-4 text-[11px] text-stone-500">
                 <span className="flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Sin Tarjeta de Crédito
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> {isEn ? 'No Credit Card' : 'Sin Tarjeta de Crédito'}
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" /> 15 Días de Prueba Pro
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" /> {isEn ? '15-Day Pro Trial' : '15 Días de Prueba Pro'}
                 </span>
               </div>
 

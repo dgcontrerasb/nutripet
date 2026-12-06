@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PawPrint } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface LogoutTransitionModalProps {
   isOpen: boolean;
@@ -65,6 +66,7 @@ export const LogoutTransitionModal: React.FC<LogoutTransitionModalProps> = ({
   userName,
   onComplete
 }) => {
+  const { isEn } = useLanguage();
   const [isDesktop, setIsDesktop] = useState<boolean>(true);
   const [paws, setPaws] = useState<PawItem[]>([]);
   const [hiddenSet, setHiddenSet] = useState<Set<number>>(new Set());
@@ -151,7 +153,7 @@ export const LogoutTransitionModal: React.FC<LogoutTransitionModalProps> = ({
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-[#faf8f5] dark:bg-[#0c140f] overflow-hidden select-none"
       role="dialog"
       aria-modal="true"
-      aria-label="Cerrando sesión"
+      aria-label={isEn ? 'Signing out' : 'Cerrando sesión'}
     >
       {/* Escenario de Huellas Desvaneciéndose */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -200,32 +202,38 @@ export const LogoutTransitionModal: React.FC<LogoutTransitionModalProps> = ({
             >
               <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold tracking-wide shadow-2xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#0c9964] animate-pulse" />
-                <span>Sesión cerrada correctamente</span>
+                <span>{isEn ? 'Signed out safely' : 'Sesión cerrada correctamente'}</span>
               </div>
 
               <h2 className="font-editorial text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-100 leading-tight">
-                ¡Hasta pronto{displayName ? `, ` : ''}<span className="italic text-[#0c9964]">{displayName}</span>!
+                {isEn ? 'See you soon' : '¡Hasta pronto'}
+                {displayName ? `, ` : ''}
+                <span className="italic text-[#0c9964]">{displayName}</span>!
               </h2>
 
               <div className="space-y-0.5 pt-0.5">
                 <p className="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-400 flex items-center justify-center gap-1.5">
                   <span className="text-[#0c9964] font-bold">✓</span>
-                  <span>Sincronización completa</span>
+                  <span>{isEn ? 'Sync complete' : 'Sincronización completa'}</span>
                 </p>
                 <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed max-w-[280px] sm:max-w-[320px] mx-auto">
-                  Los expedientes y porciones de tus consentidos están guardados en la nube de <span className="font-bold text-stone-900 dark:text-stone-100">Nutri</span><span className="font-bold text-[#0c9964]">Pet</span><span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-stone-500 ml-1">OTB</span>.
+                  {isEn ? (
+                    <>Your pets&apos; profiles and portions are safely stored in the <span className="font-bold text-stone-900 dark:text-stone-100">Nutri</span><span className="font-bold text-[#0c9964]">Pet</span><span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-stone-500 ml-1">OTB</span> cloud.</>
+                  ) : (
+                    <>Los expedientes y porciones de tus consentidos están guardados en la nube de <span className="font-bold text-stone-900 dark:text-stone-100">Nutri</span><span className="font-bold text-[#0c9964]">Pet</span><span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-stone-500 ml-1">OTB</span>.</>
+                  )}
                 </p>
               </div>
 
               <p className="text-[11px] text-stone-400 font-medium pt-1">
-                ¡Vuelve pronto para seguir cuidando a tus consentidos! 🐾
+                {isEn ? 'Come back soon to keep caring for your pets! 🐾' : '¡Vuelve pronto para seguir cuidando a tus consentidos! 🐾'}
               </p>
             </motion.div>
           ) : (
             <div key="closing-placeholder" className="py-6 flex flex-col items-center justify-center gap-3">
               <div className="w-7 h-7 rounded-full border-2 border-[#0c9964]/20 border-t-[#0c9964] animate-spin" />
               <span className="text-[11px] font-mono font-semibold tracking-wider text-stone-400 uppercase">
-                Guardando sesión...
+                {isEn ? 'Saving session...' : 'Guardando sesión...'}
               </span>
             </div>
           )}

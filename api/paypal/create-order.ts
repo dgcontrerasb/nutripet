@@ -7,6 +7,7 @@ import {
   isFirebaseAuthError
 } from '../../server/firebaseAdmin.ts';
 import { getAppUrl, getPaypalAccessToken } from '../../server/paymentProviders.ts';
+import { enforceRateLimit } from '../../server/rateLimit.ts';
 
 type ApiRequest = IncomingMessage & {
   method?: string;
@@ -39,6 +40,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
     initializeFirebaseAdmin();
     const user = await getAuth().verifyIdToken(idToken);
+    const rateLimit = enforceRateLimit(`paypal-create:${user.uid}`, 10, 60_000);
+    if (!rateLimit.allowed) {
+      return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta de nuevo en unos segundos.' });
+    }
     const planId = PLAN_IDS[String(req.body?.planId || '')];
     if (!planId) return res.status(400).json({ error: 'Plan inválido.' });
 
@@ -59,6 +64,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           amount: { currency_code: 'USD', value: amount }
         }],
         application_context: {
+          brand_name: 'NutriPet',
+          shipping_preference: 'NO_SHIPPING',
           return_url: `${appUrl.origin}/?plan=${planId}`,
           cancel_url: `${appUrl.origin}/?payment=cancelled`,
           user_action: 'PAY_NOW'
@@ -67,7 +74,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     });
 
     if (!response.ok) {
-      console.error('PayPal create-order failed with status:', response.status);
+      const errorBody = await response.text().catch(() => '');
+      console.error('PayPal create-order failed:', response.status, errorBody.slice(0, 500));
       return res.status(502).json({ error: 'PayPal no pudo crear la orden de pago.' });
     }
 
