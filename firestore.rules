@@ -38,7 +38,7 @@ service cloud.firestore {
           'trialEndsAt'
         ])
       );
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
 
       match /pets/{petId} {
         allow read, write: if isOwner(userId) || isAdmin();
@@ -54,20 +54,77 @@ service cloud.firestore {
       }
     }
 
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidPublicPet(petId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+        'publicToken',
+        'ownerId',
+        'active',
+        'name',
+        'type',
+        'breedName',
+        'stage',
+        'ageMonths',
+        'weightKg',
+        'neutered',
+        'microchip',
+        'photoUrl',
+        'gender',
+        'shareHealthEmergencyInfo',
+        'allergies',
+        'knownDiseases',
+        'shareOwnerContact',
+        'ownerName',
+        'ownerPhone',
+        'shareVetContact',
+        'veterinarian',
+        'veterinarianPhone',
+        'createdAt',
+        'updatedAt'
+      ])
+      && d.publicToken == petId
+      && d.ownerId == request.auth.uid
+      && d.active is bool
+      && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+      && d.type in ['dog', 'cat']
+      && d.breedName is string && d.breedName.size() <= 120
+      && d.stage in ['puppy_kitten', 'adult', 'senior']
+      && d.weightKg is number && d.weightKg > 0 && d.weightKg <= 200
+      && d.neutered is bool
+      && d.shareHealthEmergencyInfo is bool
+      && d.shareOwnerContact is bool
+      && d.shareVetContact is bool
+      && d.createdAt is string && d.createdAt.size() <= 64
+      && d.updatedAt is string && d.updatedAt.size() <= 64
+      && (!('gender' in d) || d.gender in ['male', 'female'])
+      && (!('ageMonths' in d) || (d.ageMonths is number && d.ageMonths >= 0 && d.ageMonths <= 480))
+      && isOptionalString(d, 'microchip', 60)
+      && isOptionalString(d, 'photoUrl', 360000)
+      && isOptionalString(d, 'allergies', 1000)
+      && isOptionalString(d, 'knownDiseases', 1000)
+      && isOptionalString(d, 'ownerName', 120)
+      && isOptionalString(d, 'ownerPhone', 40)
+      && isOptionalString(d, 'veterinarian', 120)
+      && isOptionalString(d, 'veterinarianPhone', 40);
+    }
+
     // Fichas públicas para lectura individual por código QR
     match /publicPets/{petId} {
       allow get: if true;
       allow list: if isAdmin();
       allow create: if isAdmin() || (
         isAuthenticated() &&
-        request.resource.data.ownerId == request.auth.uid &&
-        request.resource.data.publicToken == petId
+        isValidPublicPet(petId)
       );
       allow update: if isAdmin() || (
         isAuthenticated() &&
         resource.data.ownerId == request.auth.uid &&
-        request.resource.data.ownerId == request.auth.uid &&
-        request.resource.data.publicToken == petId
+        isValidPublicPet(petId) &&
+        request.resource.data.createdAt == resource.data.createdAt
       );
       allow delete: if isAdmin() || (
         isAuthenticated() &&

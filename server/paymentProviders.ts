@@ -26,13 +26,16 @@ function getProductionApiUrl(configuredUrl: string | undefined, productionUrl: s
 
 export function getAppUrl(): URL {
   const configuredUrl = process.env.APP_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : process.env.VERCEL_URL
-        ? `https://${process.env.VERCEL_URL}`
-        : undefined);
+    process.env.RENDER_EXTERNAL_URL ||
+    (process.env.RAILWAY_PUBLIC_DOMAIN
+      ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
+      : process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : process.env.VERCEL_URL
+          ? `https://${process.env.VERCEL_URL}`
+          : undefined);
   if (!configuredUrl) {
-    throw new Error('APP_URL and Vercel deployment URL are not configured.');
+    throw new Error('APP_URL is not configured for this deployment.');
   }
 
   const appUrl = new URL(configuredUrl);
