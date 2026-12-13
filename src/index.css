@@ -288,6 +288,28 @@ html {
   animation: pulse-gentle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+/* Micro-transición editorial al cambiar entre secciones (GPU-only, <300ms) */
+@keyframes section-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.section-transition {
+  animation: section-enter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-transition {
+    animation: none;
+  }
+}
+
 @media print {
   body {
     background-color: white !important;

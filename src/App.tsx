@@ -533,8 +533,9 @@ export default function App() {
           />
         </div>
 
-        {/* Contenido Principal con Respiro Armónico y Equilibrado */}
-        <main className="flex-grow flex-1 w-full px-3 sm:px-5 lg:pl-3 lg:pr-6 pt-2 sm:pt-3 pb-4 lg:pb-6 space-y-3 sm:space-y-4 overflow-x-hidden">
+        {/* Contenido Principal con Respiro Armónico y Micro-Transición Editorial */}
+        <main className="flex-grow flex-1 w-full px-3 sm:px-5 lg:pl-3 lg:pr-6 pt-2 sm:pt-3 pb-4 lg:pb-6 overflow-x-hidden">
+          <div key={activeTab} className="section-transition w-full space-y-3 sm:space-y-4">
           {/* VISTA 0: PANTALLA DE INICIO / HOY */}
           {activeTab === 'home' && (
             <HomeDashboard
@@ -768,7 +769,7 @@ export default function App() {
 
           {/* VISTA: ENCICLOPEDIA DE RAZAS & NUTRICIÓN (CONSULTA CLÍNICA PURA) */}
           {activeTab === 'breeds' && (
-            <div className="w-full max-w-6xl mx-auto space-y-4 animate-fade-in">
+            <div className="w-full max-w-6xl mx-auto space-y-4">
               <PetProfileHUD profile={profile} result={result} onSelectTab={handleSelectTab} onEditBiometrics={handleOpenBiometricsEditor} />
               <BreedEncyclopedia />
             </div>
@@ -800,7 +801,7 @@ export default function App() {
             </div>
           )}
           </React.Suspense>
-
+          </div>
         </main>
       </div>
 

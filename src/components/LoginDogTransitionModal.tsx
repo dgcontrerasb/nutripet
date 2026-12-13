@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PawPrint } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { NutriPetLogo } from './NutriPetLogo';
 
 interface LoginDogTransitionModalProps {
   isOpen: boolean;
@@ -136,10 +137,12 @@ export const LoginDogTransitionModal: React.FC<LoginDogTransitionModalProps> = (
 
   if (!isOpen) return null;
 
+  const firstName = userName && userName.trim() ? userName.trim().split(' ')[0] : '';
+
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-[9999] bg-[#faf8f5] dark:bg-[#0c140f] flex items-center justify-center p-4 sm:p-6 select-none overflow-hidden"
+      className="fixed inset-0 z-[9999] bg-[#faf8f5] dark:bg-[#0c140f] flex items-center justify-center p-6 select-none overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Welcome to NutriPet' : 'Bienvenido a NutriPet'}
@@ -178,50 +181,60 @@ export const LoginDogTransitionModal: React.FC<LoginDogTransitionModalProps> = (
         })}
       </div>
 
-      {/* Tarjeta Central Protegida (Zona de Exclusión) */}
-      <div className="relative z-10 w-full max-w-sm sm:max-w-md p-6 sm:p-8 rounded-3xl bg-[#faf8f5]/95 dark:bg-[#0c140f]/95 border border-stone-200 dark:border-stone-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] text-center flex flex-col items-center justify-center min-h-[220px]">
-        <AnimatePresence>
-          {showWelcomeText ? (
-            <motion.div
-              key="welcome-content"
-              initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 10, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.26, ease: 'easeOut' }}
-              className="space-y-2.5 flex flex-col items-center"
-            >
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold tracking-wide shadow-2xs">
+      {/* Composición Editorial Central sin Cajas (Zona de Exclusión) */}
+      <div className="relative z-10 w-full max-w-sm text-center flex flex-col items-center justify-center gap-5 px-4">
+        <NutriPetLogo size="md" />
+
+        <div className="w-10 h-px bg-[#0c9964]/35" aria-hidden="true" />
+
+        <div className="min-h-[68px] flex flex-col items-center justify-center">
+          <AnimatePresence mode="wait">
+            {showWelcomeText ? (
+              <motion.div
+                key="welcome-content"
+                initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={isReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-1.5 flex flex-col items-center"
+              >
+                <h2 className="font-editorial text-2xl sm:text-3xl text-stone-900 dark:text-stone-100 font-medium tracking-tight leading-tight">
+                  {isEn ? (
+                    firstName ? (
+                      <>Welcome back, <span className="italic text-[#0c9964]">{firstName}</span></>
+                    ) : (
+                      <>Welcome <span className="italic text-[#0c9964]">back</span></>
+                    )
+                  ) : (
+                    firstName ? (
+                      <>Hola, <span className="italic text-[#0c9964]">{firstName}</span></>
+                    ) : (
+                      <>¡<span className="italic text-[#0c9964]">Bienvenido</span>!</>
+                    )
+                  )}
+                </h2>
+
+                <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 font-medium">
+                  {isEn ? 'Your space is ready.' : 'Tu espacio está listo.'}
+                </p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="loading-placeholder"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="flex items-center justify-center gap-2.5"
+              >
                 <span className="w-1.5 h-1.5 rounded-full bg-[#0c9964] animate-pulse" />
-                <span>{isEn ? 'Signed in successfully' : 'Acceso exitoso'}</span>
-              </div>
-
-              <h2 className="font-editorial text-2xl sm:text-3xl text-stone-900 dark:text-stone-100 font-normal tracking-tight">
-                {isEn ? `Welcome${userName ? `, ${userName.split(' ')[0]}` : ''} to ` : `¡Bienvenido${userName ? `, ${userName.split(' ')[0]}` : ''} a `}
-                <span className="font-bold text-stone-900 dark:text-stone-100">Nutri</span>
-                <span className="font-bold text-[#0c9964]">Pet</span>
-                <span className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-stone-500 ml-1">
-                  OTB
-                </span>!
-              </h2>
-
-              <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 font-medium max-w-xs mx-auto">
-                {isEn
-                  ? 'Syncing your pets’ profiles and meal plans...'
-                  : 'Sincronizando los expedientes y dietas de tus consentidos...'}
-              </p>
-
-              <div className="w-40 h-1.5 bg-stone-200/70 dark:bg-stone-800 rounded-full mt-4 overflow-hidden">
-                <div className="h-full bg-[#0c9964] rounded-full animate-pulse w-3/4" />
-              </div>
-            </motion.div>
-          ) : (
-            <div key="loading-placeholder" className="py-6 flex flex-col items-center justify-center gap-3">
-              <div className="w-7 h-7 rounded-full border-2 border-[#0c9964]/20 border-t-[#0c9964] animate-spin" />
-              <span className="text-[11px] font-mono font-semibold tracking-wider text-stone-400 uppercase">
-                {isEn ? 'Starting...' : 'Iniciando...'}
-              </span>
-            </div>
-          )}
-        </AnimatePresence>
+                <span className="text-[11px] font-mono font-semibold tracking-[0.18em] text-stone-500 dark:text-stone-400 uppercase">
+                  {isEn ? 'Signing in' : 'Iniciando sesión'}
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

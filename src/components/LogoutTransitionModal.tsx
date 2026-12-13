@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PawPrint } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { NutriPetLogo } from './NutriPetLogo';
 
 interface LogoutTransitionModalProps {
   isOpen: boolean;
@@ -189,55 +190,60 @@ export const LogoutTransitionModal: React.FC<LogoutTransitionModalProps> = ({
         })}
       </div>
 
-      {/* Tarjeta Central Protegida (Zona de Exclusión) */}
-      <div className="relative z-10 w-full max-w-sm sm:max-w-md p-6 sm:p-8 rounded-3xl bg-[#faf8f5]/95 dark:bg-[#0c140f]/95 border border-stone-200 dark:border-stone-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] text-center flex flex-col items-center justify-center min-h-[220px]">
-        <AnimatePresence>
-          {showGoodbyeText ? (
-            <motion.div
-              key="goodbye-content"
-              initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 10, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.26, ease: 'easeOut' }}
-              className="space-y-2.5 flex flex-col items-center"
-            >
-              <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold tracking-wide shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#0c9964] animate-pulse" />
-                <span>{isEn ? 'Signed out safely' : 'Sesión cerrada correctamente'}</span>
-              </div>
+      {/* Composición Editorial Central sin Cajas (Zona de Exclusión) */}
+      <div className="relative z-10 w-full max-w-sm text-center flex flex-col items-center justify-center gap-5 px-4">
+        <NutriPetLogo size="md" />
 
-              <h2 className="font-editorial text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-100 leading-tight">
-                {isEn ? 'See you soon' : '¡Hasta pronto'}
-                {displayName ? `, ` : ''}
-                <span className="italic text-[#0c9964]">{displayName}</span>!
-              </h2>
+        <div className="w-10 h-px bg-[#0c9964]/35" aria-hidden="true" />
 
-              <div className="space-y-0.5 pt-0.5">
-                <p className="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-400 flex items-center justify-center gap-1.5">
-                  <span className="text-[#0c9964] font-bold">✓</span>
-                  <span>{isEn ? 'Sync complete' : 'Sincronización completa'}</span>
-                </p>
-                <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed max-w-[280px] sm:max-w-[320px] mx-auto">
+        <div className="min-h-[68px] flex flex-col items-center justify-center">
+          <AnimatePresence mode="wait">
+            {showGoodbyeText ? (
+              <motion.div
+                key="goodbye-content"
+                initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={isReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-1.5 flex flex-col items-center"
+              >
+                <h2 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-stone-900 dark:text-stone-100 leading-tight">
                   {isEn ? (
-                    <>Your pets&apos; profiles and portions are safely stored in the <span className="font-bold text-stone-900 dark:text-stone-100">Nutri</span><span className="font-bold text-[#0c9964]">Pet</span><span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-stone-500 ml-1">OTB</span> cloud.</>
+                    displayName ? (
+                      <>See you soon, <span className="italic text-[#0c9964]">{displayName}</span></>
+                    ) : (
+                      <>See you <span className="italic text-[#0c9964]">soon</span></>
+                    )
                   ) : (
-                    <>Los expedientes y porciones de tus consentidos están guardados en la nube de <span className="font-bold text-stone-900 dark:text-stone-100">Nutri</span><span className="font-bold text-[#0c9964]">Pet</span><span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-stone-500 ml-1">OTB</span>.</>
+                    displayName ? (
+                      <>Hasta pronto, <span className="italic text-[#0c9964]">{displayName}</span></>
+                    ) : (
+                      <>Hasta <span className="italic text-[#0c9964]">pronto</span></>
+                    )
                   )}
-                </p>
-              </div>
+                </h2>
 
-              <p className="text-[11px] text-stone-400 font-medium pt-1">
-                {isEn ? 'Come back soon to keep caring for your pets! 🐾' : '¡Vuelve pronto para seguir cuidando a tus consentidos! 🐾'}
-              </p>
-            </motion.div>
-          ) : (
-            <div key="closing-placeholder" className="py-6 flex flex-col items-center justify-center gap-3">
-              <div className="w-7 h-7 rounded-full border-2 border-[#0c9964]/20 border-t-[#0c9964] animate-spin" />
-              <span className="text-[11px] font-mono font-semibold tracking-wider text-stone-400 uppercase">
-                {isEn ? 'Saving session...' : 'Guardando sesión...'}
-              </span>
-            </div>
-          )}
-        </AnimatePresence>
+                <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 font-medium">
+                  {isEn ? 'Everything is safely saved.' : 'Todo quedó guardado de forma segura.'}
+                </p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="closing-placeholder"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="flex items-center justify-center gap-2.5"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0c9964] animate-pulse" />
+                <span className="text-[11px] font-mono font-semibold tracking-[0.18em] text-stone-500 dark:text-stone-400 uppercase">
+                  {isEn ? 'Saving session' : 'Guardando sesión'}
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );
