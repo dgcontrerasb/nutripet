@@ -43,8 +43,184 @@ interface UserSummary {
   displayName?: string;
   photoURL?: string;
   trialStartDate?: string;
+  trialStartedAt?: number | string;
   subscription?: UserSubscription;
-  updatedAt?: string;
+  createdAt?: string | number;
+  updatedAt?: string | number;
+}
+
+const ADMIN_EMAIL = 'dgcontrerasb@gmail.com';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const TRIAL_DURATION_MS = 15 * DAY_MS;
+
+type UserCategory = 'pro' | 'trial' | 'free';
+type ProKind = 'paid' | 'manual' | 'owner';
+type FreeReason = 'basic' | 'trial_expired' | 'pro_expired';
+
+interface UserClassification {
+  category: UserCategory;
+  proKind: ProKind | null;
+  freeReason: FreeReason | null;
+  isManual: boolean;
+  isOwner: boolean;
+  trialStartMs: number | null;
+  validUntilMs: number | null;
+  daysRemaining: number | null;
+  statusLabel: string;
+  planLabel: string;
+  validityLabel: string;
+}
+
+function toTimestampMs(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+      ? `${trimmed}T23:59:59.999`
+      : trimmed;
+    const parsed = Date.parse(normalized);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+  if (typeof value === 'object' && value !== null && 'toMillis' in value) {
+    const toMillis = (value as { toMillis?: () => number }).toMillis;
+    if (typeof toMillis === 'function') {
+      const parsed = toMillis.call(value);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    }
+  }
+  return null;
+}
+
+function formatShortDate(ms: number | null): string {
+  if (!ms) return 'N/A';
+  return new Date(ms).toLocaleDateString('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function classifyUser(user: UserSummary, nowMs: number = Date.now()): UserClassification {
+  const sub = user.subscription;
+  const emailLower = (user.email || '').toLowerCase().trim();
+  const isOwner = emailLower === ADMIN_EMAIL || Boolean(sub?.planName?.toLowerCase().includes('propietario'));
+  const isManual = !isOwner && Boolean(
+    sub?.isManual ||
+    sub?.planName?.toLowerCase().includes('manual') ||
+    user.uid.startsWith('manual_')
+  );
+
+  const trialStartMs =
+    toTimestampMs(user.trialStartedAt) ??
+    toTimestampMs(user.trialStartDate) ??
+    toTimestampMs(sub?.trialStartedAt) ??
+    toTimestampMs(sub?.trialStartDate);
+
+  const rawValidUntilMs = toTimestampMs(sub?.validUntil);
+  const isProTier = sub?.tier === 'pro_monthly' || sub?.tier === 'pro_annual';
+  const isProActive = Boolean(
+    sub &&
+    isProTier &&
+    sub.status === 'active' &&
+    (isOwner || rawValidUntilMs === null || rawValidUntilMs > nowMs)
+  );
+
+  if (isProActive && sub) {
+    const proKind: ProKind = isOwner ? 'owner' : isManual ? 'manual' : 'paid';
+    const daysRemaining = rawValidUntilMs !== null
+      ? Math.max(0, Math.ceil((rawValidUntilMs - nowMs) / DAY_MS))
+      : null;
+
+    const basePlanName = sub.tier === 'pro_annual' ? 'Plan Pro Anual' : 'Plan Pro Mensual';
+    const planLabel =
+      proKind === 'owner'
+        ? `${basePlanName} (Propietario)`
+        : proKind === 'manual'
+        ? `${basePlanName} (Manual)`
+        : basePlanName;
+
+    return {
+      category: 'pro',
+      proKind,
+      freeReason: null,
+      isManual,
+      isOwner,
+      trialStartMs,
+      validUntilMs: rawValidUntilMs,
+      daysRemaining,
+      statusLabel:
+        proKind === 'owner'
+          ? 'Propietario'
+          : proKind === 'manual'
+          ? 'Plan Pro · Manual'
+          : 'Plan Pro',
+      planLabel,
+      validityLabel: rawValidUntilMs ? `Vence ${formatShortDate(rawValidUntilMs)}` : 'Activa',
+    };
+  }
+
+  const trialEndMs =
+    sub?.tier === 'trial' && rawValidUntilMs !== null
+      ? rawValidUntilMs
+      : trialStartMs !== null
+      ? trialStartMs + TRIAL_DURATION_MS
+      : null;
+
+  const isTrialCandidate =
+    sub?.tier === 'trial' ||
+    ((!sub || sub.tier === 'free') && trialStartMs !== null);
+
+  if (isTrialCandidate && trialEndMs !== null && trialEndMs > nowMs) {
+    const daysRemaining = Math.max(1, Math.ceil((trialEndMs - nowMs) / DAY_MS));
+    return {
+      category: 'trial',
+      proKind: null,
+      freeReason: null,
+      isManual,
+      isOwner,
+      trialStartMs,
+      validUntilMs: trialEndMs,
+      daysRemaining,
+      statusLabel: `Prueba gratuita (${daysRemaining}d)`,
+      planLabel: 'Prueba gratuita (15 días)',
+      validityLabel: `Vence ${formatShortDate(trialEndMs)}`,
+    };
+  }
+
+  const freeReason: FreeReason = isProTier
+    ? 'pro_expired'
+    : trialEndMs !== null
+    ? 'trial_expired'
+    : 'basic';
+
+  const expiredAtMs = freeReason === 'pro_expired' ? rawValidUntilMs : trialEndMs;
+
+  return {
+    category: 'free',
+    proKind: null,
+    freeReason,
+    isManual,
+    isOwner,
+    trialStartMs,
+    validUntilMs: expiredAtMs,
+    daysRemaining: 0,
+    statusLabel:
+      freeReason === 'trial_expired'
+        ? 'Prueba vencida'
+        : freeReason === 'pro_expired'
+        ? 'Pro vencido'
+        : 'Gratuito',
+    planLabel:
+      freeReason === 'trial_expired'
+        ? 'Prueba gratuita (15 días)'
+        : freeReason === 'pro_expired'
+        ? (sub?.tier === 'pro_annual' ? 'Plan Pro Anual' : 'Plan Pro Mensual')
+        : 'Plan Gratuito',
+    validityLabel: expiredAtMs ? `Venció ${formatShortDate(expiredAtMs)}` : 'Sin fecha registrada',
+  };
 }
 
 interface FeedbackItem {
@@ -88,9 +264,9 @@ const MicroSparkline: React.FC<{ trend: 'up' | 'stable' | 'down'; color: string 
 
 // Modal de Detalles del Usuario
 const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEdit }) => {
-  const isProUser = user.subscription && user.subscription.tier !== 'free' && user.subscription.status === 'active';
-  const isTrial = !isProUser && Boolean(user.trialStartDate);
-  const isManualUser = Boolean(user.subscription?.isManual || user.subscription?.planName?.toLowerCase().includes('manual') || user.uid.startsWith('manual_'));
+  const info = classifyUser(user);
+  const createdAtMs = toTimestampMs(user.createdAt);
+  const updatedAtMs = toTimestampMs(user.updatedAt);
 
   return (
     <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -106,7 +282,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
               )}
             </div>
             <div>
-              <h3 className="font-heading font-black text-lg text-white">{user.displayName || 'Usuario'}</h3>
+              <h3 className="font-heading font-black text-lg text-white">{user.displayName || 'Usuario NutriPet'}</h3>
               <p className="text-xs text-white/90">{user.email}</p>
             </div>
           </div>
@@ -120,51 +296,74 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
               <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase block">Estado</span>
-              <span className={`text-sm font-black ${isProUser ? 'text-emerald-900 dark:text-emerald-200' : isTrial ? 'text-amber-900 dark:text-amber-200' : 'text-stone-700 dark:text-stone-300'}`}>
-                {isProUser ? 'Activo (Pro)' : isTrial ? 'En Prueba' : 'Gratis'}
+              <span className={`text-sm font-black ${
+                info.category === 'pro'
+                  ? 'text-emerald-900 dark:text-emerald-200'
+                  : info.category === 'trial'
+                  ? 'text-amber-900 dark:text-amber-200'
+                  : 'text-stone-700 dark:text-stone-300'
+              }`}>
+                {info.statusLabel}
               </span>
             </div>
             <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
               <span className="text-[10px] font-bold text-stone-600 dark:text-stone-400 uppercase block">Tipo de Cuenta</span>
               <span className="text-sm font-black text-stone-900 dark:text-stone-100">
-                {isManualUser ? 'Manual' : 'Orgánica'}
+                {info.isOwner ? 'Propietario' : info.isManual ? 'Manual' : 'Orgánica'}
               </span>
             </div>
           </div>
 
           {/* Plan */}
-          {user.subscription && (
-            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2">
-              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
-                <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span className="text-xs font-black uppercase">Plan Actual</span>
-              </div>
-              <div className="text-sm font-bold text-stone-900 dark:text-stone-100">{user.subscription.planName}</div>
-              <div className="text-xs text-stone-600 dark:text-stone-400">
-                Vigencia: <strong className="text-stone-800 dark:text-stone-200">{user.subscription.validUntil || 'Indefinida'}</strong>
-              </div>
-              {user.subscription.autoRenew && (
-                <div className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300">
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>Renovación automática activada</span>
-                </div>
+          <div className={`p-4 rounded-2xl border space-y-2 ${
+            info.category === 'pro'
+              ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
+              : info.category === 'trial'
+              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
+              : 'bg-stone-50 dark:bg-stone-800/70 border-stone-200 dark:border-stone-700'
+          }`}>
+            <div className={`flex items-center gap-2 ${
+              info.category === 'pro'
+                ? 'text-emerald-800 dark:text-emerald-300'
+                : info.category === 'trial'
+                ? 'text-amber-800 dark:text-amber-300'
+                : 'text-stone-600 dark:text-stone-300'
+            }`}>
+              {info.category === 'pro' ? (
+                <Crown className="w-4 h-4 text-amber-500" />
+              ) : (
+                <Clock className="w-4 h-4" />
+              )}
+              <span className="text-xs font-black uppercase">Plan Actual</span>
+            </div>
+            <div className="text-sm font-bold text-stone-900 dark:text-stone-100">{info.planLabel}</div>
+            <div className="text-xs text-stone-600 dark:text-stone-400">
+              Vigencia: <strong className="text-stone-800 dark:text-stone-200">{info.validityLabel}</strong>
+              {info.category === 'trial' && info.daysRemaining !== null && (
+                <span> · quedan {info.daysRemaining} día(s)</span>
               )}
             </div>
-          )}
+            {user.subscription?.autoRenew && (
+              <div className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="w-3 h-3" />
+                <span>Renovación automática activada</span>
+              </div>
+            )}
+          </div>
 
           {/* Fechas */}
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-100 dark:border-stone-750">
               <span className="text-stone-600 dark:text-stone-400 font-medium">Fecha de Registro</span>
               <span className="font-mono text-stone-800 dark:text-stone-200 font-bold">
-                {user.updatedAt ? new Date(user.updatedAt).toLocaleDateString() : 'N/A'}
+                {formatShortDate(createdAtMs ?? updatedAtMs)}
               </span>
             </div>
-            {user.trialStartDate && (
+            {info.trialStartMs && (
               <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-100 dark:border-stone-750">
-                <span className="text-stone-600 dark:text-stone-400 font-medium">Inicio de Prueba</span>
+                <span className="text-stone-600 dark:text-stone-400 font-medium">Inicio de Prueba gratuita</span>
                 <span className="font-mono text-stone-800 dark:text-stone-200 font-bold">
-                  {new Date(user.trialStartDate).toLocaleDateString()}
+                  {formatShortDate(info.trialStartMs)}
                 </span>
               </div>
             )}
@@ -178,7 +377,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
 
           {/* Acciones */}
           <div className="grid grid-cols-2 gap-2 pt-2">
-            {isManualUser && (
+            {info.isManual && (
               <button
                 onClick={onEdit}
                 className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all"
@@ -189,7 +388,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
             )}
             <button
               onClick={onClose}
-              className="py-2.5 px-3 rounded-xl bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 text-xs font-bold cursor-pointer transition-all"
+              className={`py-2.5 px-3 rounded-xl bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 text-xs font-bold cursor-pointer transition-all ${!info.isManual ? 'col-span-2' : ''}`}
             >
               Cerrar
             </button>
@@ -298,7 +497,6 @@ const EditSubscriptionModal: React.FC<EditSubscriptionModalProps> = ({ user, onC
 export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen, onClose }) => {
   const { user } = usePets();
   
-  const ADMIN_EMAIL = 'dgcontrerasb@gmail.com';
   const isEmailAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
 
   const [activeAdminTab, setActiveAdminTab] = useState<'users' | 'feedback' | 'manual'>('users');
@@ -351,19 +549,24 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
         }
         if (docEmail) {
           const isThisAdmin = docEmail.toLowerCase().trim() === ADMIN_EMAIL;
+          const isDocManual = Boolean(docSnap.id.startsWith('manual_') || data.subscription?.isManual);
           
           rawUsers.push({
             uid: docSnap.id,
             email: docEmail,
-            displayName: isThisAdmin ? (data.displayName || 'Geovanny Contreras (Propietario)') : (data.displayName || 'Cliente Activado Manual'),
+            displayName: isThisAdmin
+              ? (data.displayName || 'Geovanny Contreras (Propietario)')
+              : (data.displayName || (isDocManual ? 'Cliente Activado Manual' : 'Usuario NutriPet')),
             photoURL: data.photoURL,
             trialStartDate: isThisAdmin ? undefined : data.trialStartDate,
+            trialStartedAt: isThisAdmin ? undefined : (data.trialStartedAt ?? data.subscription?.trialStartedAt),
             subscription: isThisAdmin ? {
               tier: 'pro_annual',
               status: 'active',
               planName: 'NutriPet Pro Anual (Propietario)',
               validUntil: '2030-12-31'
             } : data.subscription,
+            createdAt: data.createdAt,
             updatedAt: data.updatedAt,
           });
 
@@ -394,15 +597,19 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
           const isExistingManual = existing.uid.startsWith('manual_');
           const isItemManual = item.uid.startsWith('manual_');
 
-          const existingPro = existing.subscription && existing.subscription.tier !== 'free' && existing.subscription.status === 'active';
-          const itemPro = item.subscription && item.subscription.tier !== 'free' && item.subscription.status === 'active';
+          const existingClass = classifyUser(existing);
+          const itemClass = classifyUser(item);
+          const categoryPriority: Record<UserCategory, number> = { pro: 3, trial: 2, free: 1 };
 
           const chosenUid = (!isItemManual && isExistingManual) ? item.uid : existing.uid;
-          const chosenDisplayName = item.displayName !== 'Usuario NutriPet' ? item.displayName : existing.displayName;
+          const chosenDisplayName =
+            item.displayName && item.displayName !== 'Usuario NutriPet' && item.displayName !== 'Cliente Activado Manual'
+              ? item.displayName
+              : existing.displayName;
           const chosenPhoto = item.photoURL || existing.photoURL;
 
           let chosenSub = existing.subscription;
-          if (itemPro && !existingPro) {
+          if (categoryPriority[itemClass.category] > categoryPriority[existingClass.category]) {
             chosenSub = item.subscription;
           } else if (item.subscription && !existing.subscription) {
             chosenSub = item.subscription;
@@ -414,7 +621,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
             displayName: chosenDisplayName,
             photoURL: chosenPhoto,
             trialStartDate: existing.trialStartDate || item.trialStartDate,
+            trialStartedAt: existing.trialStartedAt ?? item.trialStartedAt,
             subscription: chosenSub,
+            createdAt: existing.createdAt || item.createdAt,
             updatedAt: item.updatedAt || existing.updatedAt
           };
 
@@ -526,21 +735,21 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
 
   // Exportar a CSV (Excel compatible)
   const exportToCSV = () => {
-    const headers = ['Email', 'Nombre', 'Estado', 'Plan', 'Vigencia', 'Tipo', 'Fecha Registro'];
+    const headers = ['Email', 'Nombre', 'Estado', 'Plan', 'Vigencia', 'Tipo', 'Última Actividad'];
+    const nowMs = Date.now();
     const rows = usersList.map(u => {
-      const isPro = u.subscription && u.subscription.tier !== 'free' && u.subscription.status === 'active';
-      const isTrial = !isPro && Boolean(u.trialStartDate);
-      const isManual = Boolean(u.subscription?.isManual || u.uid.startsWith('manual_'));
-      
+      const info = classifyUser(u, nowMs);
+      const updatedMs = toTimestampMs(u.updatedAt);
+
       return [
         u.email,
         u.displayName || '',
-        isPro ? 'Activo (Pro)' : isTrial ? 'En Prueba' : 'Gratis',
-        u.subscription?.planName || (isTrial ? 'Prueba' : 'Básico'),
-        u.subscription?.validUntil || '',
-        isManual ? 'Manual' : 'Orgánica',
-        u.updatedAt ? new Date(u.updatedAt).toLocaleDateString() : ''
-      ].map(field => `"${field}"`).join(',');
+        info.statusLabel,
+        info.planLabel,
+        info.validityLabel,
+        info.isOwner ? 'Propietario' : info.isManual ? 'Manual' : 'Orgánica',
+        updatedMs ? formatShortDate(updatedMs) : ''
+      ].map(field => `"${String(field).replace(/"/g, '""')}"`).join(',');
     });
 
     const csvContent = [headers.join(','), ...rows].join('\n');
@@ -569,27 +778,37 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
     }
   };
 
-  // Cálculos financieros y métricas
-  const payingSubscribers = usersList.filter((u) => {
-    const sub = u.subscription;
-    if (!sub) return false;
-    return sub.tier !== 'free' && sub.status === 'active';
-  });
+  // Clasificación única y consistente de todos los usuarios (Pro activo / Prueba 15d / Gratuito)
+  const nowMs = Date.now();
+  const classifiedUsers = usersList.map((u) => ({
+    user: u,
+    info: classifyUser(u, nowMs),
+  }));
 
-  const monthlySubscribers = payingSubscribers.filter(u => u.subscription?.tier === 'pro_monthly');
-  const annualSubscribers = payingSubscribers.filter(u => u.subscription?.tier === 'pro_annual');
+  const proUsers = classifiedUsers.filter(({ info }) => info.category === 'pro');
+  const trialUsers = classifiedUsers.filter(({ info }) => info.category === 'trial');
+  const freeUsers = classifiedUsers.filter(({ info }) => info.category === 'free');
 
-  const eligiblePayingSubscribers = payingSubscribers.filter(u => {
-    const sub = u.subscription;
-    if (!sub) return false;
-    if (u.email?.toLowerCase() === ADMIN_EMAIL || sub.planName?.toLowerCase().includes('propietario')) return false;
-    const isManual = sub.isManual || sub.planName?.toLowerCase().includes('manual');
-    if (isManual && !sub.includeInRevenue) return false;
-    return true;
-  });
+  const paidProCount = proUsers.filter(({ info }) => info.proKind === 'paid').length;
+  const manualProCount = proUsers.filter(({ info }) => info.proKind === 'manual').length;
+  const ownerProCount = proUsers.filter(({ info }) => info.proKind === 'owner').length;
+
+  const eligiblePayingSubscribers = proUsers
+    .filter(({ user: u, info }) => {
+      const sub = u.subscription;
+      if (!sub || info.isOwner) return false;
+      if (info.isManual && !sub.includeInRevenue) return false;
+      return true;
+    })
+    .map(({ user: u }) => u);
 
   const isUsdTransaction = (sub: UserSubscription) => {
-    const gateway = ((sub as any).gateway || (sub as any).paymentGateway || '').toLowerCase();
+    const gateway = (
+      (sub as any).paymentProvider ||
+      (sub as any).gateway ||
+      (sub as any).paymentGateway ||
+      ''
+    ).toLowerCase();
     const currency = ((sub as any).currency || '').toUpperCase();
     const planName = (sub.planName || '').toLowerCase();
     return gateway === 'paypal' || currency === 'USD' || planName.includes('paypal') || planName.includes('usd');
@@ -601,31 +820,24 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
   const usdMonthlySubscribers = eligiblePayingSubscribers.filter(u => u.subscription?.tier === 'pro_monthly' && isUsdTransaction(u.subscription!));
   const usdAnnualSubscribers = eligiblePayingSubscribers.filter(u => u.subscription?.tier === 'pro_annual' && isUsdTransaction(u.subscription!));
 
-  const trialUsers = usersList.filter((u) => {
-    const sub = u.subscription;
-    return (!sub || sub.tier === 'free') && u.trialStartDate;
-  });
-
   const totalRevenueCop = (copMonthlySubscribers.length * 9900) + (copAnnualSubscribers.length * 69900);
   const totalRevenueUsd = (usdMonthlySubscribers.length * 2.99) + (usdAnnualSubscribers.length * 19.99);
 
+  const proBreakdownParts: string[] = [`${paidProCount} pago`];
+  if (manualProCount > 0) proBreakdownParts.push(`${manualProCount} manual`);
+  if (ownerProCount > 0) proBreakdownParts.push(`${ownerProCount} propietario`);
+
   // Filtros reactivos en memoria (0 consultas a Firestore)
-  const filteredUsers = usersList.filter((u) => {
-    const matchesSearch = 
+  const filteredUsers = classifiedUsers.filter(({ user: u, info }) => {
+    const matchesSearch =
       u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (u.displayName && u.displayName.toLowerCase().includes(searchTerm.toLowerCase()));
 
     if (!matchesSearch) return false;
 
-    if (filterType === 'paying') {
-      return u.subscription && u.subscription.tier !== 'free' && u.subscription.status === 'active';
-    }
-    if (filterType === 'trial') {
-      return (!u.subscription || u.subscription.tier === 'free') && Boolean(u.trialStartDate);
-    }
-    if (filterType === 'free') {
-      return (!u.subscription || u.subscription.tier === 'free') && !u.trialStartDate;
-    }
+    if (filterType === 'paying') return info.category === 'pro';
+    if (filterType === 'trial') return info.category === 'trial';
+    if (filterType === 'free') return info.category === 'free';
     return true;
   });
 
@@ -781,27 +993,27 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
             </div>
           </div>
 
-          {/* KPI 2: Clientes Pagando Pro */}
+          {/* KPI 2: Plan Pro Activo */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/70 to-emerald-100/40 dark:from-emerald-950/40 dark:to-emerald-900/20 border border-emerald-200/80 dark:border-emerald-800/60 space-y-2">
             <div className="flex items-center justify-between text-emerald-800 dark:text-emerald-300">
-              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider">Suscriptores Pro</span>
+              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider">Plan Pro</span>
               <Crown className="w-4 h-4 text-amber-500" />
             </div>
             <div className="flex items-baseline justify-between gap-1">
               <span className="text-2xl sm:text-3xl font-black font-tabular text-emerald-950 dark:text-emerald-100">
-                {payingSubscribers.length}
+                {proUsers.length}
               </span>
               <MicroSparkline trend="up" color="#10b981" />
             </div>
             <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium truncate">
-              {monthlySubscribers.length} mensual(es) · {annualSubscribers.length} anual(es)
+              {proBreakdownParts.join(' · ')}
             </div>
           </div>
 
-          {/* KPI 3: En Periodo de Prueba */}
+          {/* KPI 3: Prueba Gratuita (15 días) */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50/70 to-amber-100/40 dark:from-amber-950/40 dark:to-amber-900/20 border border-amber-200/80 dark:border-amber-800/60 space-y-2">
             <div className="flex items-center justify-between text-amber-800 dark:text-amber-300">
-              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider">En Prueba</span>
+              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider">Prueba gratuita</span>
               <Clock className="w-4 h-4 text-amber-500" />
             </div>
             <div className="flex items-baseline justify-between gap-1">
@@ -811,7 +1023,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
               <MicroSparkline trend="stable" color="#f59e0b" />
             </div>
             <div className="text-[10px] text-amber-700 dark:text-amber-400 font-medium truncate">
-              {usersList.length > 0 ? Math.round((trialUsers.length / usersList.length) * 100) : 0}% de la base activa
+              {freeUsers.length} vencido(s)/gratuito(s) · {usersList.length > 0 ? Math.round((trialUsers.length / usersList.length) * 100) : 0}% en prueba
             </div>
           </div>
 
@@ -909,7 +1121,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                 <button
                   type="button"
                   onClick={() => setFilterType('all')}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     filterType === 'all'
                       ? 'bg-stone-900 dark:bg-stone-700 text-white'
                       : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
@@ -920,25 +1132,36 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                 <button
                   type="button"
                   onClick={() => setFilterType('paying')}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                     filterType === 'paying'
                       ? 'bg-emerald-700 text-white'
                       : 'bg-stone-100 dark:bg-stone-800 text-emerald-800 dark:text-emerald-300'
                   }`}
                 >
                   <Crown className="w-3 h-3 text-amber-400" />
-                  <span>Pro ({payingSubscribers.length})</span>
+                  <span>Plan Pro ({proUsers.length})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setFilterType('trial')}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     filterType === 'trial'
                       ? 'bg-amber-600 text-white'
                       : 'bg-stone-100 dark:bg-stone-800 text-amber-800 dark:text-amber-300'
                   }`}
                 >
-                  Prueba ({trialUsers.length})
+                  Prueba gratuita ({trialUsers.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterType('free')}
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    filterType === 'free'
+                      ? 'bg-stone-700 text-white'
+                      : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                  }`}
+                >
+                  Vencidos / Gratuitos ({freeUsers.length})
                 </button>
               </div>
             </div>
@@ -971,39 +1194,41 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                         </td>
                       </tr>
                     ) : (
-                      filteredUsers.map((u) => {
-                        const isProUser = u.subscription && u.subscription.tier !== 'free' && u.subscription.status === 'active';
-                        const isTrial = !isProUser && Boolean(u.trialStartDate);
-                        const isManualUser = Boolean(u.subscription?.isManual || u.subscription?.planName?.toLowerCase().includes('manual') || u.uid.startsWith('manual_'));
-
+                      filteredUsers.map(({ user: u, info }) => {
                         return (
                           <tr key={u.uid} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors">
                             <td className="py-2.5 px-3">
                               <div className="font-bold text-stone-900 dark:text-stone-100 truncate max-w-[200px]">{u.email}</div>
-                              <div className="text-[10px] text-stone-400">{u.displayName || 'Usuario'}</div>
+                              <div className="text-[10px] text-stone-400">{u.displayName || 'Usuario NutriPet'}</div>
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap">
-                              {isProUser ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-black border border-emerald-200/50">
+                              {info.category === 'pro' ? (
+                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                                  info.proKind === 'owner'
+                                    ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300 border-indigo-200/60'
+                                    : info.proKind === 'manual'
+                                    ? 'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border-teal-200/60'
+                                    : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200/50'
+                                }`}>
                                   <Crown className="w-2.5 h-2.5 text-amber-500" />
-                                  Activo (Paga)
+                                  {info.statusLabel}
                                 </span>
-                              ) : isTrial ? (
+                              ) : info.category === 'trial' ? (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[10px] font-bold border border-amber-200/50">
                                   <Clock className="w-2.5 h-2.5" />
-                                  En Prueba
+                                  {info.statusLabel}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 text-[10px]">
-                                  Gratuito
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 text-[10px] font-medium">
+                                  {info.statusLabel}
                                 </span>
                               )}
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap font-medium text-stone-700 dark:text-stone-300">
-                              {u.subscription?.planName || (isTrial ? 'Prueba Gratuita' : 'Plan Básico')}
+                              {info.planLabel}
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap font-mono text-stone-600 dark:text-stone-400 text-[11px]">
-                              {u.subscription?.validUntil || 'Indefinida'}
+                              {info.validityLabel}
                             </td>
                             <td className="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
                               <button
@@ -1015,7 +1240,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
                               
-                              {isManualUser && (
+                              {info.isManual && (
                                 <>
                                   <button
                                     type="button"
