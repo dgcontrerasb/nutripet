@@ -33,7 +33,7 @@ const RootRedirect = () => {
   }
 
   const preferredLang = getPreferredLanguage();
-  const target = user ? getTabPath('calculator', preferredLang) : getSignInPath(preferredLang);
+  const target = user ? getTabPath('home', preferredLang) : getSignInPath(preferredLang);
   return <Navigate to={`${target}${location.search}`} replace />;
 };
 

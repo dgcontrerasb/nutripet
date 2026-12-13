@@ -141,6 +141,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
   );
 
   const [activeView, setActiveView] = useState<'report' | 'settings'>('report');
+  const [showMoistureTip, setShowMoistureTip] = useState<boolean>(false);
   const [selectedCurrency, setSelectedCurrency] = useState<string>(initialCurrencyCode);
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState<boolean>(false);
   const currencyMenuRef = useRef<HTMLDivElement>(null);
@@ -601,14 +602,13 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
             </span>
           </div>
 
-          {/* BOTÓN EVIDENTE PARA EDITAR DATOS Y ACTIVIDAD */}
-          {/* BOTÓN EVIDENTE PARA EDITAR DATOS Y ACTIVIDAD */}
+          {/* BOTÓN PARA AJUSTAR ACTIVIDAD Y PRECIOS */}
           <button
             type="button"
             onClick={() => setActiveView('settings')}
-            className="w-full py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95"
+            className="w-full py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>{isEn ? 'Adjust Activity Level & Food Prices' : 'Ajustar Actividad Física y Precios de Compra'}</span>
           </button>
         </div>
@@ -619,58 +619,58 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           {/* Actividad Física que sí cambia los gramos */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-emerald-600" />
+              <Activity className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               {isEn ? `${petName}’s Daily Activity Level` : `Nivel de Actividad Diaria de ${petName}`}
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setActivityFactor('calm')}
-                className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                className={`p-2.5 rounded-xl border text-center transition-colors cursor-pointer ${
                   activityFactor === 'calm'
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900 font-bold shadow-2xs'
-                    : 'border-stone-200 text-stone-600 hover:border-stone-300'
+                    ? 'border-[#143826] dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold'
+                    : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-300 dark:hover:border-stone-600'
                 }`}
               >
                 <div className="text-sm mb-0.5">🛋️</div>
                 <div className="text-xs font-bold">{isEn ? 'Low / Calm' : 'Sedentario'}</div>
-                <div className="text-[9px] text-stone-400">{isEn ? '-12% calories' : '-12% calorías'}</div>
+                <div className="text-[9px] text-stone-500 dark:text-stone-400">{isEn ? '-12% calories' : '-12% calorías'}</div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActivityFactor('moderate')}
-                className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                className={`p-2.5 rounded-xl border text-center transition-colors cursor-pointer ${
                   activityFactor === 'moderate'
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900 font-bold shadow-2xs'
-                    : 'border-stone-200 text-stone-600 hover:border-stone-300'
+                    ? 'border-[#143826] dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold'
+                    : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-300 dark:hover:border-stone-600'
                 }`}
               >
                 <div className="text-sm mb-0.5">🐕</div>
                 <div className="text-xs font-bold">{isEn ? 'Moderate' : 'Moderado'}</div>
-                <div className="text-[9px] text-stone-400">{isEn ? 'Standard ration' : 'Ración normal'}</div>
+                <div className="text-[9px] text-stone-500 dark:text-stone-400">{isEn ? 'Standard ration' : 'Ración normal'}</div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActivityFactor('active')}
-                className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                className={`p-2.5 rounded-xl border text-center transition-colors cursor-pointer ${
                   activityFactor === 'active'
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900 font-bold shadow-2xs'
-                    : 'border-stone-200 text-stone-600 hover:border-stone-300'
+                    ? 'border-[#143826] dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold'
+                    : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-300 dark:hover:border-stone-600'
                 }`}
               >
                 <div className="text-sm mb-0.5">⚡</div>
                 <div className="text-xs font-bold">{isEn ? 'Very Active' : 'Muy Activo'}</div>
-                <div className="text-[9px] text-stone-400">{isEn ? '+15% calories' : '+15% calorías'}</div>
+                <div className="text-[9px] text-stone-500 dark:text-stone-400">{isEn ? '+15% calories' : '+15% calorías'}</div>
               </button>
             </div>
           </div>
 
           {/* Precios de Compra */}
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                 {isEn ? `Kibble Bag Price (${curr.code})` : `Precio Saco Croquetas (${curr.code})`}
               </label>
               <div className="relative">
@@ -679,13 +679,13 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
                   type="number"
                   value={bagPrice || ''}
                   onChange={(e) => setBagPrice(Math.max(0, Number(e.target.value)))}
-                  className="w-full h-10 pl-7 pr-3 rounded-xl border border-stone-200 font-bold text-xs"
+                  className="w-full h-10 pl-7 pr-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold font-tabular text-xs"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                 {isEn ? `Fresh Meat per lb (${curr.code})` : `Precio x Kilo Carne Fresca (${curr.code})`}
               </label>
               <div className="relative">
@@ -695,7 +695,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
                   step={isEn ? '0.1' : '1'}
                   value={freshPricePerUnit || ''}
                   onChange={(e) => setFreshPricePerUnit(Math.max(0, Number(e.target.value)))}
-                  className="w-full h-10 pl-7 pr-3 rounded-xl border border-stone-200 font-bold text-xs"
+                  className="w-full h-10 pl-7 pr-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold font-tabular text-xs"
                 />
               </div>
             </div>
@@ -704,7 +704,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setActiveView('report')}
-            className="w-full py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-black text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{isEn ? 'Apply Changes & View Report' : 'Aplicar Cambios y Ver Reporte'}</span>
@@ -712,20 +712,35 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Explicación Didáctica al pie */}
-      <div className="p-3 rounded-xl bg-stone-50/90 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 flex items-start gap-2 text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-        <Droplets className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-        <p className="text-[11px]">
-          {isEn ? (
-            <>
-              <strong>Why do portion weights differ?</strong> Dry kibble holds only <strong>8–10% moisture</strong> (concentrated calories), while fresh raw/cooked food is <strong>70–75% natural moisture</strong>. That’s why a fresh meal weighs more to deliver the exact same energy.
-            </>
-          ) : (
-            <>
-              <strong>¿Por qué varían los gramos?</strong> Las croquetas contienen <strong>8–10% de agua</strong> (energía deshidratada), mientras que la comida natural tiene <strong>70–75% de agua biológica</strong>. Por eso el plato fresco pesa más para aportar la misma energía.
-            </>
-          )}
-        </p>
+      {/* Nota didáctica bajo demanda (revelación progresiva, sin caja anidada) */}
+      <div className="pt-3 border-t border-stone-900/8 dark:border-white/10">
+        <button
+          type="button"
+          onClick={() => setShowMoistureTip((prev) => !prev)}
+          aria-expanded={showMoistureTip}
+          className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition-colors cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Droplets className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>
+              {isEn ? 'Why do kibble and BARF weights differ?' : '¿Por qué varían los gramos entre croquetas y BARF?'}
+            </span>
+          </span>
+          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${showMoistureTip ? 'rotate-180' : ''}`} />
+        </button>
+        {showMoistureTip && (
+          <p className="mt-2 text-xs text-stone-600 dark:text-stone-400 leading-relaxed pl-5 animate-fade-in">
+            {isEn ? (
+              <>
+                Dry kibble holds only <strong>8–10% moisture</strong> (concentrated calories), while fresh raw/cooked food is <strong>70–75% natural moisture</strong>. That’s why a fresh meal weighs more to deliver the exact same energy.
+              </>
+            ) : (
+              <>
+                Las croquetas contienen <strong>8–10% de agua</strong> (energía deshidratada), mientras que la comida natural tiene <strong>70–75% de agua biológica</strong>. Por eso el plato fresco pesa más para aportar la misma energía.
+              </>
+            )}
+          </p>
+        )}
       </div>
 
     </div>

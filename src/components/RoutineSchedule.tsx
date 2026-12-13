@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { 
-  Clock, Download, Plus, Trash2, Heart, Edit3, Check, X, RotateCcw, 
-  Sparkles, Utensils, Droplets, ShieldAlert, Sparkle, BookOpen
+import {
+  Download, Plus, Trash2, Heart, Edit3, Check, X, RotateCcw,
+  Sparkles, Droplets, ShieldAlert, BookOpen
 } from 'lucide-react';
 import { PetProfile, CalculationResult } from '../types';
 import { DEMO_ROUTINES } from '../data/demoPet';
@@ -502,75 +502,65 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
         </p>
       </div>
 
-      {/* 📐 CONTENEDOR EN 2 TARJETAS INDEPENDIENTES (QUE JUNTO A OSLO FORMAN LOS 3 MÓDULOS) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        
-        {/* ======================================================== */}
-        {/* 🟩 MÓDULO 2 (CENTRAL): ORGANIZADOR + ACCIONES + LISTA     */}
-        {/* ======================================================== */}
-        <div className="xl:col-span-7 bg-white dark:bg-[#1a231d] border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 transition-all">
-          
-          {/* Fila 1: Título completo y limpio sin cortes ni elipsis */}
-          <div className="flex items-center gap-3 border-b border-stone-100 dark:border-stone-800 pb-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center shrink-0">
-              <Clock className="w-5 h-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="font-heading font-black text-stone-900 dark:text-stone-100 text-base sm:text-lg leading-tight">
-                {isEn ? 'Daily Routine & Habit Planner' : 'Organizador de Rutina & Hábitos'}
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                {isEn
-                  ? `${petName}’s schedule: meals (${mealPortionStr}), walks & hydration`
-                  : `Cronograma de ${petName}: tomas de comida (${mealPortionStr}), paseos e hidratación`}
-              </p>
-            </div>
+      {/* Cabecera editorial abierta + barra de acciones */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-stone-900/10 dark:border-white/10 print:hidden">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-[#143826] dark:text-emerald-400 font-bold mb-1">
+            <span>🗓️</span>
+            <span>{isEn ? 'Daily Habit Planner' : 'Organizador de Rutina'}</span>
+            <span className="text-stone-300 dark:text-stone-700">·</span>
+            <span className="text-stone-500 dark:text-stone-400">
+              {isEn ? `${routines.length} events` : `${routines.length} eventos`}
+            </span>
           </div>
+          <h3 className="font-heading font-black text-stone-900 dark:text-stone-100 text-xl sm:text-2xl tracking-tight leading-tight">
+            {isEn ? `${petName}’s Daily Schedule` : `Rutina diaria de ${petName}`}
+          </h3>
+          <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">
+            {isEn
+              ? `Meals (${mealPortionStr} × ${result.mealsPerDay}/day), walks, hydration & care.`
+              : `Tomas de comida (${mealPortionStr} × ${result.mealsPerDay}/día), paseos, agua y cuidados.`}
+          </p>
+        </div>
 
-          {/* Fila 2: Barra de herramientas con los 3 botones perfectamente alineados en fila */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 font-bold">
-                {isEn ? `${routines.length} active items` : `${routines.length} eventos activos`}
-              </span>
-              <span className="text-stone-300 dark:text-stone-700">•</span>
-              <span className="text-[10.5px] text-emerald-700 dark:text-emerald-400 font-bold">
-                {isEn ? '✓ Synced' : '✓ Sincronizado'}
-              </span>
-            </div>
+        {/* Trío de Botones alineados */}
+        <div className="grid grid-cols-3 sm:flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 text-xs font-bold transition-all cursor-pointer active:scale-95"
+            title={isEn ? 'Download schedule as PDF' : 'Descargar horario en PDF'}
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>PDF</span>
+          </button>
 
-            {/* Trío de Botones: sin romperse ni caerse de renglón */}
-            <div className="grid grid-cols-3 sm:flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 text-xs font-bold transition-all cursor-pointer shadow-3xs active:scale-95"
-                title={isEn ? 'Download schedule as PDF' : 'Descargar horario en PDF'}
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>PDF</span>
-              </button>
+          <button
+            type="button"
+            onClick={handleResetToSuggested}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold transition-all cursor-pointer active:scale-95"
+            title={isEn ? 'Reset to suggested schedule' : 'Restablecer sugerido'}
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
+            <span>{isEn ? 'Reset' : 'Restablecer'}</span>
+          </button>
 
-              <button
-                type="button"
-                onClick={handleResetToSuggested}
-                className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold transition-all cursor-pointer shadow-3xs active:scale-95"
-                title={isEn ? 'Reset to suggested schedule' : 'Restablecer sugerido'}
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-stone-500" />
-                <span>{isEn ? 'Reset' : 'Restablecer'}</span>
-              </button>
+          <button
+            type="button"
+            onClick={() => setShowAddForm(!showAddForm)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white text-xs font-bold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{showAddForm ? (isEn ? 'Close' : 'Cerrar') : (isEn ? 'Add' : 'Añadir')}</span>
+          </button>
+        </div>
+      </div>
 
-              <button
-                type="button"
-                onClick={() => setShowAddForm(!showAddForm)}
-                className="inline-flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white text-xs font-bold transition-all cursor-pointer shadow-3xs active:scale-95 whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{showAddForm ? (isEn ? 'Close' : 'Cerrar') : (isEn ? 'Add' : 'Añadir')}</span>
-              </button>
-            </div>
-          </div>
+      {/* Layout editorial abierto en 2 columnas sin cajas contenedoras pesadas */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+
+        {/* Columna Izquierda: Cronograma */}
+        <div className="xl:col-span-7 space-y-4">
 
           {/* Formulario para agregar nuevo hábito */}
           {showAddForm && (
@@ -807,15 +797,32 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
             </div>
           )}
 
-          {/* Lista de Eventos */}
-          <div id="routine-schedule-events-box" className="space-y-2">
+          {/* Lista cronológica editorial con medallones visuales */}
+          <div id="routine-schedule-events-box" className="divide-y divide-stone-900/8 dark:divide-white/10">
             {routines.map((item, index) => {
-              const typeIcons = {
-                food: '🥣',
-                walk: '🦮',
-                water: '💧',
-                care: '✨',
+              const typeMeta: Record<RoutineItem['type'], { icon: string; badgeBg: string; timeClass: string }> = {
+                food: {
+                  icon: '🥣',
+                  badgeBg: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/70 dark:border-emerald-800/60',
+                  timeClass: 'bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300',
+                },
+                walk: {
+                  icon: '🦮',
+                  badgeBg: 'bg-amber-50 dark:bg-amber-950/60 border-amber-200/70 dark:border-amber-800/60',
+                  timeClass: 'bg-amber-50/90 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300',
+                },
+                water: {
+                  icon: '💧',
+                  badgeBg: 'bg-sky-50 dark:bg-sky-950/60 border-sky-200/70 dark:border-sky-800/60',
+                  timeClass: 'bg-sky-50/90 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300',
+                },
+                care: {
+                  icon: '✨',
+                  badgeBg: 'bg-violet-50 dark:bg-violet-950/60 border-violet-200/70 dark:border-violet-800/60',
+                  timeClass: 'bg-violet-50/90 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300',
+                },
               };
+              const meta = typeMeta[item.type] || typeMeta.care;
 
               const isEditingThis = editingItem?.id === item.id;
 
@@ -823,41 +830,44 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                 <div
                   key={item.id}
                   id={index === 0 ? "first-routine-event-card" : undefined}
-                  className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-all print:border-stone-400 print:bg-white print:text-black print:p-2 ${
+                  className={`flex items-center justify-between py-3.5 px-2.5 -mx-2.5 rounded-xl transition-colors print:border-b print:border-stone-300 print:bg-white print:text-black print:p-2 print:mx-0 ${
                     isEditingThis
-                      ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30'
-                      : 'border-stone-200/90 dark:border-stone-800 hover:border-emerald-300 dark:hover:border-emerald-700 bg-stone-50/50 dark:bg-stone-900/60'
+                      ? 'bg-emerald-50/60 dark:bg-emerald-950/30'
+                      : 'hover:bg-stone-100/70 dark:hover:bg-white/[0.03]'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                    <span className="text-lg shrink-0 print:text-base">{typeIcons[item.type] || '📌'}</span>
+                  <div className="flex items-center gap-3.5 min-w-0 pr-2">
+                    <span
+                      className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg shrink-0 print:w-7 print:h-7 print:text-base print:border-none print:bg-transparent ${meta.badgeBg}`}
+                      aria-hidden="true"
+                    >
+                      {meta.icon}
+                    </span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 truncate">
-                          {item.activity}
-                        </span>
-                        <span className="text-[10px] font-tabular font-bold px-1.5 py-0.5 rounded bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-300 shrink-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`text-[11px] font-tabular font-extrabold px-2 py-0.5 rounded-md shrink-0 print:bg-transparent print:px-0 print:text-black ${meta.timeClass}`}>
                           {item.time}
                         </span>
+                        <span className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate">
+                          {item.activity}
+                        </span>
                       </div>
-                      <p className="text-[10.5px] sm:text-[11px] text-stone-500 dark:text-stone-400 truncate mt-0.5">
-                        {item.notes}
-                      </p>
+                      {item.notes && (
+                        <p className="text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                          {item.notes}
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0 print:hidden">
-                    <span className="text-[11px] text-stone-400 font-mono hidden md:inline mr-1">
-                      #{index + 1}
-                    </span>
-
                     <button
                       type="button"
                       onClick={() => handleStartEdit(item)}
                       title={isEn ? 'Edit habit' : 'Editar hábito'}
-                      className="w-7 h-7 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 flex items-center justify-center transition-all cursor-pointer shadow-3xs active:scale-95"
+                      className="w-8 h-8 rounded-lg text-stone-400 hover:text-amber-700 dark:text-stone-400 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50 flex items-center justify-center transition-colors cursor-pointer"
                     >
-                      <Edit3 className="w-3 h-3" />
+                      <Edit3 className="w-3.5 h-3.5" />
                     </button>
 
                     {confirmDeleteId === item.id ? (
@@ -868,14 +878,14 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                             handleDelete(item.id);
                             setConfirmDeleteId(null);
                           }}
-                          className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[10px] font-bold cursor-pointer"
+                          className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[10px] font-bold cursor-pointer"
                         >
                           {isEn ? 'Yes' : 'Sí'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-1.5 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded text-[10px] font-bold cursor-pointer"
+                          className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded text-[10px] font-bold cursor-pointer"
                         >
                           No
                         </button>
@@ -888,9 +898,9 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                           setConfirmDeleteId(item.id);
                         }}
                         title={isEn ? 'Delete habit' : 'Eliminar hábito'}
-                        className="w-7 h-7 rounded-lg bg-rose-50/80 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/80 flex items-center justify-center transition-all cursor-pointer shadow-3xs active:scale-95"
+                        className="w-8 h-8 rounded-lg text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-center transition-colors cursor-pointer"
                       >
-                        <Trash2 className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
@@ -900,7 +910,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
           </div>
 
           {/* Consejo al pie de la lista */}
-          <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800 flex items-center gap-2 text-[10.5px] sm:text-xs text-stone-500 dark:text-stone-400 print:border-stone-400 print:bg-white print:text-black">
+          <div className="pt-3 border-t border-stone-900/8 dark:border-white/10 flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 print:border-stone-400 print:text-black">
             <Heart className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 print:text-black" />
             <span className="leading-snug">
               {isEn
@@ -911,156 +921,158 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
 
         </div>
 
-        {/* ======================================================== */}
-        {/* 🟩 MÓDULO 3 (DERECHO): PANEL CLÍNICO HOMOGÉNEO Y SIMÉTRICO */}
-        {/* ======================================================== */}
-        <div className="xl:col-span-5 bg-white dark:bg-[#1a231d] border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 transition-all print:hidden">
-          
-          {/* Cabecera Simétrica Nivelada con el Centro */}
-          <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <h4 className="font-heading font-black text-xs sm:text-sm uppercase tracking-wider text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                {isEn ? 'Clinical Guide & Standards' : 'Guía Clínica & Pautas'}
-              </h4>
-            </div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
+        {/* Columna Derecha: Guía Clínica Editorial (sin cajas pastel apiladas) */}
+        <aside className="xl:col-span-5 xl:border-l xl:border-stone-900/10 dark:xl:border-white/10 xl:pl-7 divide-y divide-stone-900/8 dark:divide-white/10 print:hidden">
+
+          {/* Cabecera del rail clínico */}
+          <div className="flex items-center justify-between pb-4">
+            <h4 className="font-heading font-black text-xs uppercase tracking-[0.12em] text-stone-700 dark:text-stone-200 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              {isEn ? 'Clinical Guide & Pacing' : 'Guía Clínica & Pautas'}
+            </h4>
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">
               FEDIAF / NRC
             </span>
           </div>
 
-          {/* Submódulo A: Dosificación Por Toma */}
-          <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-50/50 via-white to-stone-50 dark:from-emerald-950/20 dark:via-stone-900 dark:to-stone-900 border border-emerald-200/70 dark:border-emerald-800/60 shadow-3xs space-y-2.5">
-            <div className="flex items-center justify-between border-b border-emerald-100 dark:border-emerald-900/40 pb-2">
-              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                <Utensils className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                {isEn ? 'Portion Per Meal' : 'Dosificación Por Toma'}
-              </span>
-              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                {isEn ? `${result.mealsPerDay} meals/day` : `${result.mealsPerDay} tomas/día`}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="p-2 rounded-xl bg-white dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 text-center">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
-                  {isEn ? 'Per Meal' : 'Ración / Toma'}
+          {/* Bloque 1: Dosificación & Hidratación (números abiertos con medallones) */}
+          <div className="py-5 space-y-3">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex items-start gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center text-base shrink-0" aria-hidden="true">
+                  🥣
                 </span>
-                <span className="text-base font-black text-stone-900 dark:text-stone-100 font-tabular">
-                  {mealPortionVal} <span className="text-[10px] font-normal text-stone-400">{pUnit}</span>
-                </span>
-                <span className="text-[8.5px] text-emerald-600 dark:text-emerald-400 block mt-0.5 font-bold">
-                  {result.mealsPerDay === 2
-                    ? (isEn ? 'Morning & Evening' : 'Mañana & Noche')
-                    : (isEn ? `${result.mealsPerDay} times` : `${result.mealsPerDay} veces`)}
-                </span>
+                <div className="min-w-0">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
+                    {isEn ? 'Per Meal' : 'Por Toma'}
+                  </span>
+                  <div className="text-lg font-black text-stone-900 dark:text-stone-100 font-tabular leading-tight mt-0.5">
+                    {mealPortionVal} <span className="text-xs font-semibold text-stone-400">{pUnit}</span>
+                  </div>
+                  <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold block">
+                    {isEn ? `${result.mealsPerDay} meals/day` : `${result.mealsPerDay} tomas/día`}
+                  </span>
+                </div>
               </div>
 
-              <div className="p-2 rounded-xl bg-white dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 text-center">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
-                  {isEn ? 'Hydration Goal' : 'Meta Hidratación'}
+              <div className="flex items-start gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200/70 dark:border-sky-800/60 flex items-center justify-center text-base shrink-0" aria-hidden="true">
+                  💧
                 </span>
-                <span className="text-base font-black text-stone-900 dark:text-stone-100 font-tabular">
-                  {waterRange.text} <span className="text-[10px] font-normal text-stone-400">{waterRange.unit}</span>
-                </span>
-                <span className="text-[8.5px] text-blue-600 dark:text-blue-400 block mt-0.5 font-bold flex items-center justify-center gap-0.5">
-                  <Droplets className="w-2.5 h-2.5" /> {isEn ? '~1 fl oz/lb' : '50-60 ml/kg'}
-                </span>
+                <div className="min-w-0">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
+                    {isEn ? 'Water Goal' : 'Agua Diaria'}
+                  </span>
+                  <div className="text-lg font-black text-stone-900 dark:text-stone-100 font-tabular leading-tight mt-0.5">
+                    {waterRange.text} <span className="text-xs font-semibold text-stone-400">{waterRange.unit}</span>
+                  </div>
+                  <span className="text-[11px] text-sky-700 dark:text-sky-400 font-semibold flex items-center gap-0.5">
+                    <Droplets className="w-3 h-3 shrink-0" />
+                    {isEn ? '~1 fl oz/lb' : '50-60 ml/kg'}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <p className="text-[10px] text-stone-500 dark:text-stone-400 leading-snug">
+            <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
               {isEn
                 ? `Splitting daily food into ${result.mealsPerDay} meals prevents glucose spikes and reduces gut fermentation in ${petName}.`
                 : `Dividir el alimento en ${result.mealsPerDay} tomas previene picos de glucosa y reduce la fermentación intestinal en ${petName}.`}
             </p>
           </div>
 
-          {/* Submódulo B: Cronobiología & Reposo Digestivo */}
-          <div className="p-3.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/50 shadow-3xs space-y-2">
-            <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-200 font-bold text-xs border-b border-amber-200/60 dark:border-amber-900/40 pb-1.5">
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>{isEn ? 'Golden Rule: Digestive Rest' : 'Regla de Oro: Reposo Digestivo'}</span>
+          {/* Bloque 2: Regla de Oro — Reposo Digestivo */}
+          <div className="py-5 space-y-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/60 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              </span>
+              <span className="font-heading font-bold text-sm text-stone-900 dark:text-stone-100">
+                {isEn ? 'Golden Rule: Digestive Rest' : 'Regla de Oro: Reposo Digestivo'}
+              </span>
             </div>
 
-            <div className="space-y-1.5 text-[10.5px] text-stone-600 dark:text-stone-300 leading-snug">
-              <div className="flex items-start gap-1.5">
-                <span className="text-amber-600 font-black">•</span>
+            <ul className="space-y-2 text-xs text-stone-600 dark:text-stone-300 leading-relaxed pl-1">
+              <li className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
                 <span>
                   {isEn ? (
-                    <><strong>No pre-meal exercise:</strong> Rest 30 min before feeding.</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Pre-meal pause:</strong> Rest 30 min before feeding.</>
                   ) : (
-                    <><strong>No ejercicio previo:</strong> Reposar 30 min antes de la comida.</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Sin ejercicio previo:</strong> Reposar 30 min antes de comer.</>
                   )}
                 </span>
-              </div>
-              <div className="flex items-start gap-1.5">
-                <span className="text-amber-600 font-black">•</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
                 <span>
                   {isEn ? (
-                    <><strong>Post-meal rest:</strong> Avoid jumping or running for 60-90 min after eating to help prevent gastric bloat (GDV).</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Post-meal rest:</strong> Avoid jumping or running for 60-90 min to prevent gastric bloat (GDV).</>
                   ) : (
-                    <><strong>Reposo posterior:</strong> Evitar saltos o carreras durante 60-90 min tras comer para prevenir dilatación gástrica.</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Reposo posterior:</strong> Evitar saltos o carreras 60-90 min tras comer para prevenir dilatación gástrica.</>
                   )}
                 </span>
-              </div>
-              <div className="flex items-start gap-1.5">
-                <span className="text-amber-600 font-black">•</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
                 <span>
                   {isEn ? (
-                    <><strong>Gastric emptying:</strong> Dry kibble takes 8 to 10 hours to digest completely.</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Gastric emptying:</strong> Dry kibble takes 8 to 10 hours to digest completely.</>
                   ) : (
-                    <><strong>Vaciado fisiológico:</strong> El pienso seco tarda entre 8 a 10 horas en digerirse por completo.</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Vaciado fisiológico:</strong> El pienso seco tarda entre 8 y 10 horas en digerirse.</>
                   )}
                 </span>
-              </div>
-            </div>
+              </li>
+            </ul>
           </div>
 
-          {/* Submódulo C: Protocolo de Higiene & Manto */}
-          <div className="p-3.5 rounded-xl bg-teal-50/80 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/60 shadow-3xs space-y-2">
-            <div className="flex items-center justify-between border-b border-teal-200/60 dark:border-teal-900/40 pb-1.5">
-              <span className="text-xs font-black text-teal-900 dark:text-teal-200 flex items-center gap-1.5">
-                <span className="text-sm">🛁</span>
-                {isEn ? 'Hygiene & Coat Protocol' : 'Protocolo de Higiene & Manto'}
-              </span>
-              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-teal-100 dark:bg-teal-900/80 text-teal-800 dark:text-teal-200">
+          {/* Bloque 3: Protocolo de Higiene & Manto */}
+          <div className="pt-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center text-base shrink-0" aria-hidden="true">
+                  🛁
+                </span>
+                <span className="font-heading font-bold text-sm text-stone-900 dark:text-stone-100">
+                  {isEn ? 'Hygiene & Coat Protocol' : 'Higiene & Manto'}
+                </span>
+              </div>
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300">
                 {profile.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino')}
               </span>
             </div>
 
-            <div className="space-y-1.5 text-[10.5px] text-stone-600 dark:text-stone-300 leading-snug">
-              <div className="flex items-start gap-1.5">
-                <Sparkle className="w-3 h-3 text-teal-600 shrink-0 mt-0.5" />
+            <ul className="space-y-2 text-xs text-stone-600 dark:text-stone-300 leading-relaxed pl-1">
+              <li className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 shrink-0" />
                 <span>
                   {isEn ? (
-                    <><strong>Regular brushing:</strong> 2 to 3 times per week to aerate the skin and remove loose fur.</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Regular brushing:</strong> 2 to 3 times/week to aerate skin and remove loose fur.</>
                   ) : (
-                    <><strong>Cepillado regular:</strong> 2 a 3 veces por semana para oxigenar su piel.</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Cepillado regular:</strong> 2 a 3 veces/semana para oxigenar su piel.</>
                   )}
                 </span>
-              </div>
-              <div className="flex items-start gap-1.5">
-                <Sparkle className="w-3 h-3 text-teal-600 shrink-0 mt-0.5" />
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 shrink-0" />
                 <span>
                   {isEn ? (
-                    <><strong>Bath frequency:</strong> Every 3 to 5 weeks using pet-specific pH-balanced shampoo.</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Bath frequency:</strong> Every 3 to 5 weeks with pH-balanced pet shampoo.</>
                   ) : (
-                    <><strong>Frecuencia de baño:</strong> Cada 3 a 5 semanas con shampoo dermocosmético específico.</>
+                    <><strong className="text-stone-800 dark:text-stone-100">Frecuencia de baño:</strong> Cada 3 a 5 semanas con shampoo específico.</>
                   )}
                 </span>
-              </div>
-            </div>
+              </li>
+            </ul>
 
-            <p className="text-[9.5px] text-teal-800/80 dark:text-teal-400 pt-0.5 font-medium">
+            <p className="text-[11px] text-teal-700 dark:text-teal-400 font-medium pt-0.5">
               {isEn
-                ? '💡 Link grooming days in Vaccines & Alerts to get automatic reminders.'
-                : '💡 Vincula los días de aseo en Notificaciones para recibir alertas automáticas.'}
+                ? '💡 Link grooming days in Vaccines & Alerts for automatic reminders.'
+                : '💡 Vincula los días de aseo en Vacunas & Alertas para recibir recordatorios.'}
             </p>
           </div>
 
-        </div>
+        </aside>
 
       </div>
     </div>

@@ -16,6 +16,8 @@ export const ES_COUNTRIES: CountryInfo[] = [
   { code: 'CL', name: 'Chile', currency: 'CLP', lang: 'es' },
   { code: 'PE', name: 'Perú', currency: 'PEN', lang: 'es' },
   { code: 'ES', name: 'España', currency: 'EUR', lang: 'es' },
+  { code: 'US', name: 'Estados Unidos', currency: 'USD', lang: 'es' },
+  { code: 'EU', name: 'Unión Europea', currency: 'EUR', lang: 'es' },
 ];
 
 export const EN_COUNTRIES: CountryInfo[] = [
@@ -33,7 +35,53 @@ export function getCountriesByLang(lang: 'es' | 'en'): CountryInfo[] {
 }
 
 export function getDefaultCountry(lang: 'es' | 'en'): CountryCode {
-  return lang === 'en' ? 'US' : 'CO';
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (lang === 'en') {
+      if (tz === 'Europe/London') return 'GB';
+      if (tz.startsWith('Australia/')) return 'AU';
+      if (
+        tz === 'America/Toronto' ||
+        tz === 'America/Vancouver' ||
+        tz === 'America/Edmonton' ||
+        tz === 'America/Winnipeg' ||
+        tz === 'America/Halifax' ||
+        tz === 'America/St_Johns'
+      ) {
+        return 'CA';
+      }
+      if (tz.startsWith('Europe/')) return 'EU';
+      return 'US';
+    } else {
+      if (tz === 'Europe/Madrid' || tz === 'Atlantic/Canary' || tz === 'Africa/Ceuta') return 'ES';
+      if (tz.startsWith('Europe/')) return 'EU';
+      if (tz.startsWith('America/Argentina/') || tz === 'America/Buenos_Aires') return 'AR';
+      if (tz === 'America/Santiago' || tz === 'America/Punta_Arenas') return 'CL';
+      if (tz === 'America/Lima') return 'PE';
+      if (
+        tz === 'America/Mexico_City' ||
+        tz === 'America/Cancun' ||
+        tz === 'America/Monterrey' ||
+        tz === 'America/Tijuana' ||
+        tz === 'America/Merida' ||
+        tz === 'America/Chihuahua'
+      ) {
+        return 'MX';
+      }
+      if (
+        tz === 'America/New_York' ||
+        tz === 'America/Chicago' ||
+        tz === 'America/Denver' ||
+        tz === 'America/Los_Angeles' ||
+        tz === 'America/Phoenix'
+      ) {
+        return 'US';
+      }
+      return 'CO';
+    }
+  } catch {
+    return lang === 'en' ? 'US' : 'CO';
+  }
 }
 
 export type FoodTier =
@@ -63,7 +111,7 @@ export const COUNTRY_FOOD_CATALOG_ES: PetFoodBrand[] = [
     name: 'Royal Canin (Breed & Care)',
     tier: 'top_recommended',
     appliesTo: 'both',
-    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES'],
+    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES', 'US', 'EU'],
     proteinSource: 'Proteínas L.I.P. de alta asimilación (ave deshidratada, gluten de trigo hidrolizado)',
     pros: 'Croquetas con diseño ergonómico por raza, respaldo clínico y balance milimétrico de minerales.',
     notes: 'Especialista en prevención urinaria en gatos y salud articular según raza.',
@@ -75,7 +123,7 @@ export const COUNTRY_FOOD_CATALOG_ES: PetFoodBrand[] = [
     name: "Hill's Science Diet",
     tier: 'top_recommended',
     appliesTo: 'both',
-    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES'],
+    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES', 'US', 'EU'],
     proteinSource: 'Pollo deshidratado, cordero, cebada perlada, arroz integral',
     pros: 'Fórmulas testeadas por veterinarios, excelente control de pH urinario y piel sensible.',
     notes: 'Estándar de oro clínico para salud digestiva y longevidad.',
@@ -87,12 +135,24 @@ export const COUNTRY_FOOD_CATALOG_ES: PetFoodBrand[] = [
     name: 'Purina Pro Plan (OptiHealth / LiveClear)',
     tier: 'top_recommended',
     appliesTo: 'both',
-    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES'],
+    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES', 'US', 'EU'],
     proteinSource: 'Carne real de pollo o salmón como 1er ingrediente, arroz cervecero',
     pros: 'Contiene calostro y espirulina para defensas, muy palatable, fácil de conseguir.',
     notes: 'Líder en confiabilidad y heces firmes y compactas.',
     canMixWithBarf: true,
     mixGuidelines: 'Combinable con BARF o comida casera cocida en comidas separadas.',
+  },
+  {
+    id: 'farmina_nd_es',
+    name: 'Farmina N&D (Natural & Delicious)',
+    tier: 'top_recommended',
+    appliesTo: 'both',
+    countries: ['CO', 'MX', 'AR', 'CL', 'ES', 'US', 'EU'],
+    proteinSource: 'Pollo campero, cordero, jabalí o bacalao con cereales ancestrales o calabaza',
+    pros: 'Formulación clínica italiana de bajo índice glucémico con más del 90% de proteína animal y sin conservantes artificiales.',
+    notes: 'Referente europeo y estadounidense en digestibilidad superior y brillo del pelaje.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Excelente transición a dietas mixtas 50/50 separando croquetas y comida fresca por 8 horas.',
   },
 
   // --- NATURAL PREMIUM (Sin límite de presupuesto) ---
@@ -101,7 +161,7 @@ export const COUNTRY_FOOD_CATALOG_ES: PetFoodBrand[] = [
     name: 'Orijen / Acana',
     tier: 'natural_premium',
     appliesTo: 'both',
-    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES'],
+    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES', 'US', 'EU'],
     proteinSource: 'Carne fresca y deshidratada (pollo de corral, pavo, pescado entero, huevos)',
     pros: 'Sin granos, 70-85% carne real, ingredientes frescos aptos para consumo humano.',
     notes: 'Excelente digestibilidad, alto valor biológico. Requiere transición lenta por su alta densidad.',
@@ -113,7 +173,7 @@ export const COUNTRY_FOOD_CATALOG_ES: PetFoodBrand[] = [
     name: 'Taste of the Wild',
     tier: 'natural_premium',
     appliesTo: 'both',
-    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES'],
+    countries: ['CO', 'MX', 'AR', 'CL', 'PE', 'ES', 'US', 'EU'],
     proteinSource: 'Búfalo, salmón ahumado, venado asado, pato',
     pros: 'Sin cereales, probióticos K9 cepa viva, antioxidantes de frutos rojos.',
     notes: 'Muy apetecible y recomendada para animales con intolerancia al maíz o trigo.',
@@ -321,12 +381,145 @@ export const COUNTRY_FOOD_CATALOG_ES: PetFoodBrand[] = [
     name: 'Brekkies / Friskies (España)',
     tier: 'budget_friendly',
     appliesTo: 'both',
-    countries: ['ES'],
+    countries: ['ES', 'EU'],
     proteinSource: 'Cereales, carnes y subproductos animales, extractos de proteínas vegetales',
-    pros: 'Económico en hipermercados españoles.',
+    pros: 'Económico en hipermercados europeos y españoles.',
     notes: 'Opción básica de mantenimiento.',
     canMixWithBarf: true,
     mixGuidelines: 'Separar tomas para evitar fermentación gástrica dispar.',
+  },
+  // --- MARCAS DESTACADAS DE EUROPA Y ESTADOS UNIDOS (disponibles también en español) ---
+  {
+    id: 'edgard_cooper_es',
+    name: 'Edgard & Cooper (Europa)',
+    tier: 'natural_premium',
+    appliesTo: 'both',
+    countries: ['ES', 'EU'],
+    proteinSource: 'Carne fresca europea (pollo de corral, pato, cordero o salmón) sin harinas procesadas',
+    pros: 'Marca europea certificada B-Corp con carne 100% fresca, frutas, verduras y empaques biodegradables.',
+    notes: 'Muy fácil de encontrar en toda la Unión Europea en versión seca y húmeda.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Alterna croquetas por la mañana con comida húmeda o dieta fresca/BARF en la noche.',
+  },
+  {
+    id: 'carnilove_brit_es',
+    name: 'Carnilove / Brit Care (Europa)',
+    tier: 'natural_premium',
+    appliesTo: 'both',
+    countries: ['ES', 'EU'],
+    proteinSource: 'Proteínas de origen silvestre (reno, pato, faisán, salmón, cordero) sin cereales ni papa',
+    pros: 'Formulación holística europea (Rep. Checa) con alta inclusión de carne y hierbas del bosque.',
+    notes: 'Brit Care ofrece además líneas hipoalergénicas de cordero/salmón muy populares en Europa.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Separar 8 horas de tomas crudas BARF; acepta caldo de huesos tibio como complemento.',
+  },
+  {
+    id: 'lilys_kitchen_es',
+    name: "Lily's Kitchen (Europa / UK)",
+    tier: 'natural_premium',
+    appliesTo: 'both',
+    countries: ['ES', 'EU'],
+    proteinSource: 'Carne recién preparada de pollo, pato, cordero o salmón con botánicos y verduras',
+    pros: 'Ingredientes naturales reconocibles, sin harinas cárnicas genéricas ni rellenos.',
+    notes: 'Excelente línea de latas y bandejas húmedas para hidratación felina y canina.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Sus bandejas húmedas se combinan fácilmente con croquetas o rotaciones frescas.',
+  },
+  {
+    id: 'josera_es',
+    name: 'Josera (Alemania / Europa)',
+    tier: 'excellent_value',
+    appliesTo: 'both',
+    countries: ['ES', 'EU'],
+    proteinSource: 'Proteína deshidratada de ave, cordero o salmón con arroz y fibra prebiótica',
+    pros: 'Fabricación alemana con control de laboratorio propio, gran relación calidad-precio y carbono neutral.',
+    notes: 'Muy confiable para digestión sensible y perros activos en toda Europa.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Compatible con dieta mixta separando croquetas AM y dieta fresca PM.',
+  },
+  {
+    id: 'open_farm_es',
+    name: 'Open Farm (Estados Unidos)',
+    tier: 'natural_premium',
+    appliesTo: 'both',
+    countries: ['US'],
+    proteinSource: 'Res de pastoreo, pollo certificado humanitario o salmón salvaje 100% trazable',
+    pros: 'Trazabilidad total por lote, carnes certificadas y opciones con granos ancestrales o sin granos.',
+    notes: 'Incluye toppers liofilizados y comidas cocidas suaves ideales para rotar proteínas.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Diseñada para alimentación rotacional; combina muy bien con comida fresca separada 8 horas.',
+  },
+  {
+    id: 'fromm_family_es',
+    name: 'Fromm Family (Estados Unidos)',
+    tier: 'natural_premium',
+    appliesTo: 'both',
+    countries: ['US'],
+    proteinSource: 'Pato, salmón, cerdo o pollo inspeccionado USDA con granos integrales',
+    pros: 'Empresa familiar desde 1904 con historial impecable de seguridad y fórmulas diseñadas para rotar sabores sin malestar.',
+    notes: 'Muy valorada por veterinarios independientes en EE. UU.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Apta para combinar en horarios separados con comida casera cocida o BARF.',
+  },
+  {
+    id: 'stella_chewys_es',
+    name: "Stella & Chewy's (Estados Unidos)",
+    tier: 'natural_premium',
+    appliesTo: 'both',
+    countries: ['US'],
+    proteinSource: 'Croquetas recubiertas de carne cruda liofilizada (res, pollo, salmón o cordero)',
+    pros: 'Altísima palatabilidad y puente práctico entre croquetas y nutrición cruda con seguridad HPP.',
+    notes: 'Excelente para mascotas exigentes con el sabor en EE. UU.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Sus medallones liofilizados hidratados con agua tibia complementan muy bien la dieta mixta.',
+  },
+  {
+    id: 'blue_buffalo_es',
+    name: 'Blue Buffalo (Estados Unidos)',
+    tier: 'excellent_value',
+    appliesTo: 'both',
+    countries: ['US'],
+    proteinSource: 'Pollo deshuesado, cordero o salmón con arroz integral, avena y antioxidantes',
+    pros: 'Carne real como primer ingrediente, sin maíz, trigo ni soya y disponible en casi todo EE. UU.',
+    notes: 'Buena opción intermedia para mantenimiento diario.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Mantén 8 horas entre croquetas secas y porciones de carne cruda.',
+  },
+  {
+    id: 'diamond_naturals_es',
+    name: 'Diamond Naturals (EE. UU. / Europa)',
+    tier: 'excellent_value',
+    appliesTo: 'both',
+    countries: ['US', 'EU'],
+    proteinSource: 'Pollo de corral, cordero de pastoreo o salmón con superalimentos y probióticos',
+    pros: 'Excelente relación calidad-precio por kilo con probióticos específicos por especie.',
+    notes: 'Muy popular en hogares con varias mascotas.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Ideal para alternar con comidas frescas o BARF de fin de semana.',
+  },
+  {
+    id: 'purina_one_es',
+    name: 'Purina ONE (EE. UU. / Europa)',
+    tier: 'excellent_value',
+    appliesTo: 'both',
+    countries: ['US', 'EU', 'ES'],
+    proteinSource: 'Pollo, res o salmón real como primer ingrediente con mezcla de croquetas y bocados',
+    pros: 'Respaldo científico Purina a precio de supermercado y muy buena aceptación.',
+    notes: 'Salto inteligente frente a marcas económicas básicas.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Compatible con dieta mixta en tomas separadas (mañana y noche).',
+  },
+  {
+    id: 'dog_chow_us_es',
+    name: 'Purina Dog Chow / Pedigree / Whiskas (EE. UU. / Europa)',
+    tier: 'budget_friendly',
+    appliesTo: 'both',
+    countries: ['US', 'EU'],
+    proteinSource: 'Harinas cárnicas, cereales integrales y vitaminas/minerales esenciales',
+    pros: 'Cobertura nutricional básica AAFCO/FEDIAF y disponibilidad universal a bajo costo.',
+    notes: 'Conviene enriquecer con huevo cocido o caldo de huesos sin sal para elevar la calidad proteica.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Al tener mayor almidón, separa siempre 10 horas de cualquier comida cruda.',
   },
 ];
 
@@ -513,6 +706,54 @@ export const COUNTRY_FOOD_CATALOG_EN: PetFoodBrand[] = [
     notes: 'Widely stocked across UK and European pet stores with both dry and wet lines.',
     canMixWithBarf: true,
     mixGuidelines: 'Wet trays mix safely with kibble; keep raw BARF meals spaced 8 hours from dry kibble.',
+  },
+  {
+    id: 'en_edgard_cooper',
+    name: 'Edgard & Cooper',
+    tier: 'natural_premium',
+    appliesTo: 'both',
+    countries: ['GB', 'EU'],
+    proteinSource: 'Freshly prepared free-run European chicken, duck, lamb, or Norwegian salmon with fruits and veggies',
+    pros: 'B-Corp European brand using 100% fresh meat (no meat meal) and biodegradable packaging.',
+    notes: 'Widely available across EU & UK in both dry kibble and high-moisture wet tins.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Alternate dry morning meals with wet tins or evening fresh/BARF portions.',
+  },
+  {
+    id: 'en_carnilove_brit',
+    name: 'Carnilove / Brit Care',
+    tier: 'natural_premium',
+    appliesTo: 'both',
+    countries: ['GB', 'EU'],
+    proteinSource: 'Wild-origin meats (reindeer, duck, pheasant, wild boar, salmon) with forest berries and herbs',
+    pros: 'Holistic European (Czech) grain-free and potato-free recipes plus Brit Care hypoallergenic lines.',
+    notes: 'Strong European favorite for pets with poultry or cereal sensitivities.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Space raw BARF meals 8 hours apart; pairs nicely with warm unsalted bone broth.',
+  },
+  {
+    id: 'en_stella_chewys',
+    name: "Stella & Chewy's (Raw Coated & Dinner Patties)",
+    tier: 'natural_premium',
+    appliesTo: 'both',
+    countries: ['US', 'CA'],
+    proteinSource: 'Grass-fed beef, cage-free poultry, or wild-caught fish coated in freeze-dried raw meat',
+    pros: 'High-pressure pasteurized (HPP) raw nutrition convenience with exceptional palatability for picky eaters.',
+    notes: 'Leading US bridge between dry kibble and complete raw feeding.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Rehydrated freeze-dried patties mix seamlessly with fresh or cooked rotation schedules.',
+  },
+  {
+    id: 'en_josera',
+    name: 'Josera Pet Food',
+    tier: 'excellent_value',
+    appliesTo: 'both',
+    countries: ['EU'],
+    proteinSource: 'Dried poultry, lamb, or salmon protein with rice and prebiotic chicory fiber',
+    pros: 'German-engineered, climate-neutral production with strict in-house lab quality control at fair European pricing.',
+    notes: 'Dependable everyday and sensitive-digestion formulas across mainland Europe.',
+    canMixWithBarf: true,
+    mixGuidelines: 'Serve dry in the morning and fresh cooked or BARF meals 8+ hours later.',
   },
   {
     id: 'en_black_hawk',

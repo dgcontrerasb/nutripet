@@ -32,14 +32,14 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: 'welcome-step',
-    targetTab: 'calculator',
-    targetSelector: '#calculator-biometrics-box',
+    targetTab: 'home',
+    targetSelector: '#home-today-summary',
     badge: 'PASO 1 DE 8 • BIENVENIDA',
-    title: 'Te presentamos el perfil clínico de Boby',
-    description: 'Estás explorando NutriPet con nuestra mascota de ejemplo oficial (Boby, Cocker Spaniel, 13.5 kg). Aquí verás cómo toda la app calcula sus pautas nutricionales, médicas y preventivas en tiempo real.',
+    title: 'Tu resumen diario con Boby',
+    description: 'Desde Inicio ves de un vistazo lo esencial de hoy: ración diaria, agua recomendada y próximo cuidado sanitario, sin abrumarte con configuraciones avanzadas.',
     icon: <Compass className="w-5 h-5 text-emerald-400" />,
     highlights: [
-      'Datos biométricos y curva de peso oficial FEDIAF calculados en vivo.',
+      'Resumen vivo de ración, hidratación y alertas pendientes.',
       'Modo de ejemplo seguro en memoria: cero riesgo de modificar tu base de datos.'
     ]
   },
@@ -141,7 +141,6 @@ interface Props {
   onNavigateTab: (tab: AppTab) => void;
   hasActivePet: boolean;
   isAuthenticated: boolean;
-  isLoading: boolean;
   isProOrTrial: boolean;
   petName?: string;
   onGoToSignIn: () => void;
@@ -151,7 +150,6 @@ export const SpotlightTour: React.FC<Props> = ({
   onNavigateTab,
   hasActivePet,
   isAuthenticated,
-  isLoading,
   isProOrTrial,
   petName,
   onGoToSignIn
@@ -162,7 +160,6 @@ export const SpotlightTour: React.FC<Props> = ({
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [isCrossFading, setIsCrossFading] = useState<boolean>(false);
 
-  const hasAutoCheckedRef = useRef<boolean>(false);
   const prevTabRef = useRef<AppTab | null>(null);
 
   const prefersReducedMotion =
@@ -176,23 +173,23 @@ export const SpotlightTour: React.FC<Props> = ({
       ? [
           {
             id: 'welcome-step',
-            targetTab: 'calculator',
-            targetSelector: '#calculator-biometrics-box',
-            category: 'WELCOME',
+            targetTab: 'home',
+            targetSelector: '#home-today-summary',
+            category: 'HOME SUMMARY',
             title: hasActivePet
-              ? `${displayPetName}'s biometric profile`
-              : "Meet Boby's clinical profile",
+              ? `Today with ${displayPetName}`
+              : "Meet Boby's daily summary",
             description: hasActivePet
-              ? `Adjust ${displayPetName}'s physiological details (photo, species, breed, and weight) here to automatically recalculate nutritional and medical guidelines.`
-              : "You're exploring NutriPet with our official sample pet (Boby, Cocker Spaniel, 29.8 lb). See how the entire app calculates nutritional, medical, and preventive plans in real time.",
+              ? `Start here to see ${displayPetName}'s daily ration, hydration goal, and next health reminder at a glance, with quick access to edit biometric details.`
+              : "You're exploring NutriPet with our official sample pet (Boby, Cocker Spaniel, 29.8 lb). See daily rations, water needs, and next care at a glance before creating your own pet.",
             icon: <Compass className="w-5 h-5 text-emerald-400" />,
             highlights: hasActivePet
               ? [
-                  'Quick live editing for weight, breed, and official photo.',
-                  'Changes reflect immediately across the entire clinical record.'
+                  'Daily ration, hydration, and next care alert in one clean view.',
+                  'Edit weight, breed, or photo anytime from "Edit profile".'
                 ]
               : [
-                  'Official FEDIAF biometric data and weight curve calculated live.',
+                  'Live FEDIAF ration and hydration preview with Boby.',
                   'Safe in-memory demo mode: zero risk of modifying your database.'
                 ]
           },
@@ -255,23 +252,23 @@ export const SpotlightTour: React.FC<Props> = ({
       : [
           {
             id: 'welcome-step',
-            targetTab: 'calculator',
-            targetSelector: '#calculator-biometrics-box',
-            category: 'BIENVENIDA',
+            targetTab: 'home',
+            targetSelector: '#home-today-summary',
+            category: 'RESUMEN DE INICIO',
             title: hasActivePet
-              ? `Perfil biométrico de ${displayPetName}`
-              : 'Te presentamos el perfil clínico de Boby',
+              ? `Resumen diario de ${displayPetName}`
+              : 'Tu resumen diario con Boby',
             description: hasActivePet
-              ? `Aquí ajustas los datos fisiológicos de ${displayPetName} (foto, especie, raza y peso) para recalcular automáticamente sus pautas nutricionales y médicas.`
-              : 'Estás explorando NutriPet con nuestra mascota de ejemplo oficial (Boby, Cocker Spaniel, 13.5 kg). Aquí verás cómo toda la app calcula sus pautas nutricionales, médicas y preventivas en tiempo real.',
+              ? `Desde Inicio ves de un vistazo la ración diaria, agua recomendada y próximo cuidado de ${displayPetName}, con acceso directo para ajustar sus datos.`
+              : 'Estás explorando NutriPet con nuestra mascota de ejemplo oficial (Boby, Cocker Spaniel, 13.5 kg). Aquí ves su ración diaria, agua y próximo cuidado antes de crear tu propia mascota.',
             icon: <Compass className="w-5 h-5 text-emerald-400" />,
             highlights: hasActivePet
               ? [
-                  'Edición rápida de peso, raza y fotografía oficial en vivo.',
-                  'Los cambios se reflejan al instante en toda la ficha clínica.'
+                  'Ración diaria, agua y próximo cuidado en una sola vista limpia.',
+                  'Edita peso, raza o foto en cualquier momento desde "Editar datos".'
                 ]
               : [
-                  'Datos biométricos y curva de peso oficial FEDIAF calculados en vivo.',
+                  'Vista previa en vivo de raciones e hidratación FEDIAF con Boby.',
                   'Modo de ejemplo seguro en memoria: cero riesgo de modificar tu base de datos.'
                 ]
           },
@@ -512,19 +509,7 @@ export const SpotlightTour: React.FC<Props> = ({
   const isFirstStep = safeStepIndex === 0;
   const isLastStep = safeStepIndex === visibleSteps.length - 1;
 
-  // Autoiniciar una única vez solo para usuarios autenticados sin mascota tras finalizar la carga
-  useEffect(() => {
-    if (isLoading || !isAuthenticated || hasAutoCheckedRef.current) return;
-    hasAutoCheckedRef.current = true;
-
-    const completed = localStorage.getItem('nutripet_spotlight_completed');
-    if (!hasActivePet && completed !== 'true') {
-      setCurrentStepIndex(0);
-      setIsOpen(true);
-    }
-  }, [isAuthenticated, isLoading, hasActivePet]);
-
-  // Escuchar evento global para reactivar el tour manualmente en cualquier momento
+  // Tour 100% bajo demanda (no interrumpe la primera pantalla de Inicio)
   useEffect(() => {
     const handleStartTour = () => {
       setCurrentStepIndex(0);
@@ -696,15 +681,25 @@ export const SpotlightTour: React.FC<Props> = ({
 
   if (!isOpen) return null;
 
+  const progressPct = Math.round(((safeStepIndex + 1) / Math.max(1, visibleSteps.length)) * 100);
+  const placeAtTop = Boolean(
+    targetRect &&
+      typeof window !== 'undefined' &&
+      targetRect.top > window.innerHeight * 0.52 &&
+      targetRect.height < window.innerHeight * 0.5
+  );
+
   return (
     <div className="fixed inset-0 z-[150] pointer-events-auto no-print select-none">
-      {/* Fondo atenualo sutil (CERO BLUR, app 100% visible, nítida y legible) */}
+      {/* Fondo clickeable: sin doble velo cuando el spotlight ya recorta la sombra */}
       <div
         onClick={handleCloseTour}
-        className="fixed inset-0 bg-stone-900/40 transition-opacity duration-300 cursor-pointer"
+        className={`fixed inset-0 transition-opacity duration-300 cursor-pointer ${
+          targetRect ? 'bg-transparent' : 'bg-stone-900/50'
+        }`}
       />
 
-      {/* Orificio Spotlight con Morphing suave y resplandor esmeralda */}
+      {/* Orificio Spotlight nítido con resplandor esmeralda */}
       {targetRect && (
         <div
           onClick={(e) => e.stopPropagation()}
@@ -719,121 +714,137 @@ export const SpotlightTour: React.FC<Props> = ({
               ? 'none'
               : 'opacity 220ms ease, transform 220ms ease, top 350ms cubic-bezier(0.16, 1, 0.3, 1), left 350ms cubic-bezier(0.16, 1, 0.3, 1), width 350ms cubic-bezier(0.16, 1, 0.3, 1), height 350ms cubic-bezier(0.16, 1, 0.3, 1)'
           }}
-          className="fixed rounded-2xl border-2 border-emerald-500 shadow-[0_0_0_9999px_rgba(15,23,42,0.45),0_0_20px_rgba(16,185,129,0.35)] pointer-events-none z-[151]"
+          className="fixed rounded-2xl border-2 border-emerald-500 shadow-[0_0_0_9999px_rgba(15,23,42,0.52),0_0_24px_rgba(16,185,129,0.4)] pointer-events-none z-[151]"
         />
       )}
 
-      {/* Modal Flotante Serena y Firmemente Anclado Abajo (100% Opaco y Sólido, CERO Transparencias) */}
+      {/* Tarjeta flotante compacta en móvil y completa en escritorio, con anclaje inteligente */}
       <div
-        className="fixed inset-x-3 sm:inset-x-4 bottom-4 sm:bottom-6 max-w-md mx-auto z-[152]"
+        className={`fixed inset-x-3 sm:inset-x-4 max-w-md mx-auto z-[152] transition-all duration-300 ${
+          placeAtTop ? 'top-3 sm:top-6' : 'bottom-3 sm:bottom-6'
+        }`}
       >
-        <div className="bg-white dark:bg-[#18211b] rounded-2xl border-2 border-stone-200/90 dark:border-stone-700/80 p-4 sm:p-4.5 shadow-[0_20px_50px_rgba(0,0,0,0.35)] space-y-3">
-          
-          {/* Cabecera compacta: Badge temático + Botón Saltar */}
-          <div className="flex items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-2.5">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800/80 text-[9.5px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-              <Sparkles className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>{step.badge}</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCloseTour}
-              className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 text-xs font-bold px-2 py-0.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors flex items-center gap-1 cursor-pointer"
-              title={isEn ? 'Close interactive tour' : 'Cerrar el tutorial interactivo'}
-            >
-              <span>{isEn ? 'Skip' : 'Saltar'}</span>
-              <X className="w-3.5 h-3.5" />
-            </button>
+        <div className="bg-white dark:bg-[#18211b] rounded-2xl border border-stone-200/90 dark:border-stone-700/80 shadow-[0_20px_50px_rgba(0,0,0,0.32)] overflow-hidden">
+          {/* Barra de progreso fina en móvil */}
+          <div className="sm:hidden h-1 w-full bg-stone-100 dark:bg-stone-800">
+            <div
+              className="h-full bg-emerald-600 dark:bg-emerald-400 transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
           </div>
 
-          {/* Cuerpo: Icono + Título + Descripción concisa */}
-          <div className="space-y-2">
-            <div className="flex items-start gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-                {step.icon}
+          <div className="p-3.5 sm:p-4.5 space-y-2.5 sm:space-y-3">
+            {/* Cabecera compacta: Badge temático + Saltar */}
+            <div className="flex items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800 pb-2 sm:pb-2.5">
+              <div className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800/80 text-[9.5px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 min-w-0">
+                <Sparkles className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="truncate">{step.badge}</span>
               </div>
-              <div className="space-y-0.5 min-w-0">
-                <h3 className="font-editorial font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100 leading-snug">
-                  {step.title}
-                </h3>
-                <p className="text-[11px] sm:text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-normal">
-                  {step.description}
-                </p>
-              </div>
+
+              <button
+                type="button"
+                onClick={handleCloseTour}
+                className="shrink-0 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors flex items-center gap-1 cursor-pointer"
+                title={isEn ? 'Close interactive tour' : 'Cerrar el tutorial interactivo'}
+              >
+                <span className="hidden sm:inline">{isEn ? 'Skip' : 'Saltar'}</span>
+                <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              </button>
             </div>
 
-            {/* Puntos destacados con micro-badges compactos */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
-              {step.highlights.map((h, i) => (
-                <div
-                  key={i}
-                  className="p-2 rounded-lg bg-stone-50 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 flex items-start gap-1.5 text-[10.5px] sm:text-[11px] text-stone-700 dark:text-stone-300"
-                >
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                  <span className="leading-snug font-medium">{h}</span>
+            {/* Cuerpo: Icono + Título + Descripción concisa */}
+            <div className="space-y-2">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                  {step.icon}
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="space-y-0.5 min-w-0">
+                  <h3 className="font-editorial font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100 leading-snug">
+                    {step.title}
+                  </h3>
+                  <p className="text-[11.5px] sm:text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-normal">
+                    {step.description}
+                  </p>
+                </div>
+              </div>
 
-          {/* Pie de navegación interactiva */}
-          <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-stone-100 dark:border-stone-800">
-            {/* Paginador con barras o puntos */}
-            <div className="flex items-center gap-1.5">
-              {visibleSteps.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setCurrentStepIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    idx === safeStepIndex
-                      ? 'w-5 bg-emerald-600 dark:bg-emerald-400'
-                      : 'w-1.5 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300'
-                  }`}
-                  title={isEn ? `Go to step ${idx + 1}` : `Ir al paso ${idx + 1}`}
-                />
-              ))}
-              <span className="text-[9.5px] font-mono font-bold text-stone-400 dark:text-stone-500 ml-1">
-                {isEn ? `Step ${safeStepIndex + 1} of ${visibleSteps.length}` : `${safeStepIndex + 1}/${visibleSteps.length}`}
+              {/* Puntos destacados solo en escritorio (en móvil se ocultan para dejar ver el spotlight) */}
+              <div className="hidden sm:grid sm:grid-cols-2 gap-1.5 pt-0.5">
+                {step.highlights.map((h, i) => (
+                  <div
+                    key={i}
+                    className="p-2 rounded-lg bg-stone-50 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 flex items-start gap-1.5 text-[11px] text-stone-700 dark:text-stone-300"
+                  >
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <span className="leading-snug font-medium">{h}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Pie de navegación sin desborde en móvil */}
+            <div className="flex items-center justify-between gap-2 pt-2 sm:pt-2.5 border-t border-stone-100 dark:border-stone-800">
+              {/* Contador compacto en móvil */}
+              <span className="sm:hidden text-[11px] font-mono font-bold text-stone-400 dark:text-stone-500">
+                {safeStepIndex + 1} / {visibleSteps.length}
               </span>
-            </div>
 
-            {/* Botones de desplazamiento */}
-            <div className="flex items-center gap-1.5">
-              {!isFirstStep && (
-                <button
-                  type="button"
-                  onClick={handlePrev}
-                  className="px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-[11px] sm:text-xs font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Back' : 'Anterior'}</span>
-                </button>
-              )}
+              {/* Paginador con puntos en escritorio */}
+              <div className="hidden sm:flex items-center gap-1.5">
+                {visibleSteps.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setCurrentStepIndex(idx)}
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                      idx === safeStepIndex
+                        ? 'w-5 bg-emerald-600 dark:bg-emerald-400'
+                        : 'w-1.5 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300'
+                    }`}
+                    title={isEn ? `Go to step ${idx + 1}` : `Ir al paso ${idx + 1}`}
+                  />
+                ))}
+                <span className="text-[9.5px] font-mono font-bold text-stone-400 dark:text-stone-500 ml-1">
+                  {isEn ? `Step ${safeStepIndex + 1} of ${visibleSteps.length}` : `${safeStepIndex + 1}/${visibleSteps.length}`}
+                </span>
+              </div>
 
-              {isLastStep ? (
-                <button
-                  type="button"
-                  onClick={handleFinishAction}
-                  className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 hover:brightness-105 text-white text-[11px] sm:text-xs font-bold shadow-md flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                >
-                  <span>{finalButtonLabel}</span>
-                  <Sparkles className="w-3.5 h-3.5" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#143826] hover:bg-[#1a4a32] text-white text-[11px] sm:text-xs font-bold shadow-xs flex items-center gap-1 transition-all cursor-pointer active:scale-95"
-                >
-                  <span>{isEn ? 'Next' : 'Siguiente'}</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              )}
+              {/* Botones de navegación */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                {!isFirstStep && (
+                  <button
+                    type="button"
+                    onClick={handlePrev}
+                    aria-label={isEn ? 'Previous step' : 'Paso anterior'}
+                    className="px-2 sm:px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                  >
+                    <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                    <span className="hidden sm:inline">{isEn ? 'Back' : 'Anterior'}</span>
+                  </button>
+                )}
+
+                {isLastStep ? (
+                  <button
+                    type="button"
+                    onClick={handleFinishAction}
+                    className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 hover:brightness-105 text-white text-xs font-bold shadow-md flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer active:scale-95"
+                  >
+                    <span>{finalButtonLabel}</span>
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#143826] hover:bg-[#1a4a32] text-white text-xs font-bold shadow-xs flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer active:scale-95"
+                  >
+                    <span>{isEn ? 'Next' : 'Siguiente'}</span>
+                    <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-
         </div>
       </div>
     </div>

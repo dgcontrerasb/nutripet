@@ -5,7 +5,6 @@ import { displayWeightValue, formatWeight, lbToKg, weightUnit } from '../utils/u
 import {
   Plus,
   Trash2,
-  Calendar,
   FileText,
   Stethoscope,
   Scissors,
@@ -13,9 +12,6 @@ import {
   Activity,
   Eye,
   Scale,
-  TrendingUp,
-  TrendingDown,
-  User,
   X,
   CheckCircle2,
   ChevronLeft,
@@ -233,58 +229,51 @@ export const MedicalHistory: React.FC = () => {
       case 'consultation':
         return {
           label: isEn ? 'Vet Visit' : 'Consulta Médica',
-          icon: <Stethoscope className="w-3.5 h-3.5" />,
-          color: 'bg-blue-50 text-blue-800 border-blue-200/80 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
-          nodeBorder: 'border-blue-500',
-          nodeText: 'text-blue-600 dark:text-blue-400'
+          icon: <Stethoscope className="w-4 h-4" />,
+          medallion: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
+          tag: 'text-blue-700 dark:text-blue-300'
         };
       case 'surgery':
         return {
           label: isEn ? 'Surgery / Procedure' : 'Cirugía / Procedimiento',
-          icon: <Scissors className="w-3.5 h-3.5" />,
-          color: 'bg-purple-50 text-purple-800 border-purple-200/80 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800',
-          nodeBorder: 'border-purple-500',
-          nodeText: 'text-purple-600 dark:text-purple-400'
+          icon: <Scissors className="w-4 h-4" />,
+          medallion: 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400',
+          tag: 'text-purple-700 dark:text-purple-300'
         };
       case 'exam':
         return {
           label: isEn ? 'Lab Exam' : 'Examen de Laboratorio',
-          icon: <Activity className="w-3.5 h-3.5" />,
-          color: 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
-          nodeBorder: 'border-emerald-500',
-          nodeText: 'text-emerald-600 dark:text-emerald-400'
+          icon: <Activity className="w-4 h-4" />,
+          medallion: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+          tag: 'text-emerald-700 dark:text-emerald-300'
         };
       case 'xray':
         return {
           label: isEn ? 'X-Ray / Ultrasound' : 'Radiografía / Ecografía',
-          icon: <Eye className="w-3.5 h-3.5" />,
-          color: 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
-          nodeBorder: 'border-amber-500',
-          nodeText: 'text-amber-600 dark:text-amber-400'
+          icon: <Eye className="w-4 h-4" />,
+          medallion: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
+          tag: 'text-amber-700 dark:text-amber-300'
         };
       case 'prescription':
         return {
           label: isEn ? 'Prescription' : 'Fórmula Médica',
-          icon: <Pill className="w-3.5 h-3.5" />,
-          color: 'bg-teal-50 text-teal-800 border-teal-200/80 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800',
-          nodeBorder: 'border-teal-500',
-          nodeText: 'text-teal-600 dark:text-teal-400'
+          icon: <Pill className="w-4 h-4" />,
+          medallion: 'bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-400',
+          tag: 'text-teal-700 dark:text-teal-300'
         };
       case 'treatment':
         return {
           label: isEn ? 'Ongoing Treatment' : 'Tratamiento Continuo',
-          icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-          color: 'bg-rose-50 text-rose-800 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
-          nodeBorder: 'border-rose-500',
-          nodeText: 'text-rose-600 dark:text-rose-400'
+          icon: <CheckCircle2 className="w-4 h-4" />,
+          medallion: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
+          tag: 'text-rose-700 dark:text-rose-300'
         };
       default:
         return {
           label: isEn ? 'Record' : 'Registro',
-          icon: <FileText className="w-3.5 h-3.5" />,
-          color: 'bg-stone-100 text-stone-800 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
-          nodeBorder: 'border-stone-400',
-          nodeText: 'text-stone-600 dark:text-stone-400'
+          icon: <FileText className="w-4 h-4" />,
+          medallion: 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400',
+          tag: 'text-stone-600 dark:text-stone-400'
         };
     }
   };
@@ -292,19 +281,19 @@ export const MedicalHistory: React.FC = () => {
   const getAddButtonContent = () => {
     switch (filterType) {
       case 'surgery':
-        return { label: isEn ? '+ New Surgery' : '+ Nueva Cirugía', icon: <Scissors className="w-3.5 h-3.5" /> };
+        return { label: isEn ? 'New Surgery' : 'Nueva Cirugía', shortLabel: isEn ? 'Surgery' : 'Cirugía', icon: <Plus className="w-3.5 h-3.5" /> };
       case 'exam':
-        return { label: isEn ? '+ New Lab Exam' : '+ Nuevo Examen', icon: <Activity className="w-3.5 h-3.5" /> };
+        return { label: isEn ? 'New Lab Exam' : 'Nuevo Examen', shortLabel: isEn ? 'Exam' : 'Examen', icon: <Plus className="w-3.5 h-3.5" /> };
       case 'xray':
-        return { label: isEn ? '+ New X-Ray / Ultrasound' : '+ Nueva Radiografía/Eco', icon: <Eye className="w-3.5 h-3.5" /> };
+        return { label: isEn ? 'New X-Ray / Echo' : 'Nueva Rayos X/Eco', shortLabel: isEn ? 'X-Ray' : 'Rayos X', icon: <Plus className="w-3.5 h-3.5" /> };
       case 'prescription':
-        return { label: isEn ? '+ New Prescription' : '+ Nueva Fórmula', icon: <Pill className="w-3.5 h-3.5" /> };
+        return { label: isEn ? 'New Prescription' : 'Nueva Fórmula', shortLabel: isEn ? 'Rx' : 'Fórmula', icon: <Plus className="w-3.5 h-3.5" /> };
       case 'treatment':
-        return { label: isEn ? '+ New Treatment' : '+ Nuevo Tratamiento', icon: <CheckCircle2 className="w-3.5 h-3.5" /> };
+        return { label: isEn ? 'New Treatment' : 'Nuevo Tratamiento', shortLabel: isEn ? 'Treatment' : 'Tratam.', icon: <Plus className="w-3.5 h-3.5" /> };
       case 'consultation':
-        return { label: isEn ? '+ New Visit' : '+ Nueva Consulta', icon: <Stethoscope className="w-3.5 h-3.5" /> };
+        return { label: isEn ? 'New Visit' : 'Nueva Consulta', shortLabel: isEn ? 'Visit' : 'Consulta', icon: <Plus className="w-3.5 h-3.5" /> };
       default:
-        return { label: isEn ? '+ New Entry' : '+ Nueva Entrada', icon: <Plus className="w-3.5 h-3.5" /> };
+        return { label: isEn ? 'New Entry' : 'Nueva Entrada', shortLabel: isEn ? 'New' : 'Nueva', icon: <Plus className="w-3.5 h-3.5" /> };
     }
   };
 
@@ -336,64 +325,67 @@ export const MedicalHistory: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Selector de subpestañas y Botón de Acción */}
-      <div id="medical-subtabs-cockpit" className="bg-white dark:bg-[#1a231d] border border-stone-200/80 dark:border-stone-800 rounded-2xl p-3 sm:p-4.5 shadow-bento flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 animate-fade-in">
-        <div className="grid grid-cols-2 gap-1.5 bg-stone-100 dark:bg-stone-800/80 p-1 rounded-xl w-full sm:w-auto">
+    <div className="space-y-4">
+      {/* Barra superior abierta: pestañas con subrayado + acción compacta */}
+      <div id="medical-subtabs-cockpit" className="flex items-center justify-between gap-2 border-b border-stone-900/10 dark:border-white/10 animate-fade-in">
+        <div className="flex items-center gap-4 sm:gap-6 min-w-0">
           <button
             type="button"
             onClick={() => setActiveSubTab('records')}
-            className={`px-3 py-2 rounded-lg text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`pb-2.5 -mb-px border-b-2 text-xs sm:text-[13px] transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeSubTab === 'records'
-                ? 'bg-white dark:bg-stone-900 text-[#143826] dark:text-emerald-300 shadow-2xs font-semibold'
-                : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium'
+                ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300 font-bold'
+                : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium'
             }`}
           >
-            <Stethoscope className="w-3.5 h-3.5 text-[#143826] dark:text-emerald-400 shrink-0" />
-            <span className="truncate">{isEn ? `Visits (${effectiveMedicalRecords.length})` : `Consultas (${effectiveMedicalRecords.length})`}</span>
+            <Stethoscope className="w-3.5 h-3.5 shrink-0" />
+            <span>{isEn ? `Visits (${effectiveMedicalRecords.length})` : `Consultas (${effectiveMedicalRecords.length})`}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('weights')}
-            className={`px-3 py-2 rounded-lg text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`pb-2.5 -mb-px border-b-2 text-xs sm:text-[13px] transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeSubTab === 'weights'
-                ? 'bg-white dark:bg-stone-900 text-[#143826] dark:text-emerald-300 shadow-2xs font-semibold'
-                : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium'
+                ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300 font-bold'
+                : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium'
             }`}
           >
-            <Scale className="w-3.5 h-3.5 text-[#143826] dark:text-emerald-400 shrink-0" />
-            <span className="truncate">{isEn ? `Weights (${effectiveWeightLogs.length})` : `Pesos (${effectiveWeightLogs.length})`}</span>
+            <Scale className="w-3.5 h-3.5 shrink-0" />
+            <span>{isEn ? `Weights (${effectiveWeightLogs.length})` : `Pesos (${effectiveWeightLogs.length})`}</span>
           </button>
         </div>
 
-        <div className="w-full sm:w-auto flex items-center">
+        <div className="pb-1.5 shrink-0">
           {activeSubTab === 'records' ? (
             <button
               type="button"
               onClick={() => handleOpenAddModal()}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer active:scale-95 shrink-0"
+              className="px-3 py-1.5 rounded-full bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95"
             >
               {addButtonContent.icon}
-              <span>{isDemo ? (isEn ? '+ Register my pet' : '+ Registrar mi mascota') : addButtonContent.label}</span>
+              <span className="sm:hidden">{isDemo ? (isEn ? 'Add pet' : 'Registrar') : addButtonContent.shortLabel}</span>
+              <span className="hidden sm:inline">{isDemo ? (isEn ? 'Register my pet' : 'Registrar mi mascota') : addButtonContent.label}</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={() => isDemo ? window.dispatchEvent(new Event('nutripet_open_add_pet')) : setShowWeightModal(true)}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer active:scale-95 shrink-0"
+              className="px-3 py-1.5 rounded-full bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95"
             >
-              <Plus className="w-4 h-4" /> {isDemo ? (isEn ? '+ Register my pet' : '+ Registrar mi mascota') : (isEn ? 'Log Weight' : 'Registrar Peso')}
+              <Plus className="w-3.5 h-3.5" />
+              <span className="sm:hidden">{isDemo ? (isEn ? 'Add pet' : 'Registrar') : (isEn ? 'Weight' : 'Peso')}</span>
+              <span className="hidden sm:inline">{isDemo ? (isEn ? 'Register my pet' : 'Registrar mi mascota') : (isEn ? 'Log Weight' : 'Registrar Peso')}</span>
             </button>
           )}
         </div>
       </div>
 
-      <div id="medical-records-printable" className="space-y-6">
+      <div id="medical-records-printable" className="space-y-4">
 
         {/* SUBPESTAÑA 1: CONSULTAS Y PROCEDIMIENTOS */}
         {activeSubTab === 'records' && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Filtros por categoría con carrusel deslizable y flechas laterales */}
             <div className="flex items-center gap-1.5 w-full">
               {hasOverflow && (
@@ -402,21 +394,21 @@ export const MedicalHistory: React.FC = () => {
                   onClick={() => scrollFilters('left')}
                   disabled={!canScrollLeft}
                   aria-label={isEn ? 'Previous filters' : 'Ver filtros anteriores'}
-                  className={`shrink-0 w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-full border transition-all flex items-center justify-center ${
+                  className={`shrink-0 w-7 h-7 rounded-full border transition-all flex items-center justify-center ${
                     canScrollLeft
-                      ? 'bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-stone-200/90 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-[#143826] hover:text-[#143826] dark:hover:text-emerald-400 shadow-2xs hover:shadow-xs cursor-pointer active:scale-90'
+                      ? 'bg-white/95 dark:bg-stone-900/95 border-stone-200/90 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-[#143826] hover:text-[#143826] dark:hover:text-emerald-400 cursor-pointer active:scale-90'
                       : 'bg-white/40 dark:bg-stone-900/40 border-stone-200/40 dark:border-stone-800/40 text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-30'
                   }`}
                   title={canScrollLeft ? (isEn ? 'Previous filters' : 'Ver filtros anteriores') : undefined}
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
               )}
 
               <div
                 ref={filterScrollRef}
                 onScroll={checkFilterScroll}
-                className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto scrollbar-none py-1.5 px-0.5 flex-nowrap scroll-smooth"
+                className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 flex-nowrap scroll-smooth"
               >
                 {filterCategories.map(f => {
                   const count = getCategoryCount(f.id);
@@ -426,18 +418,18 @@ export const MedicalHistory: React.FC = () => {
                       key={f.id}
                       type="button"
                       onClick={() => setFilterType(f.id)}
-                      className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                      className={`shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition-all cursor-pointer border flex items-center gap-1.5 ${
                         isSelected
-                          ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100 shadow-xs'
-                          : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-850'
+                          ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100'
+                          : 'bg-white/80 dark:bg-stone-900/60 text-stone-600 dark:text-stone-300 border-stone-200/80 dark:border-stone-800 hover:bg-white dark:hover:bg-stone-800'
                       }`}
                     >
                       <span>{f.label}</span>
                       <span
-                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md font-bold leading-none ${
+                        className={`text-[10px] font-mono font-bold leading-none ${
                           isSelected
-                            ? 'bg-white/20 dark:bg-stone-900/20 text-white dark:text-stone-900'
-                            : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
+                            ? 'text-white/75 dark:text-stone-900/70'
+                            : 'text-stone-400 dark:text-stone-500'
                         }`}
                       >
                         {count}
@@ -453,24 +445,24 @@ export const MedicalHistory: React.FC = () => {
                   onClick={() => scrollFilters('right')}
                   disabled={!canScrollRight}
                   aria-label={isEn ? 'More filters' : 'Ver más filtros'}
-                  className={`shrink-0 w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-full border transition-all flex items-center justify-center ${
+                  className={`shrink-0 w-7 h-7 rounded-full border transition-all flex items-center justify-center ${
                     canScrollRight
-                      ? 'bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-emerald-500/60 dark:border-emerald-600/60 text-[#143826] dark:text-emerald-400 hover:bg-[#143826] hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white shadow-2xs hover:shadow-xs cursor-pointer active:scale-90 group/btn ring-2 ring-emerald-500/15'
+                      ? 'bg-white/95 dark:bg-stone-900/95 border-emerald-500/60 dark:border-emerald-600/60 text-[#143826] dark:text-emerald-400 hover:bg-[#143826] hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white cursor-pointer active:scale-90'
                       : 'bg-white/40 dark:bg-stone-900/40 border-stone-200/40 dark:border-stone-800/40 text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-30'
                   }`}
                   title={canScrollRight ? (isEn ? 'More filters' : 'Ver más filtros') : undefined}
                 >
-                  <ChevronRight className={`w-4 h-4 ${canScrollRight ? 'group-hover/btn:translate-x-0.5 transition-transform' : ''}`} />
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
             {filteredRecords.length === 0 ? (
-              <div className="bg-white dark:bg-[#1a231d] border border-stone-200/90 dark:border-stone-800 rounded-3xl p-8 sm:p-10 text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
-                  <FileText className="w-6 h-6" />
+              <div className="border-t border-stone-900/10 dark:border-white/10 py-10 text-center space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
+                  <FileText className="w-5 h-5" />
                 </div>
-                <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-base">
+                <h3 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-sm">
                   {filterType === 'all'
                     ? (isEn ? 'No medical records yet' : 'Sin registros médicos aún')
                     : (isEn
@@ -485,284 +477,235 @@ export const MedicalHistory: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenAddModal()}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-bold text-xs cursor-pointer shadow-xs transition-all active:scale-95"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-semibold text-xs cursor-pointer transition-all active:scale-95"
                 >
                   {addButtonContent.icon}
                   <span>{isEn ? 'Add first record' : 'Agregar primer registro'}</span>
                 </button>
               </div>
             ) : (
-              /* Contenedor delimitado para erradicar el scroll infinito y dar holgura al dock móvil inferior */
-              <div className="space-y-4 max-h-[640px] overflow-y-auto pr-1 sm:pr-1.5 pb-28 sm:pb-8 scrollbar-thin scrollbar-thumb-stone-200 dark:scrollbar-thumb-stone-800">
-                {/* Riel cronológico Clinical Timeline Bento */}
-                <div className="relative pl-6 sm:pl-8 space-y-4 before:absolute before:left-3 sm:before:left-3.5 before:top-3.5 before:bottom-3.5 before:w-0.5 before:bg-stone-200 dark:before:bg-stone-800">
-                  {filteredRecords.map(record => {
-                    const badge = getTypeBadge(record.type);
-                    return (
-                      <div key={record.id} className="relative group">
-                        {/* Nodo en el riel cronológico (acoplado y contenido) */}
-                        <div
-                          className={`absolute -left-6 sm:-left-8 top-3.5 sm:top-4 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white dark:bg-stone-900 border-2 shadow-xs flex items-center justify-center ${badge.nodeBorder} ${badge.nodeText} z-10`}
-                          title={badge.label}
-                        >
-                          <span className="scale-75 sm:scale-90">
-                            {badge.icon}
-                          </span>
-                        </div>
+              /* Lista editorial abierta con divisores finos (sin cuadros gigantes ni scroll atrapado) */
+              <div className="border-t border-b border-stone-900/10 dark:border-white/10 divide-y divide-stone-900/8 dark:divide-white/10 pb-6">
+                {filteredRecords.map(record => {
+                  const badge = getTypeBadge(record.type);
+                  return (
+                    <article key={record.id} className="py-3.5 sm:py-4 flex items-start gap-3 group">
+                      {/* Medallón de categoría */}
+                      <div
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${badge.medallion}`}
+                        title={badge.label}
+                      >
+                        {badge.icon}
+                      </div>
 
-                        {/* Tarjeta Bento */}
-                        <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-xs transition-all space-y-3">
-                          {/* Cabecera */}
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800 pb-3">
-                            <div className="flex items-center gap-2.5 flex-wrap">
-                              <span className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold px-2.5 py-1 rounded-lg border ${badge.color}`}>
-                                {badge.icon} {badge.label}
+                      {/* Contenido editorial compacto */}
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        {/* Línea 1: Título + fecha + eliminar */}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className={`text-[10.5px] font-bold uppercase tracking-wider ${badge.tag}`}>
+                                {badge.label}
                               </span>
-                              <h4 className="font-heading font-extrabold text-stone-900 dark:text-white text-base leading-tight">
-                                {record.title}
-                              </h4>
+                              <span className="text-[11px] font-mono text-stone-400 dark:text-stone-500">
+                                · {formatDisplayDate(record.date)}
+                              </span>
                             </div>
+                            <h4 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-[14.5px] leading-snug break-words mt-0.5">
+                              {record.title}
+                            </h4>
+                          </div>
 
-                            <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-stone-500 dark:text-stone-400">
-                              <span className="flex items-center gap-1 font-mono font-medium">
-                                <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                                {formatDisplayDate(record.date)}
-                              </span>
-
-                              {!isDemo && (
-                                confirmDeleteRecordId === record.id ? (
-                                  <div className="flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 rounded-xl border border-rose-200 dark:border-rose-800">
-                                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">{isEn ? 'Delete?' : '¿Eliminar?'}</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        deleteMedicalRecord(record.id);
-                                        setConfirmDeleteRecordId(null);
-                                      }}
-                                      className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
-                                    >
-                                      {isEn ? 'Yes' : 'Sí'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmDeleteRecordId(null)}
-                                      className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold cursor-pointer transition-colors"
-                                    >
-                                      No
-                                    </button>
-                                  </div>
-                                ) : (
+                          {!isDemo && (
+                            <div className="shrink-0">
+                              {confirmDeleteRecordId === record.id ? (
+                                <div className="flex items-center gap-1 bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 rounded-lg border border-rose-200 dark:border-rose-800">
                                   <button
                                     type="button"
-                                    onClick={() => setConfirmDeleteRecordId(record.id)}
-                                    className="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                                    title={isEn ? 'Delete this entry' : 'Eliminar esta entrada'}
+                                    onClick={() => {
+                                      deleteMedicalRecord(record.id);
+                                      setConfirmDeleteRecordId(null);
+                                    }}
+                                    className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer"
                                   >
-                                    <Trash2 className="w-4 h-4" />
+                                    {isEn ? 'Delete' : 'Sí'}
                                   </button>
-                                )
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteRecordId(null)}
+                                    className="px-1.5 py-0.5 text-stone-600 dark:text-stone-300 rounded text-[11px] font-semibold cursor-pointer"
+                                  >
+                                    No
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteRecordId(record.id)}
+                                  className="text-stone-300 dark:text-stone-600 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                  title={isEn ? 'Delete this entry' : 'Eliminar esta entrada'}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
                               )}
-                            </div>
-                          </div>
-
-                          {/* Cuerpo en 2 Columnas Bento */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                            {record.veterinarian ? (
-                              <div className="p-3 bg-stone-50 dark:bg-stone-850/60 rounded-xl border border-stone-200/70 dark:border-stone-800 space-y-0.5">
-                                <div className="flex items-center gap-1.5 text-stone-400 dark:text-stone-500">
-                                  <User className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
-                                    {isEn ? 'Veterinarian / Clinic:' : 'Veterinario / Clínica:'}
-                                  </span>
-                                </div>
-                                <p className="font-bold text-stone-900 dark:text-stone-100 text-xs pl-5">
-                                  {record.veterinarian}
-                                </p>
-                              </div>
-                            ) : (
-                              <div className="p-3 bg-stone-50/50 dark:bg-stone-850/30 rounded-xl border border-dashed border-stone-200/60 dark:border-stone-800/60 space-y-0.5">
-                                <span className="text-[10px] font-mono font-medium text-stone-400 uppercase tracking-wider">
-                                  {isEn ? 'Veterinarian / Clinic' : 'Veterinario / Clínica'}
-                                </span>
-                                <p className="text-xs text-stone-400 italic">{isEn ? 'Not specified' : 'No especificado'}</p>
-                              </div>
-                            )}
-
-                            {record.diagnosis ? (
-                              <div className="p-3 bg-amber-50/40 dark:bg-amber-950/20 rounded-xl border border-amber-200/60 dark:border-amber-900/40 space-y-0.5">
-                                <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
-                                  <Stethoscope className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
-                                    {isEn ? 'Diagnosis / Findings:' : 'Diagnóstico / Hallazgos:'}
-                                  </span>
-                                </div>
-                                <p className="font-semibold text-stone-900 dark:text-stone-100 text-xs pl-5">
-                                  {record.diagnosis}
-                                </p>
-                              </div>
-                            ) : (
-                              <div className="p-3 bg-stone-50/50 dark:bg-stone-850/30 rounded-xl border border-dashed border-stone-200/60 dark:border-stone-800/60 space-y-0.5">
-                                <span className="text-[10px] font-mono font-medium text-stone-400 uppercase tracking-wider">
-                                  {isEn ? 'Diagnosis / Findings' : 'Diagnóstico / Hallazgos'}
-                                </span>
-                                <p className="text-xs text-stone-400 italic">{isEn ? 'No diagnosis recorded' : 'Sin diagnóstico registrado'}</p>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Acordeón / Caja de Tratamiento / Fórmula */}
-                          {record.notes && (
-                            <div className="bg-stone-50 dark:bg-stone-850 p-3 rounded-xl border border-stone-200/70 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300 space-y-1">
-                              <div className="flex items-center gap-1.5 text-stone-500 dark:text-stone-400">
-                                <Pill className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                                <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
-                                  {isEn ? 'Treatment / Instructions / Prescription:' : 'Tratamiento / Indicaciones / Fórmula:'}
-                                </span>
-                              </div>
-                              <p className="whitespace-pre-line leading-relaxed pl-5 font-medium">
-                                {record.notes}
-                              </p>
                             </div>
                           )}
                         </div>
+
+                        {/* Detalles clínicos compactos inline */}
+                        {(record.veterinarian || record.diagnosis || record.notes) && (
+                          <div className="space-y-1 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+                            {record.veterinarian && (
+                              <p className="truncate">
+                                <span className="font-semibold text-stone-400 dark:text-stone-500">
+                                  {isEn ? 'Vet: ' : 'Vet: '}
+                                </span>
+                                <span className="font-medium text-stone-800 dark:text-stone-200">
+                                  {record.veterinarian}
+                                </span>
+                              </p>
+                            )}
+                            {record.diagnosis && (
+                              <p className="break-words">
+                                <span className="font-semibold text-amber-700 dark:text-amber-400">
+                                  {isEn ? 'Diagnosis: ' : 'Diagnóstico: '}
+                                </span>
+                                <span>{record.diagnosis}</span>
+                              </p>
+                            )}
+                            {record.notes && (
+                              <p className="whitespace-pre-line break-words pl-2.5 border-l-2 border-teal-500/40 dark:border-teal-400/40 text-stone-600 dark:text-stone-300">
+                                <span className="font-semibold text-teal-700 dark:text-teal-400">
+                                  {isEn ? 'Treatment: ' : 'Tratamiento: '}
+                                </span>
+                                {record.notes}
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </div>
         )}
 
-        {/* SUBPESTAÑA 2: HISTÓRICO DE PESO */}
+        {/* SUBPESTAÑA 2: HISTÓRICO DE PESO (editorial abierto, sin tabla horizontal) */}
         {activeSubTab === 'weights' && (
-          <div className="space-y-4 pb-28 sm:pb-8">
-            <div className="bg-white dark:bg-[#1a231d] border border-stone-200/90 dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-lg flex items-center gap-2">
-                    <span>{isEn ? `${pet.name}’s Weight History` : `Evolución del Peso de ${pet.name}`}</span>
-                    {isDemo && (
-                      <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
-                        {isEn ? 'Demo preview' : 'Vista de ejemplo'}
-                      </span>
-                    )}
-                  </h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    {isEn
-                      ? 'Track whether your pet stays within their healthy range or shows weight changes.'
-                      : 'Controla si se mantiene en su rango saludable o presenta fluctuaciones.'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-2 rounded-2xl border border-emerald-200 dark:border-emerald-800">
-                  <Scale className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-emerald-800 dark:text-emerald-300 block">
-                      {isEn ? 'Current Weight:' : 'Peso Actual:'}
+          <div className="space-y-3 pb-8">
+            <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-stone-900/10 dark:border-white/10">
+              <div className="min-w-0">
+                <h3 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-base flex items-center gap-2 flex-wrap">
+                  <span>{isEn ? `${pet.name}’s Weight History` : `Evolución del Peso de ${pet.name}`}</span>
+                  {isDemo && (
+                    <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                      {isEn ? 'Demo preview' : 'Vista de ejemplo'}
                     </span>
-                    <span className="text-base font-black text-stone-900 dark:text-stone-100 font-heading">
-                      {formatWeight(pet.weightKg, lang)}
-                    </span>
-                  </div>
-                </div>
+                  )}
+                </h3>
               </div>
-
-              {effectiveWeightLogs.length === 0 ? (
-                <div className="py-8 text-center text-xs text-stone-500 dark:text-stone-400">
-                  {isEn
-                    ? 'No weigh-ins logged yet. Add the first one to start tracking progress.'
-                    : 'No hay pesajes registrados. Agrega el primero para graficar la evolución.'}
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead>
-                      <tr className="border-b border-stone-200 dark:border-stone-800 text-stone-400 font-bold uppercase text-[10px]">
-                        <th className="py-2.5 px-3">{isEn ? 'Date' : 'Fecha'}</th>
-                        <th className="py-2.5 px-3">{isEn ? 'Weight' : 'Peso'}</th>
-                        <th className="py-2.5 px-3">{isEn ? 'Change' : 'Variación'}</th>
-                        <th className="py-2.5 px-3">{isEn ? 'Notes' : 'Notas'}</th>
-                        <th className="py-2.5 px-3 text-right">{isEn ? 'Action' : 'Acción'}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {effectiveWeightLogs.map((log, index) => {
-                        const prevLog = index > 0 ? effectiveWeightLogs[index - 1] : null;
-                        const currVal = displayWeightValue(log.weightKg, lang);
-                        const prevVal = prevLog ? displayWeightValue(prevLog.weightKg, lang) : null;
-                        const diff = prevVal !== null ? Number((currVal - prevVal).toFixed(2)) : 0;
-
-                        return (
-                          <tr key={log.id} className="hover:bg-stone-50/60 dark:hover:bg-stone-800/40">
-                            <td className="py-3 px-3 font-medium text-stone-700 dark:text-stone-300 flex items-center gap-1.5 font-mono">
-                              <Calendar className="w-3.5 h-3.5 text-stone-400" /> {log.date}
-                            </td>
-                            <td className="py-3 px-3 font-black text-stone-900 dark:text-stone-100 font-heading text-sm">
-                              {formatWeight(log.weightKg, lang)}
-                            </td>
-                            <td className="py-3 px-3">
-                              {prevLog ? (
-                                diff === 0 ? (
-                                  <span className="text-stone-400 font-bold">{isEn ? '= Stable' : '= Estable'}</span>
-                                ) : diff > 0 ? (
-                                  <span className="text-amber-700 dark:text-amber-400 font-bold flex items-center gap-1">
-                                    <TrendingUp className="w-3.5 h-3.5" /> +{diff.toFixed(1)} {wUnit}
-                                  </span>
-                                ) : (
-                                  <span className="text-blue-700 dark:text-blue-400 font-bold flex items-center gap-1">
-                                    <TrendingDown className="w-3.5 h-3.5" /> -{Math.abs(diff).toFixed(1)} {wUnit}
-                                  </span>
-                                )
-                              ) : (
-                                <span className="text-stone-400 italic">{isEn ? 'Starting point' : 'Punto inicial'}</span>
-                              )}
-                            </td>
-                            <td className="py-3 px-3 text-stone-600 dark:text-stone-400">
-                              {log.notes || '—'}
-                            </td>
-                            <td className="py-3 px-3 text-right">
-                              {!isDemo && (
-                                confirmDeleteWeightId === log.id ? (
-                                  <div className="flex items-center justify-end gap-1.5 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 rounded-xl border border-rose-200 dark:border-rose-800 inline-flex">
-                                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">{isEn ? 'Delete?' : '¿Borrar?'}</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        deleteWeightLog(log.id);
-                                        setConfirmDeleteWeightId(null);
-                                      }}
-                                      className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
-                                    >
-                                      {isEn ? 'Yes' : 'Sí'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmDeleteWeightId(null)}
-                                      className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold cursor-pointer transition-colors"
-                                    >
-                                      No
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteWeightId(log.id)}
-                                    className="text-stone-400 hover:text-rose-600 transition-colors p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                                    title={isEn ? 'Delete this weigh-in' : 'Eliminar este pesaje'}
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                )
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-[10.5px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 hidden sm:inline">
+                  {isEn ? 'Current' : 'Actual'}
+                </span>
+                <span className="text-sm font-black font-heading font-tabular text-[#143826] dark:text-emerald-400">
+                  {formatWeight(pet.weightKg, lang)}
+                </span>
+              </div>
             </div>
+
+            {effectiveWeightLogs.length === 0 ? (
+              <div className="py-8 text-center text-xs text-stone-500 dark:text-stone-400">
+                {isEn
+                  ? 'No weigh-ins logged yet. Add the first one to start tracking progress.'
+                  : 'No hay pesajes registrados. Agrega el primero para graficar la evolución.'}
+              </div>
+            ) : (
+              <div className="divide-y divide-stone-900/8 dark:divide-white/10 border-b border-stone-900/10 dark:border-white/10">
+                {effectiveWeightLogs.map((log, index) => {
+                  const prevLog = index > 0 ? effectiveWeightLogs[index - 1] : null;
+                  const currVal = displayWeightValue(log.weightKg, lang);
+                  const prevVal = prevLog ? displayWeightValue(prevLog.weightKg, lang) : null;
+                  const diff = prevVal !== null ? Number((currVal - prevVal).toFixed(2)) : 0;
+
+                  return (
+                    <div key={log.id} className="py-2.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-mono font-medium text-stone-500 dark:text-stone-400 block">
+                          {formatDisplayDate(log.date)}
+                        </span>
+                        {log.notes && (
+                          <p className="text-xs text-stone-600 dark:text-stone-300 truncate mt-0.5">
+                            {log.notes}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-sm font-black text-stone-900 dark:text-stone-100 font-heading font-tabular">
+                          {formatWeight(log.weightKg, lang)}
+                        </span>
+
+                        {prevLog ? (
+                          diff === 0 ? (
+                            <span className="text-[10.5px] font-semibold text-stone-400 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-full">
+                              {isEn ? '= Stable' : '= Estable'}
+                            </span>
+                          ) : diff > 0 ? (
+                            <span className="text-[10.5px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full font-tabular">
+                              ↑ +{diff.toFixed(1)} {wUnit}
+                            </span>
+                          ) : (
+                            <span className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full font-tabular">
+                              ↓ -{Math.abs(diff).toFixed(1)} {wUnit}
+                            </span>
+                          )
+                        ) : (
+                          <span className="text-[10.5px] font-medium text-stone-400 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-full">
+                            {isEn ? 'Initial' : 'Inicial'}
+                          </span>
+                        )}
+
+                        {!isDemo && (
+                          confirmDeleteWeightId === log.id ? (
+                            <div className="flex items-center gap-1 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded-lg border border-rose-200 dark:border-rose-800">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  deleteWeightLog(log.id);
+                                  setConfirmDeleteWeightId(null);
+                                }}
+                                className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer"
+                              >
+                                {isEn ? 'Yes' : 'Sí'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteWeightId(null)}
+                                className="px-1.5 py-0.5 text-stone-600 dark:text-stone-300 rounded text-[11px] font-semibold cursor-pointer"
+                              >
+                                No
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteWeightId(log.id)}
+                              className="text-stone-300 dark:text-stone-600 hover:text-rose-600 dark:hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                              title={isEn ? 'Delete this weigh-in' : 'Eliminar este pesaje'}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

@@ -1,11 +1,12 @@
-import React from 'react';
-import { Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { Sparkles, ChevronDown } from 'lucide-react';
 import { PetProfile, Reminder } from '../../types';
 
 interface PreventiveProtocolGuideProps {
   petType: PetProfile['type'];
   petAgeLabel: string;
   isEn: boolean;
+  defaultOpen?: boolean;
   onAddQuickTemplate: (
     name: string,
     type: Reminder['type'],
@@ -18,34 +19,45 @@ export const PreventiveProtocolGuide: React.FC<PreventiveProtocolGuideProps> = (
   petType,
   petAgeLabel,
   isEn,
+  defaultOpen = true,
   onAddQuickTemplate
 }) => {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+
   return (
-    <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 no-print">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800 pb-2.5">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
+    <div className="bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-2xs no-print">
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
-          <div>
-            <span className="text-[10px] font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
-              {isEn ? 'RECOMMENDED PREVENTIVE PLAN' : 'PLAN PREVENTIVO RECOMENDADO'}
-            </span>
-            <h4 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs sm:text-sm">
+          <div className="min-w-0">
+            <h4 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs sm:text-sm truncate">
               {isEn
-                ? `Official Preventive Schedule (${petType === 'dog' ? 'Canines' : 'Felines'})`
-                : `Esquema Preventivo Oficial (${petType === 'dog' ? 'Caninos' : 'Felinos'})`}
+                ? `Suggested Preventive Templates (${petType === 'dog' ? 'Dogs' : 'Cats'})`
+                : `Esquema Preventivo Sugerido (${petType === 'dog' ? 'Perros' : 'Gatos'})`}
             </h4>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+              {isEn
+                ? `Stage: ${petAgeLabel} · Schedule common vaccines or deworming in 1 click`
+                : `Etapa: ${petAgeLabel} · Agenda vacunas o antiparasitarios comunes en 1 clic`}
+            </p>
           </div>
         </div>
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 self-start sm:self-auto">
-          {isEn ? 'Stage:' : 'Etapa:'} {petAgeLabel}
-        </span>
-      </div>
+        <ChevronDown
+          className={`w-4 h-4 text-stone-500 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {isOpen && (
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-0 md:divide-x divide-stone-900/10 dark:divide-white/10 pt-4 mt-4 border-t border-stone-900/8 dark:border-white/10 animate-fade-in">
         {/* Columna 1: Vacunas Esenciales Inmunológicas */}
-        <div className="p-3.5 bg-[#FAF7F2] dark:bg-stone-800/60 rounded-xl border border-[#EDE5D8] dark:border-stone-700/80 flex flex-col justify-between gap-3">
+        <div className="md:pr-4 flex flex-col justify-between gap-3">
           <div>
             <div className="flex items-center justify-between gap-1 mb-1">
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-purple-50 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800 uppercase">
@@ -137,7 +149,7 @@ export const PreventiveProtocolGuide: React.FC<PreventiveProtocolGuideProps> = (
         </div>
 
         {/* Columna 2: Antiparasitario Dual */}
-        <div className="p-3.5 bg-[#FAF7F2] dark:bg-stone-800/60 rounded-xl border border-[#EDE5D8] dark:border-stone-700/80 flex flex-col justify-between gap-3">
+        <div className="md:px-4 pt-4 md:pt-0 border-t md:border-t-0 border-stone-900/8 dark:border-white/10 flex flex-col justify-between gap-3">
           <div>
             <div className="flex items-center justify-between gap-1 mb-1">
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800 uppercase">
@@ -194,7 +206,7 @@ export const PreventiveProtocolGuide: React.FC<PreventiveProtocolGuideProps> = (
         </div>
 
         {/* Columna 3: Salud Integral & Controles Clínicos */}
-        <div className="p-3.5 bg-[#FAF7F2] dark:bg-stone-800/60 rounded-xl border border-[#EDE5D8] dark:border-stone-700/80 flex flex-col justify-between gap-3">
+        <div className="md:pl-4 pt-4 md:pt-0 border-t md:border-t-0 border-stone-900/8 dark:border-white/10 flex flex-col justify-between gap-3">
           <div>
             <div className="flex items-center justify-between gap-1 mb-1">
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 uppercase">
@@ -267,6 +279,7 @@ export const PreventiveProtocolGuide: React.FC<PreventiveProtocolGuideProps> = (
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };

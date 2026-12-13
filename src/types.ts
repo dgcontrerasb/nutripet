@@ -215,6 +215,7 @@ export interface SubscriptionPlan {
 }
 
 export type AppTab = 
+  | 'home'
   | 'calculator' 
   | 'routine'
   | 'sheet' 

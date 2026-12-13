@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
-  ArrowLeft, 
   ArrowRight, 
   CheckCircle2, 
   AlertCircle, 
@@ -58,7 +57,7 @@ export const LoginPage: React.FC = () => {
   // Si el usuario ya está autenticado y no hay animación en curso, redirigir al inicio
   useEffect(() => {
     if (!loading && user && !showDogTransition && !isLoggingIn) {
-      navigate(`${tabPath('calculator')}${preservedPaymentSearch}`, { replace: true });
+      navigate(`${tabPath('home')}${preservedPaymentSearch}`, { replace: true });
     }
   }, [user, loading, navigate, showDogTransition, isLoggingIn, tabPath, preservedPaymentSearch]);
 
@@ -85,7 +84,7 @@ export const LoginPage: React.FC = () => {
   };
 
   const handleTransitionComplete = () => {
-    navigate(`${tabPath('calculator')}${preservedPaymentSearch}`, { replace: true });
+    navigate(`${tabPath('home')}${preservedPaymentSearch}`, { replace: true });
   };
 
   return (
@@ -142,18 +141,8 @@ export const LoginPage: React.FC = () => {
       {/* ========================================================================= */}
       <main className="relative z-10 flex-1 flex flex-col justify-between bg-[#faf8f5] dark:bg-[#0c140f] p-4 sm:p-6 lg:p-8 xl:p-10 min-h-0 lg:h-full lg:overflow-hidden">
         
-        {/* Barra superior (Móvil + Escritorio): Volver + Idioma + Modo Oscuro */}
-        <div className="flex items-center justify-between shrink-0 mb-2 lg:mb-0">
-          <button
-            type="button"
-            onClick={() => navigate(tabPath('calculator'))}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-200/70 hover:bg-stone-300/80 dark:bg-stone-800 dark:hover:bg-stone-750 text-xs font-bold text-stone-600 dark:text-stone-300 transition-all cursor-pointer group active:scale-95 shadow-2xs"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
-            <span className="hidden sm:inline">{isEn ? 'Back to Calculator' : 'Volver a la Calculadora'}</span>
-            <span className="sm:hidden">{isEn ? 'Calculator' : 'Calculadora'}</span>
-          </button>
-          
+        {/* Barra superior (Móvil + Escritorio): Idioma + Modo Oscuro */}
+        <div className="flex items-center justify-end shrink-0 mb-2 lg:mb-0">
           <div className="flex items-center gap-2">
             <LanguageSwitcher compact />
             <button
@@ -252,7 +241,7 @@ export const LoginPage: React.FC = () => {
             {/* Acción Terciaria: Modo Invitado */}
             <button
               type="button"
-              onClick={() => navigate(tabPath('calculator'))}
+              onClick={() => navigate(tabPath('home'))}
               className="w-full py-1.5 px-3 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 font-semibold text-xs underline-offset-4 hover:underline transition-colors cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.99] group"
             >
               <span>{isEn ? 'Continue as Guest (Explore Mode)' : 'Continuar como Invitado (Modo Exploración)'}</span>

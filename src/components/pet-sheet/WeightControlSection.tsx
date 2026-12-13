@@ -61,7 +61,7 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
     if (targetPetWeightKg) {
       setNewWeight(displayWeightValue(targetPetWeightKg, lang));
     }
-  }, [targetPetId, lang]);
+  }, [targetPetId, targetPetWeightKg, lang]);
 
   const handleAddWeight = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +82,7 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
     setNewNotes('');
   };
 
-  const currentWeight = sortedWeightLogs[sortedWeightLogs.length - 1].weightKg;
+  const currentWeight = targetPetWeightKg || sortedWeightLogs[sortedWeightLogs.length - 1].weightKg;
   const displayCurrentWeight = displayWeightValue(currentWeight, lang);
   const displayIdealWeight = displayWeightValue(effectiveIdealWeight, lang);
   const diffFromIdeal = Number((currentWeight - effectiveIdealWeight).toFixed(1));
@@ -443,82 +443,86 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
         </div>
       )}
 
-      {/* Historial de Pesajes en Micro-Tarjetas Evolutivas */}
-      <div className="pt-2 border-t border-stone-100 dark:border-stone-800 space-y-2">
+      {/* Historial de Pesajes en Filas Editoriales Compactas */}
+      <div className="pt-2.5 border-t border-stone-900/8 dark:border-white/10 space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-mono font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
             {isEn ? `Weigh-In History (${sortedWeightLogs.length})` : `Historial de Pesajes (${sortedWeightLogs.length})`}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 mt-2">
+        <ul className="divide-y divide-stone-900/6 dark:divide-white/8">
           {logsWithTrend
             .slice()
             .reverse()
             .map((log, idx) => (
-              <div
+              <li
                 key={log.id || idx}
                 title={log.notes ? (isEn ? `Note: ${log.notes}` : `Nota: ${log.notes}`) : undefined}
-                className="bg-white dark:bg-[#1a231d] rounded-xl border border-stone-200/90 dark:border-stone-800 p-2.5 shadow-2xs hover:border-emerald-500/40 hover:shadow-xs transition-all relative flex flex-col justify-between gap-2"
+                className="py-2 flex items-center justify-between gap-2 text-xs"
               >
-                {/* Fila superior: Fecha y acción de eliminar */}
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-mono text-stone-500 font-medium truncate">
+                {/* Fecha + nota opcional */}
+                <div className="min-w-0 flex-1">
+                  <span className="text-[11px] font-mono text-stone-600 dark:text-stone-300 font-medium block leading-tight">
                     {formatDisplayDate(log.date)}
                   </span>
-                  {log.id && log.id !== 'init' ? (
+                  {log.notes && (
+                    <span className="text-[10px] text-stone-400 dark:text-stone-500 truncate italic block leading-snug">
+                      {log.notes}
+                    </span>
+                  )}
+                </div>
+
+                {/* Peso + Tendencia + Eliminar */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-sm font-black text-stone-900 dark:text-stone-100 font-tabular min-w-[3.75rem] text-right">
+                    {displayWeightValue(log.weightKg, lang)}{' '}
+                    <span className="text-[11px] font-bold text-stone-400">{unit}</span>
+                  </span>
+
+                  <div className="w-[4.5rem] flex justify-end">
+                    {log.diff === null ? (
+                      <span className="text-[10px] font-medium text-stone-400 bg-stone-100/80 dark:bg-stone-800/70 px-1.5 py-0.5 rounded-md font-tabular">
+                        {isEn ? 'Initial' : 'Inicial'}
+                      </span>
+                    ) : log.diff < 0 ? (
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 px-1.5 py-0.5 rounded-md font-tabular">
+                        ↓ {Math.abs(log.diff)} {unit}
+                      </span>
+                    ) : log.diff > 0 ? (
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md font-tabular ${
+                          log.weightKg > effectiveIdealWeight
+                            ? 'text-amber-700 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300'
+                            : 'text-stone-700 bg-stone-100 dark:bg-stone-800 dark:text-stone-300'
+                        }`}
+                      >
+                        ↑ +{log.diff} {unit}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold text-stone-500 bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded-md font-tabular">
+                        {isEn ? '= Stable' : '= Estable'}
+                      </span>
+                    )}
+                  </div>
+
+                  {log.id && log.id !== 'init' && log.id !== 'profile-current' ? (
                     <button
                       type="button"
                       onClick={() => onDeleteWeightLog(log.id)}
                       title={isEn ? 'Delete weigh-in' : 'Eliminar pesaje'}
+                      aria-label={isEn ? 'Delete weigh-in' : 'Eliminar pesaje'}
                       className="p-1 rounded-md text-stone-300 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   ) : (
-                    <span className="w-3 h-3" />
+                    <span className="w-5.5" aria-hidden="true" />
                   )}
                 </div>
-
-                {/* Fila media: Gramaje */}
-                <div>
-                  <span className="text-base font-black text-stone-900 dark:text-stone-100 font-tabular">
-                    {displayWeightValue(log.weightKg, lang)} <span className="text-xs font-bold text-stone-400">{unit}</span>
-                  </span>
-                  {log.notes && (
-                    <p className="text-[9.5px] text-stone-500 dark:text-stone-400 truncate italic mt-0.5">
-                      {log.notes}
-                    </p>
-                  )}
-                </div>
-
-                {/* Fila inferior: Micro-badge de tendencia */}
-                <div className="pt-0.5">
-                  {log.diff === null ? (
-                    <span className="text-[9.5px] font-medium text-stone-400 bg-stone-50 dark:bg-stone-800/60 px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5">
-                      {isEn ? 'Initial' : 'Inicial'}
-                    </span>
-                  ) : log.diff < 0 ? (
-                    <span className="text-[9.5px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5">
-                      ↓ {Math.abs(log.diff)} {unit}
-                    </span>
-                  ) : log.diff > 0 ? (
-                    <span className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5 ${
-                      log.weightKg > effectiveIdealWeight
-                        ? 'text-amber-700 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300'
-                        : 'text-stone-700 bg-stone-100 dark:bg-stone-800 dark:text-stone-300'
-                    }`}>
-                      ↑ +{log.diff} {unit}
-                    </span>
-                  ) : (
-                    <span className="text-[9.5px] font-bold text-stone-500 bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5">
-                      {isEn ? '= Stable' : '= Estable'}
-                    </span>
-                  )}
-                </div>
-              </div>
+              </li>
             ))}
-        </div>
+        </ul>
       </div>
 
     </div>

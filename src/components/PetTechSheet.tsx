@@ -120,13 +120,13 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
     'demo-w4': 'Current weigh-in. Only 3.3 lb away from optimal weight target.',
   };
 
-  // Datos de curva de peso e historial
+  // Datos de curva de peso e historial sincronizados con el peso actual del perfil
   const activeWeightLogs = isDemo
     ? (isEn
         ? DEMO_WEIGHT_LOGS.map(w => ({ ...w, notes: demoWeightNotesEn[w.id] ?? w.notes }))
         : DEMO_WEIGHT_LOGS)
     : weightLogs.filter(w => w.petId === targetPet.id);
-  const sortedWeightLogs = activeWeightLogs.length > 0
+  const baseSortedLogs = activeWeightLogs.length > 0
     ? [...activeWeightLogs].sort((a, b) => a.date.localeCompare(b.date))
     : [{
         id: 'init',
@@ -135,7 +135,27 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
         weightKg: targetPet.weightKg,
       }];
 
-  const currentWeight = sortedWeightLogs[sortedWeightLogs.length - 1].weightKg;
+  const todayIso = new Date().toISOString().split('T')[0];
+  const lastLog = baseSortedLogs[baseSortedLogs.length - 1];
+  const hasProfileWeightDivergence =
+    !isDemo &&
+    targetPet.weightKg > 0 &&
+    Math.abs((lastLog?.weightKg || 0) - targetPet.weightKg) > 0.05;
+
+  const sortedWeightLogs = hasProfileWeightDivergence
+    ? [
+        ...baseSortedLogs,
+        {
+          id: 'profile-current',
+          petId: targetPet.id,
+          date: todayIso >= lastLog.date ? todayIso : lastLog.date,
+          weightKg: targetPet.weightKg,
+          notes: isEn ? 'Current profile weight' : 'Peso actual del perfil',
+        },
+      ]
+    : baseSortedLogs;
+
+  const currentWeight = formData.weightKg || sortedWeightLogs[sortedWeightLogs.length - 1].weightKg;
 
   const getWeightStatus = () => {
     if (!effectiveIdealWeight || !currentWeight) return null;

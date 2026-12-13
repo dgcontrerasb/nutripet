@@ -8,6 +8,7 @@ export const LANG_STORAGE_KEY = 'nutripet_lang';
 
 export const TAB_PATHS: Record<Language, Record<AppTab, string>> = {
   es: {
+    home: '/inicio',
     calculator: '/porciones',
     routine: '/horarios',
     foods: '/semaforo',
@@ -20,6 +21,7 @@ export const TAB_PATHS: Record<Language, Record<AppTab, string>> = {
     guides: '/guias',
   },
   en: {
+    home: '/en/home',
     calculator: '/en/portions',
     routine: '/en/schedule',
     foods: '/en/foods',
@@ -40,7 +42,9 @@ export const SIGN_IN_PATHS: Record<Language, string> = {
 
 const ALL_PATH_TO_TAB: Record<string, AppTab> = {
   // Spanish canonical & aliases
-  '/': 'calculator',
+  '/': 'home',
+  '/inicio': 'home',
+  '/hoy': 'home',
   '/porciones': 'calculator',
   '/calculadora': 'calculator',
   '/horarios': 'routine',
@@ -60,7 +64,9 @@ const ALL_PATH_TO_TAB: Record<string, AppTab> = {
   '/tips': 'guides',
 
   // English canonical & aliases
-  '/en': 'calculator',
+  '/en': 'home',
+  '/en/home': 'home',
+  '/en/today': 'home',
   '/en/portions': 'calculator',
   '/en/calculator': 'calculator',
   '/en/schedule': 'routine',
@@ -85,21 +91,96 @@ export function isEnglishPath(pathname: string): boolean {
   return lower === '/en' || lower.startsWith('/en/');
 }
 
+const HISPANIC_TIMEZONES = new Set<string>([
+  // Spain
+  'Europe/Madrid',
+  'Atlantic/Canary',
+  'Africa/Ceuta',
+  // Colombia
+  'America/Bogota',
+  // Mexico
+  'America/Mexico_City',
+  'America/Cancun',
+  'America/Merida',
+  'America/Monterrey',
+  'America/Matamoros',
+  'America/Mazatlan',
+  'America/Chihuahua',
+  'America/Ciudad_Juarez',
+  'America/Ojinaga',
+  'America/Hermosillo',
+  'America/Tijuana',
+  'America/Bahia_Banderas',
+  // Argentina (legacy & canonical)
+  'America/Buenos_Aires',
+  'America/Cordoba',
+  'America/Mendoza',
+  'America/Rosario',
+  'America/Salta',
+  'America/Tucuman',
+  'America/Jujuy',
+  'America/Catamarca',
+  // Chile
+  'America/Santiago',
+  'America/Punta_Arenas',
+  'Pacific/Easter',
+  // Peru, Ecuador, Venezuela, Bolivia, Paraguay, Uruguay
+  'America/Lima',
+  'America/Guayaquil',
+  'Pacific/Galapagos',
+  'America/Caracas',
+  'America/La_Paz',
+  'America/Asuncion',
+  'America/Montevideo',
+  // Central America & Spanish-speaking Caribbean
+  'America/Panama',
+  'America/Costa_Rica',
+  'America/Guatemala',
+  'America/Tegucigalpa',
+  'America/Managua',
+  'America/El_Salvador',
+  'America/Havana',
+  'America/Santo_Domingo',
+  'America/Puerto_Rico',
+]);
+
+function isHispanicRegionTimezone(tz: string): boolean {
+  if (!tz) return false;
+  if (HISPANIC_TIMEZONES.has(tz)) return true;
+  if (tz.startsWith('America/Argentina/')) return true;
+  return false;
+}
+
 export function getPreferredLanguage(): Language {
+  // 1. Respect manual language choice persisted by the user
   try {
     const stored = localStorage.getItem(LANG_STORAGE_KEY);
     if (stored === 'en' || stored === 'es') return stored;
   } catch {
     // ignore storage errors
   }
-  if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('en')) {
-    return 'en';
+
+  // 2. Auto-detect region via IANA timezone (LATAM + Spain => 'es', rest of the world => 'en')
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz) {
+      return isHispanicRegionTimezone(tz) ? 'es' : 'en';
+    }
+  } catch {
+    // ignore Intl errors and fall back to browser language
   }
+
+  // 3. Fallback to browser language if timezone is unavailable
+  if (typeof navigator !== 'undefined') {
+    const primaryLang = (navigator.languages?.[0] || navigator.language || '').toLowerCase();
+    return primaryLang.startsWith('es') ? 'es' : 'en';
+  }
+
   return 'es';
 }
 
 export function getTabPath(tab: AppTab, lang: Language): string {
-  return TAB_PATHS[lang][tab] || TAB_PATHS[lang].calculator;
+  return TAB_PATHS[lang][tab] || TAB_PATHS[lang].home;
 }
 
 export function getSignInPath(lang: Language): string {
@@ -108,7 +189,7 @@ export function getSignInPath(lang: Language): string {
 
 export function parseTabFromPath(pathname: string): AppTab {
   const normalized = pathname.toLowerCase().replace(/\/$/, '') || '/';
-  return ALL_PATH_TO_TAB[normalized] || 'calculator';
+  return ALL_PATH_TO_TAB[normalized] || 'home';
 }
 
 export function translatePathname(pathname: string, targetLang: Language): string {

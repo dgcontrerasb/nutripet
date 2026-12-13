@@ -451,130 +451,48 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                     <Plus className="w-3.5 h-3.5" />
                     <span>{isEn ? 'Add New Pet' : 'Agregar Nueva Mascota'} {!isPro && pets.length >= 1 && '👑'}</span>
                   </button>
-
-                  {/* Opción de Panel Administrador en el menú desplegable */}
-                  {isAdminUser && onOpenAdminModal && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsDropdownOpen(false);
-                        onOpenAdminModal();
-                      }}
-                      className="w-full py-2 px-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/50 border border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-200 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs active:scale-98"
-                    >
-                      <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                      <span>{isEn ? 'Admin Dashboard' : 'Panel Administrador'}</span>
-                    </button>
-                  )}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Estado de Suscripción, Idioma, Sincronización y Cuenta Google */}
-          <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
-            {/* Acceso rápido a Panel Administrador visible en versión web */}
-            {isAdminUser && onOpenAdminModal && (
-              <button
-                type="button"
-                onClick={onOpenAdminModal}
-                title={isEn ? 'Open Admin Dashboard' : 'Abrir Panel Administrador'}
-                className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 dark:hover:bg-purple-900/50 border border-purple-300 dark:border-purple-700 text-purple-900 dark:text-purple-200 text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                <span>{isEn ? 'Admin' : 'Panel Admin'}</span>
-              </button>
-            )}
-
-            <div className="hidden md:block">
-              <LanguageSwitcher compact />
-            </div>
-
-            {user && (
+          {/* Derecha minimalista: Estado de plan sutil + Menú unificado de Cuenta y Preferencias (Web y Móvil) */}
+          <div className="flex items-center justify-end gap-2 shrink-0">
+            {user ? (
               <button
                 type="button"
                 onClick={onOpenSubscriptionModal}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-2xl border text-xs font-black transition-all cursor-pointer ${
-                  (isPro || trialDaysRemaining > 0)
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-400 shadow-2xs hover:brightness-105'
-                    : 'bg-gradient-to-r from-rose-600 via-amber-600 to-amber-500 hover:brightness-110 text-white border-amber-400 shadow-xs ring-2 ring-amber-300/40 animate-pulse'
+                title={isEn ? 'Manage subscription plan' : 'Gestionar plan de suscripción'}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                  isPro && trialDaysRemaining > 30
+                    ? 'bg-amber-50/90 dark:bg-amber-950/50 hover:bg-amber-100/90 dark:hover:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'
+                    : trialDaysRemaining > 0
+                    ? 'bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-300/80 dark:border-amber-700/70'
+                    : 'bg-[#143826] hover:bg-[#1a4a32] text-white border-[#2a5940]'
                 }`}
               >
-                <Crown className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-                <span className="hidden sm:inline">
+                <Crown className={`w-3.5 h-3.5 shrink-0 ${isPro || trialDaysRemaining > 0 ? 'text-amber-500' : 'text-amber-300'}`} />
+                <span className="hidden sm:inline font-tabular">
                   {isPro && trialDaysRemaining > 30
-                    ? (isEn ? 'NutriPet Pro Active' : 'NutriPet Pro Activo')
+                    ? 'PRO'
                     : trialDaysRemaining > 0
-                    ? (isEn
-                        ? `🎁 Full Trial (${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'day' : 'days'} left)`
-                        : `🎁 Prueba Full (${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'día' : 'días'} restantes)`)
-                    : (isEn ? '🔒 Trial Expired — Activate Pro' : '🔒 Prueba Expirada — Activar Pro')}
+                    ? (isEn ? `Trial · ${trialDaysRemaining}d` : `Prueba · ${trialDaysRemaining}d`)
+                    : (isEn ? 'Upgrade to Pro' : 'Activar Pro')}
                 </span>
-                <span className="sm:hidden">
-                  {trialDaysRemaining > 0 ? `${trialDaysRemaining}d` : 'Pro'}
+                <span className="sm:hidden font-tabular">
+                  {isPro && trialDaysRemaining > 30
+                    ? 'PRO'
+                    : trialDaysRemaining > 0
+                    ? `${trialDaysRemaining}d`
+                    : 'Pro'}
                 </span>
               </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event('nutripet_start_tour'))}
-              title={isEn ? 'Interactive Tour' : 'Ver Tour Interactivo'}
-              aria-label={isEn ? 'Interactive Tour' : 'Ver Tour Interactivo'}
-              className="hidden md:flex w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-700 items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs shrink-0"
-            >
-              <Compass className="w-4 h-4" />
-            </button>
-
-            {onToggleDarkMode && (
-              <button
-                type="button"
-                onClick={onToggleDarkMode}
-                title={darkMode ? (isEn ? 'Switch to light mode' : 'Cambiar a modo claro') : (isEn ? 'Switch to dark mode' : 'Cambiar a modo oscuro')}
-                aria-label={darkMode ? (isEn ? 'Switch to light mode' : 'Cambiar a modo claro') : (isEn ? 'Switch to dark mode' : 'Cambiar a modo oscuro')}
-                className="hidden md:flex w-8 h-8 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 items-center justify-center text-xs transition-all cursor-pointer active:scale-95 shadow-2xs"
-              >
-                {darkMode ? '☀️' : '🌙'}
-              </button>
-            )}
-
-            {user ? (
-              <div className="hidden md:flex items-center gap-1 bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700/80 p-1 sm:px-2 sm:py-1 rounded-2xl shadow-2xs shrink-0">
-                <div className="w-6 h-6 rounded-full overflow-hidden bg-emerald-200 dark:bg-emerald-800 flex items-center justify-center text-[10px] font-bold text-emerald-800 dark:text-emerald-200 shrink-0 ring-1 ring-emerald-400">
-                  {user.photoURL ? (
-                    <img src={user.photoURL} alt={user.displayName || 'Google Account'} className="w-full h-full object-cover" />
-                  ) : (
-                    <span>{(user.email || 'G').charAt(0).toUpperCase()}</span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={logout}
-                  title={isEn ? 'Sign out' : 'Cerrar sesión'}
-                  aria-label={isEn ? 'Sign out' : 'Cerrar sesión'}
-                  className="text-stone-500 hover:text-red-600 dark:text-stone-400 dark:hover:text-red-400 p-1 rounded-lg transition-colors cursor-pointer shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDeleteAccount}
-                  disabled={isDeletingAccount}
-                  title={isEn ? 'Permanently delete account and data' : 'Eliminar permanentemente la cuenta y sus datos'}
-                  aria-label={isEn ? 'Delete account and data' : 'Eliminar cuenta y datos'}
-                  className="text-stone-500 hover:text-red-600 dark:text-stone-400 dark:hover:text-red-400 p-1 rounded-lg transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-wait"
-                >
-                  {isDeletingAccount
-                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    : <Trash2 className="w-3.5 h-3.5" />}
-                </button>
-              </div>
             ) : (
               <button
                 type="button"
                 onClick={() => navigate(signInPath)}
                 title={isEn ? 'Sign in with Google to back up your pets' : 'Inicia sesión con tu cuenta de Google para respaldar tus mascotas'}
-                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-2xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-emerald-500 text-stone-800 dark:text-stone-100 text-xs font-black shadow-sm transition-all cursor-pointer ring-2 ring-emerald-400/30 hover:scale-[1.02]"
+                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-100 text-xs font-bold transition-colors cursor-pointer"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -582,13 +500,13 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                 </svg>
-                <span className="hidden sm:inline">{isEn ? 'Sign in with Google' : 'Iniciar Sesión con Google'}</span>
-                <span className="sm:hidden font-bold">{isEn ? 'Sign in' : 'Ingresar'}</span>
+                <span className="hidden sm:inline">{isEn ? 'Sign in with Google' : 'Iniciar sesión'}</span>
+                <span className="sm:hidden">{isEn ? 'Sign in' : 'Ingresar'}</span>
               </button>
             )}
 
-            {/* Botón Ajustes móvil (Opción 4): agrupa Preferencias y Cuenta sin saturar la cabecera */}
-            <div className="relative md:hidden" ref={settingsRef}>
+            {/* Menú unificado de Cuenta y Preferencias (Web y Móvil) */}
+            <div className="relative" ref={settingsRef}>
               <button
                 type="button"
                 onClick={(e) => {
@@ -597,27 +515,67 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                   setIsSettingsOpen(prev => !prev);
                 }}
                 aria-expanded={isSettingsOpen}
-                aria-label={isEn ? 'Preferences & Account' : 'Preferencias y Cuenta'}
-                title={isEn ? 'Preferences & Account' : 'Preferencias y Cuenta'}
-                className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs ${
+                aria-label={isEn ? 'Account & Preferences' : 'Cuenta y Preferencias'}
+                title={isEn ? 'Account & Preferences' : 'Cuenta y Preferencias'}
+                className={`flex items-center gap-1.5 rounded-xl border transition-colors cursor-pointer ${
+                  user ? 'p-1 pr-2' : 'w-9 h-9 justify-center'
+                } ${
                   isSettingsOpen
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20'
-                    : 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-700'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/15'
+                    : 'bg-stone-50 dark:bg-stone-800/80 border-stone-200/90 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
                 }`}
               >
-                <Settings className={`w-4 h-4 transition-transform duration-200 ${isSettingsOpen ? 'rotate-45' : ''}`} />
+                {user ? (
+                  <>
+                    <div className="w-7 h-7 rounded-lg overflow-hidden bg-emerald-100 dark:bg-emerald-900/70 flex items-center justify-center text-xs font-bold text-emerald-800 dark:text-emerald-200 shrink-0">
+                      {user.photoURL ? (
+                        <img src={user.photoURL} alt={user.displayName || 'Google Account'} className="w-full h-full object-cover" />
+                      ) : (
+                        <span>{(user.email || 'G').charAt(0).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <ChevronDown className={`w-3.5 h-3.5 text-stone-400 transition-transform duration-200 ${isSettingsOpen ? 'rotate-180 text-emerald-600' : ''}`} />
+                  </>
+                ) : (
+                  <Settings className={`w-4 h-4 transition-transform duration-200 ${isSettingsOpen ? 'rotate-45' : ''}`} />
+                )}
               </button>
 
               {isSettingsOpen && (
-                <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl z-50 p-2.5 space-y-2.5 animate-fade-in ring-1 ring-black/5 dark:ring-white/10">
+                <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xl z-50 p-2 space-y-2 animate-fade-in ring-1 ring-black/5 dark:ring-white/10">
+                  {/* Cabecera de cuenta si hay sesión */}
+                  {user && (
+                    <div className="flex items-center gap-2.5 px-2.5 py-2 border-b border-stone-100 dark:border-stone-800">
+                      <div className="w-8 h-8 rounded-full overflow-hidden bg-emerald-100 dark:bg-emerald-900/70 flex items-center justify-center text-xs font-bold text-emerald-800 dark:text-emerald-200 shrink-0">
+                        {user.photoURL ? (
+                          <img src={user.photoURL} alt={user.displayName || 'Google Account'} className="w-full h-full object-cover" />
+                        ) : (
+                          <span>{(user.email || 'G').charAt(0).toUpperCase()}</span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        {user.displayName && (
+                          <p className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
+                            {user.displayName}
+                          </p>
+                        )}
+                        {user.email && (
+                          <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                            {user.email}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Sección Preferencias */}
-                  <div className="space-y-1">
-                    <p className="px-2 pt-0.5 text-[10px] font-black uppercase tracking-wider text-stone-400 dark:text-stone-500">
+                  <div className="space-y-0.5">
+                    <p className="px-2.5 pt-0.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500">
                       {isEn ? 'Preferences' : 'Preferencias'}
                     </p>
 
-                    <div className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-stone-50/80 dark:bg-stone-800/60">
-                      <span className="text-xs font-bold text-stone-700 dark:text-stone-200">
+                    <div className="flex items-center justify-between px-2.5 py-2 rounded-xl">
+                      <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">
                         {isEn ? 'Language' : 'Idioma'}
                       </span>
                       <LanguageSwitcher compact />
@@ -626,18 +584,16 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                     {onToggleDarkMode && (
                       <button
                         type="button"
-                        onClick={() => {
-                          onToggleDarkMode();
-                        }}
+                        onClick={onToggleDarkMode}
                         className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 transition-colors cursor-pointer"
                       >
-                        <span className="flex items-center gap-2 text-xs font-bold">
+                        <span className="flex items-center gap-2 text-xs font-semibold">
                           {darkMode
                             ? <Sun className="w-4 h-4 text-amber-500" />
                             : <Moon className="w-4 h-4 text-stone-500 dark:text-stone-400" />}
                           {isEn ? 'Appearance' : 'Apariencia'}
                         </span>
-                        <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                        <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400">
                           {darkMode ? (isEn ? 'Dark' : 'Oscuro') : (isEn ? 'Light' : 'Claro')}
                         </span>
                       </button>
@@ -649,11 +605,30 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                         setIsSettingsOpen(false);
                         window.dispatchEvent(new Event('nutripet_start_tour'));
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-stone-700 dark:text-stone-200 hover:text-emerald-800 dark:hover:text-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <Compass className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      <span>{isEn ? 'Interactive Tour' : 'Ver Tour Interactivo'}</span>
+                      <span>{isEn ? 'Interactive Tour' : 'Tour interactivo'}</span>
                     </button>
+
+                    {user && onOpenSubscriptionModal && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSettingsOpen(false);
+                          onOpenSubscriptionModal();
+                        }}
+                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Crown className="w-4 h-4 text-amber-500" />
+                          <span>{isEn ? 'My Plan' : 'Mi plan'}</span>
+                        </span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                          {isPro ? 'PRO' : trialDaysRemaining > 0 ? `${trialDaysRemaining}d` : 'Free'}
+                        </span>
+                      </button>
+                    )}
 
                     {isAdminUser && onOpenAdminModal && (
                       <button
@@ -662,69 +637,45 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                           setIsSettingsOpen(false);
                           onOpenAdminModal();
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-purple-50/80 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/50 text-purple-900 dark:text-purple-200 text-xs font-bold transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
                       >
-                        <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                        <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         <span>{isEn ? 'Admin Dashboard' : 'Panel Administrador'}</span>
                       </button>
                     )}
                   </div>
 
-                  {/* Sección Cuenta */}
+                  {/* Acciones de sesión y cuenta */}
                   {user && (
-                    <div className="pt-2 border-t border-stone-100 dark:border-stone-800 space-y-1">
-                      <p className="px-2 text-[10px] font-black uppercase tracking-wider text-stone-400 dark:text-stone-500">
-                        {isEn ? 'Account' : 'Cuenta'}
-                      </p>
-
-                      <div className="flex items-center gap-2.5 px-2.5 py-1.5">
-                        <div className="w-7 h-7 rounded-full overflow-hidden bg-emerald-200 dark:bg-emerald-800 flex items-center justify-center text-xs font-bold text-emerald-800 dark:text-emerald-200 shrink-0 ring-1 ring-emerald-400">
-                          {user.photoURL ? (
-                            <img src={user.photoURL} alt={user.displayName || 'Google Account'} className="w-full h-full object-cover" />
-                          ) : (
-                            <span>{(user.email || 'G').charAt(0).toUpperCase()}</span>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          {user.displayName && (
-                            <p className="text-xs font-bold text-stone-800 dark:text-stone-100 truncate">
-                              {user.displayName}
-                            </p>
-                          )}
-                          {user.email && (
-                            <p className="text-[10px] text-stone-500 dark:text-stone-400 truncate">
-                              {user.email}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
+                    <div className="pt-1.5 border-t border-stone-100 dark:border-stone-800 space-y-0.5">
                       <button
                         type="button"
                         onClick={() => {
                           setIsSettingsOpen(false);
                           logout();
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-bold transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <LogOut className="w-4 h-4 text-stone-500 dark:text-stone-400" />
                         <span>{isEn ? 'Sign out' : 'Cerrar sesión'}</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSettingsOpen(false);
-                          handleDeleteAccount();
-                        }}
-                        disabled={isDeletingAccount}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        {isDeletingAccount
-                          ? <Loader2 className="w-4 h-4 animate-spin" />
-                          : <Trash2 className="w-4 h-4" />}
-                        <span>{isEn ? 'Delete account & data' : 'Eliminar cuenta y datos'}</span>
-                      </button>
+                      <div className="pt-1.5 mt-1 border-t border-stone-100 dark:border-stone-800">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsSettingsOpen(false);
+                            handleDeleteAccount();
+                          }}
+                          disabled={isDeletingAccount}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {isDeletingAccount
+                            ? <Loader2 className="w-4 h-4 animate-spin" />
+                            : <Trash2 className="w-4 h-4" />}
+                          <span>{isEn ? 'Delete account & data' : 'Eliminar cuenta y datos'}</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
