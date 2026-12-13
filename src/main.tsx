@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'rea
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { PetProvider } from './context/PetContext.tsx';
 import { LanguageProvider, getPreferredLanguage, getSignInPath, getTabPath } from './context/LanguageContext.tsx';
+import { CookieConsentBanner } from './components/CookieConsentBanner.tsx';
 import './index.css';
 
 const App = lazy(() => import('./App.tsx'));
@@ -11,6 +12,7 @@ const PublicPetProfile = lazy(() =>
   import('./components/PublicPetProfile').then((m) => ({ default: m.PublicPetProfile }))
 );
 const LoginPage = lazy(() => import('./pages/LoginPage.tsx'));
+const LegalPage = lazy(() => import('./pages/LegalPage.tsx'));
 
 const RouteFallback = () => (
   <div className="min-h-screen bg-stone-100 dark:bg-[#0f1712] flex items-center justify-center p-4">
@@ -48,6 +50,16 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/pet/:publicToken" element={<PublicPetProfile />} />
             <Route path="/public/:publicToken" element={<PublicPetProfile />} />
 
+            {/* Rutas legales públicas accesibles sin iniciar sesión (ES + EN) */}
+            <Route path="/privacidad" element={<LegalPage initialSection="privacy" />} />
+            <Route path="/privacy" element={<LegalPage initialSection="privacy" />} />
+            <Route path="/en/privacy" element={<LegalPage initialSection="privacy" />} />
+            <Route path="/terminos" element={<LegalPage initialSection="terms" />} />
+            <Route path="/terms" element={<LegalPage initialSection="terms" />} />
+            <Route path="/en/terms" element={<LegalPage initialSection="terms" />} />
+            <Route path="/cookies" element={<LegalPage initialSection="cookies" />} />
+            <Route path="/en/cookies" element={<LegalPage initialSection="cookies" />} />
+
             {/* Rutas autenticables y de la aplicación interna con una sola instancia de AuthProvider */}
             <Route element={<AuthLayout />}>
               <Route path="/" element={<RootRedirect />} />
@@ -71,6 +83,7 @@ createRoot(document.getElementById('root')!).render(
             </Route>
           </Routes>
         </Suspense>
+        <CookieConsentBanner />
       </LanguageProvider>
     </BrowserRouter>
   </StrictMode>,

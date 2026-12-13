@@ -15,14 +15,29 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Google tag (gtag.js) - Google Analytics 4 -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-SD1GXR3252"></script>
+    <!-- Google tag (gtag.js) - Google Analytics 4 con Consent Mode v2 -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      (function () {
+        var savedConsent = null;
+        try {
+          savedConsent = window.localStorage.getItem('nutripet_cookie_consent');
+        } catch (e) {}
+        var analyticsState = savedConsent === 'accepted' ? 'granted' : 'denied';
+        gtag('consent', 'default', {
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          analytics_storage: analyticsState,
+          wait_for_update: 500
+        });
+        gtag('set', 'ads_data_redaction', true);
+      })();
       gtag('js', new Date());
-      gtag('config', 'G-SD1GXR3252');
+      gtag('config', 'G-SD1GXR3252', { anonymize_ip: true });
     </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-SD1GXR3252"></script>
     <!-- Wompi Checkout Widget Script -->
     <script type="text/javascript" src="https://checkout.wompi.co/widget.js"></script>
   </head>

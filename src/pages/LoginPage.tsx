@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { 
   ArrowRight, 
   CheckCircle2, 
@@ -348,12 +348,42 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Pie de página con aviso de privacidad discreto */}
-        <footer className="text-center pt-2 text-[10px] sm:text-[10.5px] text-stone-400 dark:text-stone-500 border-t border-stone-200/50 dark:border-stone-800/50 shrink-0">
+        {/* Pie de página con consentimiento y enlaces legales */}
+        <footer className="text-center pt-2 text-[10px] sm:text-[10.5px] text-stone-400 dark:text-stone-500 border-t border-stone-200/50 dark:border-stone-800/50 shrink-0 space-y-1">
           <p>
-            {isEn
-              ? 'By signing in, you agree to the informational guidance purpose of NutriPet. Your data and photos are protected and encrypted in the cloud.'
-              : 'Al ingresar aceptas el uso médico-orientativo de NutriPet. Tus datos y fotos están protegidos y cifrados en la nube.'}
+            {isEn ? (
+              <>
+                By signing in, you accept our{' '}
+                <Link to="/terms" className="underline hover:text-stone-700 dark:hover:text-stone-300">
+                  Terms of Service
+                </Link>
+                ,{' '}
+                <Link to="/privacy" className="underline hover:text-stone-700 dark:hover:text-stone-300">
+                  Privacy Policy
+                </Link>{' '}
+                and{' '}
+                <Link to="/cookies" className="underline hover:text-stone-700 dark:hover:text-stone-300">
+                  Cookies
+                </Link>
+                .
+              </>
+            ) : (
+              <>
+                Al ingresar aceptas nuestros{' '}
+                <Link to="/terminos" className="underline hover:text-stone-700 dark:hover:text-stone-300">
+                  Términos de Uso
+                </Link>
+                ,{' '}
+                <Link to="/privacidad" className="underline hover:text-stone-700 dark:hover:text-stone-300">
+                  Política de Privacidad
+                </Link>{' '}
+                y{' '}
+                <Link to="/cookies" className="underline hover:text-stone-700 dark:hover:text-stone-300">
+                  Cookies
+                </Link>
+                .
+              </>
+            )}
           </p>
         </footer>
       </main>

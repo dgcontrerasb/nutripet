@@ -442,6 +442,53 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
                 ? `You will be redirected to ${paymentMethod}’s secure checkout to complete payment.`
                 : `Se abrirá el sitio seguro de ${paymentMethod} para completar el pago.`}
             </p>
+            <p className="mt-1 text-center text-[11px] text-stone-400 dark:text-stone-500">
+              {isEn ? (
+                <>
+                  By continuing you agree to our{' '}
+                  <a
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-stone-700 dark:hover:text-stone-300"
+                  >
+                    Terms &amp; No-Refund Policy
+                  </a>{' '}
+                  (15-day free trial included prior to purchase) and{' '}
+                  <a
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-stone-700 dark:hover:text-stone-300"
+                  >
+                    Privacy Policy
+                  </a>
+                  .
+                </>
+              ) : (
+                <>
+                  Al continuar aceptas los{' '}
+                  <a
+                    href="/terminos"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-stone-700 dark:hover:text-stone-300"
+                  >
+                    Términos y política de no reembolso
+                  </a>{' '}
+                  (15 días de prueba gratuita previa) y la{' '}
+                  <a
+                    href="/privacidad"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-stone-700 dark:hover:text-stone-300"
+                  >
+                    Política de Privacidad
+                  </a>
+                  .
+                </>
+              )}
+            </p>
           </footer>
         )}
       </section>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { auth } from './lib/firebase';
 import { PetProfile, CalculationResult, BreedInfo, AppTab } from './types';
 import { calculatePetNutrition, POPULAR_BREEDS, getSuggestedIdealWeight } from './data';
@@ -14,6 +14,7 @@ import { NutriPetLogo } from './components/NutriPetLogo';
 import { Sidebar } from './components/Sidebar';
 import { BackToTopButton } from './components/BackToTopButton';
 import { LogoutTransitionModal } from './components/LogoutTransitionModal';
+import { openCookieSettings } from './components/CookieConsentBanner';
 
 // Carga diferida (Code Splitting) de módulos secundarios y modales bajo demanda
 const RoutineSchedule = React.lazy(() => import('./components/RoutineSchedule').then(m => ({ default: m.RoutineSchedule })));
@@ -880,8 +881,49 @@ export default function App() {
             </div>
           </div>
 
-          {/* Fila inferior: Aviso Clínico FEDIAF & NRC */}
-          <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80">
+          {/* Fila inferior: Enlaces legales + Aviso Clínico FEDIAF & NRC */}
+          <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80 space-y-2">
+            <nav
+              aria-label={isEn ? 'Legal links' : 'Enlaces legales'}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-stone-500 dark:text-stone-400"
+            >
+              <Link
+                to={isEn ? '/privacy' : '/privacidad'}
+                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors"
+              >
+                {isEn ? 'Privacy Policy' : 'Privacidad'}
+              </Link>
+              <span className="text-stone-300 dark:text-stone-700" aria-hidden="true">·</span>
+              <Link
+                to={isEn ? '/terms' : '/terminos'}
+                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors"
+              >
+                {isEn ? 'Terms of Service' : 'Términos de Uso'}
+              </Link>
+              <span className="text-stone-300 dark:text-stone-700" aria-hidden="true">·</span>
+              <Link
+                to="/cookies"
+                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors"
+              >
+                {isEn ? 'Cookies' : 'Cookies'}
+              </Link>
+              <span className="text-stone-300 dark:text-stone-700" aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={openCookieSettings}
+                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              >
+                {isEn ? 'Cookie Preferences' : 'Preferencias de cookies'}
+              </button>
+              <span className="text-stone-300 dark:text-stone-700" aria-hidden="true">·</span>
+              <a
+                href="mailto:nutripet.v2@gmail.com"
+                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors"
+              >
+                {isEn ? 'Contact' : 'Contacto'}
+              </a>
+            </nav>
+
             <p className="text-[10.5px] text-stone-500 dark:text-stone-400 leading-relaxed text-left">
               {isEn ? (
                 <>
