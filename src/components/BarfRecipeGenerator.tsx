@@ -464,7 +464,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
     if (generatedReport) {
       const exported = buildLocalizedCustomExport();
       if (!exported) return;
-      window.open(`https://wa.me/?text=${encodeURIComponent(exported)}`, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(exported)}`, '_blank', 'noopener,noreferrer');
       return;
     }
 
@@ -486,7 +486,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
       ? `\n👨‍🍳 *Method:* ${currentRecipe.cookingMethod}`
       : `\n👨‍🍳 *Cocción:* ${currentRecipe.cookingMethod}`;
 
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleGenerateCustomRecipe = (e: React.FormEvent) => {

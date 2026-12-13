@@ -21,7 +21,9 @@ service cloud.firestore {
         'isPro',
         'subscription',
         'trialStartedAt',
-        'trialEndsAt'
+        'trialEndsAt',
+        'trialStartDate',
+        'role'
       ]);
     }
 
@@ -35,7 +37,9 @@ service cloud.firestore {
           'isPro',
           'subscription',
           'trialStartedAt',
-          'trialEndsAt'
+          'trialEndsAt',
+          'trialStartDate',
+          'role'
         ])
       );
       allow delete: if isAdmin();
@@ -114,7 +118,10 @@ service cloud.firestore {
 
     // Fichas públicas para lectura individual por código QR
     match /publicPets/{petId} {
-      allow get: if true;
+      allow get: if resource == null
+        || resource.data.active == true
+        || (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+        || isAdmin();
       allow list: if isAdmin();
       allow create: if isAdmin() || (
         isAuthenticated() &&

@@ -40,6 +40,24 @@ export const PetEditForm: React.FC<PetEditFormProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!file.type.startsWith('image/')) {
+      alert(
+        isEn
+          ? 'Please select a valid image file (JPG, PNG, WebP).'
+          : 'Por favor selecciona un archivo de imagen válido (JPG, PNG, WebP).'
+      );
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      alert(
+        isEn
+          ? 'The photo is too large. Please select an image under 10MB.'
+          : 'La foto es demasiado pesada. Selecciona una imagen menor a 10MB.'
+      );
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (event) => {
       const img = new Image();
