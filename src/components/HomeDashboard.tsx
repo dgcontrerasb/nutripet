@@ -573,6 +573,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {quickActions.map((action) => {
             const Icon = action.icon;
+            const isLockedPro = Boolean(action.isPro && !isProOrTrial);
             return (
               <button
                 key={action.tab}
@@ -583,16 +584,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                      action.isPro
+                      isLockedPro
                         ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400'
                         : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
                     }`}
                   >
                     <Icon className="w-4.5 h-4.5" />
                   </div>
-                  {action.isPro && (
+                  {isLockedPro && (
                     <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
-                      {!isProOrTrial && <Lock className="w-2.5 h-2.5" />}
+                      <Lock className="w-2.5 h-2.5" />
                       <span>PRO</span>
                     </span>
                   )}

@@ -166,6 +166,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="space-y-0.5">
               {sec.items.map((item) => {
                 const isActive = activeTab === item.id;
+                const isLockedPro = Boolean(item.isPro && !isProOrTrial);
                 const IconComp = item.icon;
                 return (
                   <button
@@ -174,7 +175,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => onClickHandler(item.id)}
                     className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl font-semibold text-xs transition-colors relative cursor-pointer group ${
                       isActive
-                        ? item.isPro
+                        ? isLockedPro
                           ? 'bg-amber-50/90 text-amber-950 dark:bg-amber-950/45 dark:text-amber-200 font-bold'
                           : 'bg-emerald-50/90 text-emerald-950 dark:bg-emerald-950/50 dark:text-emerald-200 font-bold'
                         : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100/80 dark:hover:bg-stone-800/70'
@@ -183,10 +184,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <IconComp
                       className={`w-4 h-4 shrink-0 transition-colors ${
                         isActive
-                          ? item.isPro
+                          ? isLockedPro
                             ? 'text-amber-600 dark:text-amber-400'
                             : 'text-emerald-700 dark:text-emerald-400'
-                          : item.isPro
+                          : isLockedPro
                           ? 'text-amber-500/85 group-hover:text-amber-600'
                           : 'text-stone-400 group-hover:text-stone-600 dark:group-hover:text-stone-300'
                       }`}
@@ -198,7 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </span>
                     )}
 
-                    {showText && item.isPro && (
+                    {showText && isLockedPro && (
                       <span
                         className={`inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0 ${
                           isActive
@@ -206,7 +207,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             : 'bg-amber-50/80 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/50'
                         }`}
                       >
-                        {!isProOrTrial && <Lock className="w-2.5 h-2.5" />}
+                        <Lock className="w-2.5 h-2.5" />
                         <span>PRO</span>
                       </span>
                     )}
@@ -214,7 +215,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {!showText && (
                       <div className="absolute left-14 scale-0 group-hover:scale-100 opacity-0 group-hover:opacity-100 transition-all bg-stone-900 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow-md z-40 pointer-events-none select-none flex items-center gap-1.5">
                         <span>{item.label}</span>
-                        {item.isPro && (
+                        {isLockedPro && (
                           <span className="text-[9px] font-bold uppercase text-amber-300">PRO</span>
                         )}
                       </div>
@@ -246,6 +247,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="grid grid-cols-5 h-15 max-w-lg mx-auto px-1">
           {mobileTabs.map(item => {
             const isActive = activeTab === item.id;
+            const isLockedPro = Boolean(item.isPro && !isProOrTrial);
             const Icon = item.icon;
             return (
               <button
@@ -255,7 +257,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors cursor-pointer relative ${
                   isActive
-                    ? item.isPro
+                    ? isLockedPro
                       ? 'text-amber-600 dark:text-amber-400 font-bold'
                       : 'text-emerald-700 dark:text-emerald-400 font-bold'
                     : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
@@ -263,7 +265,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <span className="relative">
                   <Icon className="w-5 h-5" />
-                  {item.isPro && !isProOrTrial && (
+                  {isLockedPro && (
                     <span className="absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full bg-amber-500" />
                   )}
                 </span>
