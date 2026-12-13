@@ -79,6 +79,7 @@ export const RemindersModule: React.FC = () => {
   const [showClearAllModal, setShowClearAllModal] = useState<boolean>(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const [showSyncInfo, setShowSyncInfo] = useState(false);
 
   const todayStr = useMemo(() => getLocalDateString(), []);
 
@@ -139,17 +140,35 @@ export const RemindersModule: React.FC = () => {
     return effectiveReminders.find(r => r.type === 'bath' && !r.completed);
   }, [effectiveReminders]);
 
+  const pendingThresholdStr = useMemo(() => {
+    const [ty, tm, td] = todayStr.split('-').map(Number);
+    const d = new Date(ty, tm - 1, td + 2);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }, [todayStr]);
+
+  const isDueSoonOrOverdue = useCallback(
+    (rem: Reminder) => !rem.completed && rem.dueDate <= pendingThresholdStr,
+    [pendingThresholdStr]
+  );
+
   const healthReminders = useMemo(() => {
     return effectiveReminders.filter(r => r.type !== 'bath');
   }, [effectiveReminders]);
 
+  const pendingHealthCount = useMemo(() => {
+    return healthReminders.filter(isDueSoonOrOverdue).length;
+  }, [healthReminders, isDueSoonOrOverdue]);
+
   const filteredHealthReminders = useMemo(() => {
     return healthReminders.filter(r => {
-      if (filter === 'pending') return !r.completed;
+      if (filter === 'pending') return isDueSoonOrOverdue(r);
       if (filter === 'completed') return r.completed;
       return true;
     });
-  }, [healthReminders, filter]);
+  }, [healthReminders, filter, isDueSoonOrOverdue]);
 
   const bathRemindersList = useMemo(() => {
     return effectiveReminders.filter(r => r.type === 'bath');
@@ -157,11 +176,11 @@ export const RemindersModule: React.FC = () => {
 
   const filteredBathReminders = useMemo(() => {
     return bathRemindersList.filter(r => {
-      if (filter === 'pending') return !r.completed;
+      if (filter === 'pending') return isDueSoonOrOverdue(r);
       if (filter === 'completed') return r.completed;
       return true;
     });
-  }, [bathRemindersList, filter]);
+  }, [bathRemindersList, filter, isDueSoonOrOverdue]);
 
   const totalOverdue = useMemo(() => {
     return effectiveReminders.filter(r => !r.completed && r.dueDate < todayStr).length;
@@ -221,21 +240,19 @@ export const RemindersModule: React.FC = () => {
   const exportToCalendar = (rem: Reminder) => {
     const title = `[NutriPet] ${rem.name} - ${pet.name}`;
     const details = isEn
-      ? `Reminder for ${pet.name}. Dosage: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`
-      : `Recordatorio para ${pet.name}. Dosis: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`;
-    const dateFormatted = rem.dueDate.replace(/-/g, '');
+      ? `Reminder for ${pet.name}. Dosage: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`.trim()
+      : `Recordatorio para ${pet.name}. Dosis: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`.trim();
+    const startFormatted = rem.dueDate.replace(/-/g, '');
+    const endFormatted = addDaysToDate(rem.dueDate, 1).replace(/-/g, '');
 
-    const icsContent = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//NutriPet//${isEn ? 'EN' : 'ES'}\nBEGIN:VEVENT\nSUMMARY:${title}\nDESCRIPTION:${details}\nDTSTART;VALUE=DATE:${dateFormatted}\nDTEND;VALUE=DATE:${dateFormatted}\nEND:VEVENT\nEND:VCALENDAR`;
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: title,
+      dates: `${startFormatted}/${endFormatted}`,
+      details,
+    });
 
-    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `nutripet_${rem.name.toLowerCase().replace(/\s+/g, '_')}.ics`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    window.open(`https://calendar.google.com/calendar/render?${params.toString()}`, '_blank', 'noopener,noreferrer');
   };
 
   const exportAllToCalendar = () => {
@@ -500,9 +517,11 @@ export const RemindersModule: React.FC = () => {
                 </span>
               )}
               <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-                {isEn
-                  ? `${healthReminders.filter(r => !r.completed).length} pending`
-                  : `${healthReminders.filter(r => !r.completed).length} pendiente${healthReminders.filter(r => !r.completed).length === 1 ? '' : 's'}`}
+                {pendingHealthCount === 0
+                  ? (isEn ? 'All caught up' : 'Al día')
+                  : isEn
+                  ? `${pendingHealthCount} due soon`
+                  : `${pendingHealthCount} pendiente${pendingHealthCount === 1 ? '' : 's'}`}
               </span>
             </div>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 font-medium">
@@ -561,20 +580,37 @@ export const RemindersModule: React.FC = () => {
           </button>
         </div>
 
-        {/* Derecha: Botón unificado 'Crear Recordatorio' y 'Sincronizar Calendario' */}
+        {/* Derecha: Botón unificado 'Crear Recordatorio' y 'Sincronizar Calendario' (.ics en bloque + ayuda) */}
         <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0">
-          <button
-            type="button"
-            onClick={exportAllToCalendar}
-            className="w-full sm:w-auto justify-center bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 min-w-0"
-            title={isEn ? 'Add to my Calendar (Google / Apple)' : 'Añadir a mi Calendario (Google / Apple)'}
-          >
-            <Calendar className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400 shrink-0" />
-            <span className="truncate">
-              <span className="sm:hidden">{isEn ? 'Sync' : 'Sincronizar'}</span>
-              <span className="hidden sm:inline">{isEn ? 'Sync Calendar' : 'Sincronizar Calendario'}</span>
-            </span>
-          </button>
+          <div className="flex items-center gap-1 min-w-0">
+            <button
+              type="button"
+              onClick={exportAllToCalendar}
+              className="flex-1 sm:flex-initial justify-center bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 min-w-0"
+              title={isEn ? 'Download all reminders (.ics) for Google, Apple or Outlook' : 'Descargar todos los recordatorios (.ics) para Google, Apple u Outlook'}
+            >
+              <Calendar className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400 shrink-0" />
+              <span className="truncate">
+                <span className="sm:hidden">{isEn ? 'Sync all' : 'Todos (.ics)'}</span>
+                <span className="hidden sm:inline">{isEn ? 'Sync all (.ics)' : 'Sincronizar todos (.ics)'}</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowSyncInfo(prev => !prev)}
+              aria-expanded={showSyncInfo}
+              aria-label={isEn ? 'How calendar sync works' : 'Cómo funciona la sincronización con el calendario'}
+              title={isEn ? 'How calendar sync works' : 'Cómo funciona la sincronización con el calendario'}
+              className={`shrink-0 w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                showSyncInfo
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-stone-100/80 dark:bg-stone-800/80 border-stone-200 dark:border-stone-700 text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
+              }`}
+            >
+              <Info className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
           <button
             type="button"
@@ -593,6 +629,35 @@ export const RemindersModule: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Aviso desplegable de ayuda sobre cómo sincronizar el calendario */}
+      {showSyncInfo && (
+        <div className="border-l-2 border-emerald-600/60 dark:border-emerald-400/60 bg-emerald-50/50 dark:bg-emerald-950/25 px-3.5 py-2.5 rounded-r-xl flex items-start justify-between gap-3 text-xs text-stone-700 dark:text-stone-300 leading-relaxed animate-fade-in">
+          <div className="space-y-1">
+            <p className="font-semibold text-stone-900 dark:text-stone-100">
+              {isEn ? 'How calendar sync works' : '¿Cómo funciona la sincronización con tu calendario?'}
+            </p>
+            <p>
+              {isEn
+                ? '• Sync all (.ics): downloads a single calendar file with all upcoming reminders. Just open the downloaded file and confirm in your calendar app (Google, Apple, or Outlook) to add them all at once.'
+                : '• Sincronizar todos (.ics): descarga un archivo con todos tus recordatorios juntos. Solo ábrelo en tu celular o PC y confírmalo en tu app de calendario (Google, Apple u Outlook) para agregarlos de una sola vez.'}
+            </p>
+            <p>
+              {isEn
+                ? '• One by one (no download): tap "Google Calendar" inside any individual reminder to open it directly in Google Calendar and hit Save.'
+                : '• Uno por uno (sin descargar nada): toca el botón "Google Calendar" dentro de cada recordatorio para abrirlo directo en Google Calendar y darle Guardar.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowSyncInfo(false)}
+            className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 font-bold text-xs px-1.5 py-0.5 rounded cursor-pointer shrink-0"
+            aria-label={isEn ? 'Close help' : 'Cerrar ayuda'}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* RADAR DE SALUD Y PROTECCIÓN PREVENTIVA */}
       {activeTab === 'vaccines' && (
@@ -689,8 +754,8 @@ export const RemindersModule: React.FC = () => {
                       }`}
                     >
                       {isEn
-                        ? `Pending (${healthReminders.filter(r => !r.completed).length})`
-                        : `Pendientes (${healthReminders.filter(r => !r.completed).length})`}
+                        ? `Pending (${pendingHealthCount})`
+                        : `Pendientes (${pendingHealthCount})`}
                     </button>
                     <button
                       type="button"
@@ -727,13 +792,17 @@ export const RemindersModule: React.FC = () => {
                     {filter === 'all'
                       ? (isEn ? 'No vaccines or boosters scheduled' : 'Sin vacunas ni refuerzos programados')
                       : filter === 'pending'
-                      ? (isEn ? 'No pending boosters!' : '¡No tienes refuerzos pendientes!')
+                      ? (isEn ? 'All caught up!' : '¡Todo al día!')
                       : (isEn ? 'No completed records yet' : 'Aún no hay registros completados')}
                   </h4>
                   <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
-                    {isEn
-                      ? 'Use "+ New Reminder" or the suggested preventive plan below to schedule in 1 click.'
-                      : 'Usa "+ Crear Recordatorio" o el esquema preventivo sugerido abajo para agendar en 1 clic.'}
+                    {filter === 'pending'
+                      ? (isEn
+                          ? 'Only overdue reminders or those due within 2 days appear here. Future dates stay under "All" and in Calendar.'
+                          : 'Aquí solo aparecen los recordatorios vencidos o a 2 días de cumplirse. Las fechas lejanas siguen en "Todos" y en el Calendario.')
+                      : (isEn
+                          ? 'Use "+ New Reminder" or the suggested preventive plan below to schedule in 1 click.'
+                          : 'Usa "+ Crear Recordatorio" o el esquema preventivo sugerido abajo para agendar en 1 clic.')}
                   </p>
                 </div>
               ) : (
@@ -822,10 +891,10 @@ export const RemindersModule: React.FC = () => {
                               type="button"
                               onClick={() => exportToCalendar(rem)}
                               className="px-2.5 py-1 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
-                              title={isEn ? 'Add to my Calendar (Google / Apple)' : 'Añadir a mi Calendario (Google / Apple)'}
+                              title={isEn ? 'Open directly in Google Calendar (no file download)' : 'Abrir directo en Google Calendar (sin descargar archivo)'}
                             >
                               <Calendar className="w-3.5 h-3.5 text-stone-500" />
-                              <span className="hidden sm:inline">{isEn ? 'Calendar' : 'Calendario'}</span>
+                              <span className="hidden sm:inline">Google Calendar</span>
                             </button>
 
                             {isConfirming ? (
