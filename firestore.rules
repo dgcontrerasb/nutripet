@@ -139,9 +139,10 @@ service cloud.firestore {
       );
     }
 
-    // Feedbacks y opiniones
+    // Feedbacks y opiniones (1 por usuario, ID = auth.uid, máx. 500 caracteres)
     match /feedbacks/{feedbackId} {
       allow create: if isAuthenticated()
+                    && feedbackId == request.auth.uid
                     && request.resource.data.keys().hasOnly([
                       'rating', 'category', 'comment', 'device',
                       'userId', 'userEmail', 'userName', 'createdAt', 'source'
@@ -153,8 +154,9 @@ service cloud.firestore {
                     && request.resource.data.category in ['general', 'bug', 'feature', 'recipe']
                     && request.resource.data.comment is string
                     && request.resource.data.comment.size() > 0
-                    && request.resource.data.comment.size() <= 1000;
-      allow read, delete: if isAdmin();
+                    && request.resource.data.comment.size() <= 500;
+      allow get: if isOwner(feedbackId) || isAdmin();
+      allow list, delete: if isAdmin();
       allow update: if false;
     }
 

@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Star, Send, Loader2, CheckCircle2, Heart } from 'lucide-react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
+
+const MAX_COMMENT_LENGTH = 500;
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -20,7 +22,41 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
   const [comment, setComment] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
+  const [alreadySubmitted, setAlreadySubmitted] = useState<boolean>(false);
+  const [checkingExisting, setCheckingExisting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const user = auth.currentUser;
+    if (!user) {
+      setAlreadySubmitted(false);
+      setCheckingExisting(false);
+      return;
+    }
+
+    let cancelled = false;
+    setCheckingExisting(true);
+    setErrorMessage(null);
+    getDoc(doc(db, 'feedbacks', user.uid))
+      .then((snap) => {
+        if (!cancelled) {
+          setAlreadySubmitted(snap.exists());
+        }
+      })
+      .catch(() => {
+        // Si falla la consulta de verificación, las reglas de Firestore bloquean duplicados al enviar
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCheckingExisting(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -50,11 +86,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
     try {
       const isMobile = window.innerWidth < 1024;
+      const trimmedComment = comment.trim().slice(0, MAX_COMMENT_LENGTH);
 
-      await addDoc(collection(db, 'feedbacks'), {
+      await setDoc(doc(db, 'feedbacks', user.uid), {
         rating,
         category,
-        comment: comment.trim().slice(0, 1000),
+        comment: trimmedComment,
         device: isMobile ? 'mobile' : 'pc',
         userId: user.uid,
         userEmail: user.email || 'Sin correo registrado',
@@ -63,6 +100,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         source: 'web_app'
       });
 
+      setAlreadySubmitted(true);
       setIsSuccess(true);
       setTimeout(() => {
         setIsSuccess(false);
@@ -72,12 +110,22 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         onClose();
       }, 2000);
     } catch (err) {
-      console.error('Error enviando feedback:', err);
-      setErrorMessage(
-        isEn
-          ? 'There was an error sending your feedback. Please try again.'
-          : 'Hubo un error al enviar tu opinión. Inténtalo de nuevo.'
-      );
+      const code = (err as { code?: string })?.code;
+      if (code === 'permission-denied') {
+        setAlreadySubmitted(true);
+        setErrorMessage(
+          isEn
+            ? 'You have already submitted your rating for this account.'
+            : 'Ya enviaste tu calificación con esta cuenta.'
+        );
+      } else {
+        console.error('Error enviando feedback:', err);
+        setErrorMessage(
+          isEn
+            ? 'There was an error sending your feedback. Please try again.'
+            : 'Hubo un error al enviar tu opinión. Inténtalo de nuevo.'
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -113,6 +161,27 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {isEn
                   ? 'Your feedback helps us keep improving the experience and health of thousands of pets.'
                   : 'Tu opinión nos ayuda a seguir optimizando la experiencia y salud de miles de mascotas.'}
+              </p>
+            </div>
+          ) : checkingExisting ? (
+            <div className="py-10 text-center space-y-2 text-stone-400">
+              <Loader2 className="w-5 h-5 animate-spin mx-auto text-emerald-600" />
+              <p className="text-xs font-medium">
+                {isEn ? 'Checking your feedback status...' : 'Verificando tu calificación...'}
+              </p>
+            </div>
+          ) : alreadySubmitted ? (
+            <div className="py-8 text-center space-y-3">
+              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h3 className="text-lg font-black text-stone-900 dark:text-stone-100">
+                {isEn ? 'Feedback already submitted' : 'Ya enviaste tu opinión'}
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xs mx-auto">
+                {isEn
+                  ? 'Only one rating per account is allowed. Thank you for helping us improve NutriPet OTB!'
+                  : 'Solo se permite una calificación por cuenta. ¡Gracias por ayudarnos a mejorar NutriPet OTB!'}
               </p>
             </div>
           ) : (
@@ -182,14 +251,27 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
               {/* Área de texto */}
               <div className="space-y-1">
-                <label className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 block">
-                  {isEn ? 'Comments or Suggestions' : 'Comentarios o Sugerencias'}
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 block">
+                    {isEn ? 'Comments or Suggestions' : 'Comentarios o Sugerencias'}
+                  </label>
+                  <span
+                    className={`text-[11px] font-bold tabular-nums ${
+                      comment.length >= MAX_COMMENT_LENGTH
+                        ? 'text-red-500'
+                        : comment.length >= MAX_COMMENT_LENGTH - 50
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-stone-400 dark:text-stone-500'
+                    }`}
+                  >
+                    {comment.length}/{MAX_COMMENT_LENGTH}
+                  </span>
+                </div>
                 <textarea
                   rows={3}
-                  maxLength={1000}
+                  maxLength={MAX_COMMENT_LENGTH}
                   value={comment}
-                  onChange={(e) => setComment(e.target.value)}
+                  onChange={(e) => setComment(e.target.value.slice(0, MAX_COMMENT_LENGTH))}
                   placeholder={
                     isEn
                       ? 'Tell us what feature you would like to see or how NutriPet has helped your pet...'
