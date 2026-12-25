@@ -312,11 +312,11 @@ export const LoginPage: React.FC = () => {
                 </svg>
               </a>
               <a
-                href="https://www.tiktok.com/@nutripetv2"
+                href="https://www.tiktok.com/@nutripetotb"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 p-1.5 border border-stone-200/80 dark:border-stone-700 hover:scale-110 active:scale-95 transition-all shadow-xs flex items-center justify-center hover:border-stone-900 dark:hover:border-stone-400"
-                title={isEn ? 'Follow us on TikTok (@nutripetv2)' : 'Síguenos en TikTok (@nutripetv2)'}
+                title={isEn ? 'Follow us on TikTok (@nutripetotb)' : 'Síguenos en TikTok (@nutripetotb)'}
                 aria-label="TikTok NutriPet"
               >
                 <img

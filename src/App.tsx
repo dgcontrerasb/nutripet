@@ -854,11 +854,11 @@ export default function App() {
                 </svg>
               </a>
               <a
-                href="https://www.tiktok.com/@nutripetv2"
+                href="https://www.tiktok.com/@nutripetotb"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-9 h-9 flex items-center justify-center rounded-xl bg-stone-50 hover:bg-stone-100 dark:bg-stone-800/80 dark:hover:bg-stone-700/80 border border-stone-200/90 dark:border-stone-700 hover:border-stone-400 dark:hover:border-stone-500 transition-all cursor-pointer active:scale-95"
-                title={isEn ? 'NutriPet on TikTok (@nutripetv2)' : 'NutriPet en TikTok (@nutripetv2)'}
+                title={isEn ? 'NutriPet on TikTok (@nutripetotb)' : 'NutriPet en TikTok (@nutripetotb)'}
                 aria-label="TikTok NutriPet"
               >
                 <img src="/tiktok-logo.png" alt="" className="w-4 h-4 object-contain" />
