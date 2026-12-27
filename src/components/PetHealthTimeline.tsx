@@ -16,6 +16,7 @@ import {
   ClipboardList,
   ChevronRight
 } from 'lucide-react';
+import { isGrowingPet } from '../utils/petAge';
 
 interface PetHealthTimelineProps {
   profile: PetProfile;
@@ -75,7 +76,11 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
   const deviationRatio = targetWeightKg > 0 ? Math.abs(weightDiffKg) / targetWeightKg : 0;
   const healthScorePercentage = Math.round(Math.max(25, Math.min(100, (1 - deviationRatio) * 100)));
 
+  const isGrowing = isGrowingPet(profile);
   const conditionMeta = useMemo(() => {
+    if (isGrowing) {
+      return { text: isEn ? 'Growing' : 'En crecimiento', scheme: 'forest' as const };
+    }
     if (weightDiffKg > targetWeightKg * 0.05) {
       return {
         text: isEn
@@ -96,7 +101,7 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
       text: isEn ? 'Optimal Weight' : 'Peso Óptimo',
       scheme: 'forest' as const
     };
-  }, [weightDiffKg, targetWeightKg, weightDiffDisplay, wUnit, isEn]);
+  }, [isGrowing, weightDiffKg, targetWeightKg, weightDiffDisplay, wUnit, isEn]);
 
   // Unificación cronológica de eventos reales de la mascota
   const timelineEvents = useMemo(() => {

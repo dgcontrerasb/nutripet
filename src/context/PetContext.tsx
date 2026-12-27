@@ -12,6 +12,8 @@ import {
 } from 'firebase/firestore';
 import { auth, googleProvider, db } from '../lib/firebase';
 import { PetProfile, MedicalRecord, Reminder, WeightLog, BathLog, UserSubscription, SubscriptionTier } from '../types';
+import { DEMO_PET_PROFILE } from '../data/demoPet';
+import { withCurrentAge } from '../utils/petAge';
 import { syncPublicPetCardIfExists, deletePublicPetCard } from '../services/publicPetService';
 
 interface PetContextType {
@@ -66,21 +68,13 @@ const sanitizePets = (petList: any[]): PetProfile[] => {
       photo = undefined;
     }
 
-    return {
+    return withCurrentAge({
       ...p,
       photoUrl: photo,
-      veterinarian: (p.veterinarian && (p.veterinarian.includes('Alejandro') || p.veterinarian.includes('María Paz') || p.veterinarian.includes('Dr.') || p.veterinarian.includes('Dra.'))) ? '' : p.veterinarian,
-      veterinarianPhone: (p.veterinarianPhone && (p.veterinarianPhone.includes('+57') || p.veterinarianPhone.includes('300 123') || p.veterinarianPhone.includes('311 987'))) ? '' : p.veterinarianPhone,
-      microchip: (p.microchip && p.microchip.startsWith('98109810')) ? '' : p.microchip
-    };
+      // Solo se descarta el microchip de la mascota de ejemplo; los datos escritos por el usuario no se tocan
+      microchip: p.microchip === DEMO_PET_PROFILE.microchip ? '' : p.microchip
+    });
   });
-};
-
-const sanitizeRecords = (records: MedicalRecord[]): MedicalRecord[] => {
-  return records.map(r => ({
-    ...r,
-    veterinarian: (r.veterinarian && (r.veterinarian.includes('Alejandro') || r.veterinarian.includes('María Paz') || r.veterinarian.includes('Dr.') || r.veterinarian.includes('Dra.'))) ? '' : r.veterinarian
-  }));
 };
 
 const LOCAL_STORAGE_PETS_KEY = 'nutripet_local_pets_v2';
@@ -234,7 +228,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_RECORDS_KEY);
-      return saved ? sanitizeRecords(JSON.parse(saved)) : [];
+      return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
@@ -541,7 +535,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         recordsSnap.forEach(d => records.push({ ...(d.data() as MedicalRecord), id: d.id }));
         setMedicalRecords(prev => {
           const others = prev.filter(r => r.petId !== activePetId);
-          return sanitizeRecords([...others, ...records]);
+          return [...others, ...records];
         });
 
         const rems: Reminder[] = [];
@@ -632,6 +626,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveTimeoutRef.current = null;
     }
 
+    petData = withCurrentAge(petData);
     const updatedPet = {
       ...petData,
       updatedAt: new Date().toISOString()
@@ -725,7 +720,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       pendingDebouncePetIdRef.current = null;
     }
 
-    let petToSave = { ...petData };
+    let petToSave = withCurrentAge({ ...petData });
     if (petToSave.photoUrl && petToSave.photoUrl.length > 150_000) {
       console.warn('✖ Foto demasiado grande para Firestore (>150 KB). Se omite photoUrl.');
       petToSave.photoUrl = undefined;

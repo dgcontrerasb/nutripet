@@ -17,6 +17,7 @@ import {
 } from '../utils/units';
 import { getLocalizedBreedName, getLocalizedBreed } from '../i18n/breedsEn';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { AGE_OPTIONS_MONTHS, ageFieldsFromMonths, formatPetAge } from '../utils/petAge';
 
 interface PetHeaderBarProps {
   onOpenSubscriptionModal?: () => void;
@@ -67,6 +68,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   const [newPetBreed, setNewPetBreed] = useState<string>('');
   const [newPetWeight, setNewPetWeight] = useState<number>(15);
   const [newPetWeightText, setNewPetWeightText] = useState<string>(() => String(displayWeightValue(15, lang)));
+  const [newPetAge, setNewPetAge] = useState<string>('');
   const [isCreatingPet, setIsCreatingPet] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [brokenPhotoIds, setBrokenPhotoIds] = useState<Record<string, boolean>>({});
@@ -238,6 +240,12 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       return;
     }
 
+    if (!newPetAge) {
+      setCreateError(isEn ? 'Choose an approximate age.' : 'Elige la edad aproximada.');
+      return;
+    }
+    const ageFields = ageFieldsFromMonths(Number(newPetAge));
+
     setIsCreatingPet(true);
     setCreateError(null);
 
@@ -253,9 +261,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
         type: newPetType,
         breedId: newPetBreed || (defaultBreed ? defaultBreed.id : ''),
         weightKg: resolvedWeightKg,
-        stage: 'adult',
-        ageMonths: 24,
-        neutered: true,
+        ...ageFields,
+        neutered: ageFields.stage !== 'puppy_kitten',
         activity: 'moderate',
         condition: 'ideal',
         diet: 'kibble',
@@ -269,6 +276,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       setShowAddModal(false);
       setIsDropdownOpen(false);
       setNewPetName('');
+      setNewPetAge('');
       const nextDefaultKg = newPetType === 'dog' ? 15 : 4.5;
       setNewPetWeight(nextDefaultKg);
       setNewPetWeightText(String(displayWeightValue(nextDefaultKg, lang)));
@@ -790,6 +798,24 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold font-tabular focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="new-pet-age" className="block font-bold text-stone-700 mb-1">
+                  {isEn ? 'Approx. age *' : 'Edad aproximada *'}
+                </label>
+                <select
+                  id="new-pet-age"
+                  required
+                  value={newPetAge}
+                  onChange={e => setNewPetAge(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                >
+                  <option value="">{isEn ? '-- Choose the age --' : '-- Elige la edad --'}</option>
+                  {AGE_OPTIONS_MONTHS.map(months => (
+                    <option key={months} value={months}>{formatPetAge(months, isEn)}</option>
+                  ))}
+                </select>
               </div>
 
               <div>

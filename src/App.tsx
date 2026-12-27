@@ -374,7 +374,7 @@ export default function App() {
 
   const suggestedIdealWeightKg = useMemo(
     () => getSuggestedIdealWeight({ ...profile, idealWeightKg: undefined }),
-    [profile.breedId, profile.weightKg, profile.condition]
+    [profile.breedId, profile.weightKg, profile.condition, profile.stage]
   );
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -34,6 +34,7 @@ import {
   Scale,
   Droplets,
 } from 'lucide-react';
+import { calculatePetNutrition } from '../data';
 
 const RECIPE_MEDALLION: Record<string, { emoji: string; classes: string }> = {
   'chicken-pumpkin-cooked': {
@@ -311,7 +312,10 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
   const currentRecipe = presetRecipes.find((r) => r.id === selectedRecipeId) || presetRecipes[0];
 
   // Cálculo canónico de ración diaria estimada en gramos (aprox 2.5% a 3.5% del peso corporal)
-  const estimatedDailyGrams = Math.round(pet.weightKg * (pet.type === 'cat' ? 35 : 28));
+  // Los cachorros usan la ración de crecimiento de la calculadora, no la de adulto
+  const estimatedDailyGrams = pet.stage === 'puppy_kitten'
+    ? calculatePetNutrition(pet).barfBreakdown?.totalGrams ?? 0
+    : Math.round(pet.weightKg * (pet.type === 'cat' ? 35 : 28));
 
   // Filtrar recetas válidas para el tipo de mascota (dog/cat)
   const availableRecipes = presetRecipes.filter((r) => r.petType === 'both' || r.petType === pet.type);
@@ -631,12 +635,12 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
               ? [
                   'Exact ounce breakdown of muscle meat, bones, and organs',
                   'Support for Raw BARF, Cooked Homemade, and Mixed diets',
-                  'Smart custom generator using ingredients you have at home',
+                  'Custom recipe generator using ingredients you have at home',
                 ]
               : [
                   'Desglose exacto en gramos de músculo, huesos y vísceras',
                   'Soporte para dietas crudas BARF, cocidas y mixtas',
-                  'Generador inteligente con IA según ingredientes de casa',
+                  'Generador de recetas con los ingredientes que tienes en casa',
                 ]
           }
           onOpenSubscriptionModal={onOpenSubscriptionModal}

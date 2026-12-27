@@ -7,6 +7,7 @@ import { NutriPetLogo } from './NutriPetLogo';
 import { PublicPetEmergencyCard } from '../types';
 import { getPreferredLanguage, Language } from '../context/LanguageContext';
 import { formatWeight } from '../utils/units';
+import { formatPetAge } from '../utils/petAge';
 
 export const PublicPetProfile: React.FC = () => {
   const { publicToken } = useParams<{ publicToken?: string }>();
@@ -118,7 +119,7 @@ export const PublicPetProfile: React.FC = () => {
   const telefonoLimpio = rawPhone.replace(/\D/g, '');
   const microchip = card.microchip || (isEn ? 'Registered' : 'Registrado');
   const edad = card.ageMonths 
-    ? `${Math.floor(card.ageMonths / 12)} ${isEn ? 'yrs' : 'años'}`
+    ? formatPetAge(card.ageMonths, isEn)
     : (card.stage === 'puppy_kitten' ? (isEn ? 'Puppy/Kitten' : 'Cachorro') : card.stage === 'senior' ? 'Senior' : (isEn ? 'Adult' : 'Adulto'));
   const sexo = card.gender === 'male'
     ? (isEn ? 'Male' : 'Macho')

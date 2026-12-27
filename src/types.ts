@@ -67,6 +67,7 @@ export interface PetProfile {
   breedId: string;
   breedCustom?: string;
   birthDate?: string; // YYYY-MM-DD para edad automática
+  estimatedBirthDate?: string; // YYYY-MM-DD aproximada al elegir solo la edad; nunca se muestra como fecha real
   gender?: Gender;
   weightKg: number;
   idealWeightKg?: number;

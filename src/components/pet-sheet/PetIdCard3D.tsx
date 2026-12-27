@@ -13,6 +13,9 @@ import {
 import { PetProfile } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatWeight } from '../../utils/units';
+import { formatPetAge } from '../../utils/petAge';
+import { getPublicPetCard, getPublicPetUrl } from '../../services/publicPetService';
+import { auth } from '../../lib/firebase';
 
 export interface WeightStatusBadge {
   label: string;
@@ -23,7 +26,6 @@ interface PetIdCard3DProps {
   formData: PetProfile;
   targetPetId: string;
   targetPetPublicId?: string;
-  targetPetName: string;
   fullBreedName: string;
   autoAge: string | null;
   effectiveIdealWeight: number;
@@ -35,6 +37,7 @@ interface PetIdCard3DProps {
   allergyText: string;
   emergencyContactText?: string;
   isDemo: boolean;
+  isExportModalOpen: boolean;
   onOpenExportModal: () => void;
   onStartEdit: () => void;
 }
@@ -43,7 +46,6 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
   formData,
   targetPetId,
   targetPetPublicId,
-  targetPetName,
   fullBreedName,
   autoAge,
   effectiveIdealWeight,
@@ -55,10 +57,13 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
   allergyText,
   emergencyContactText,
   isDemo,
+  isExportModalOpen,
   onOpenExportModal,
   onStartEdit,
 }) => {
   const { lang, isEn } = useLanguage();
+  const notRecorded = isEn ? 'Not recorded' : 'Sin registrar';
+  const toTel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
   const [isFlipped, setIsFlipped] = useState(false);
   const [qrThumbUrl, setQrThumbUrl] = useState<string | null>(null);
 
@@ -66,21 +71,25 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
     setIsFlipped(false);
   }, [targetPetId]);
 
-  // Generar miniatura QR 100% en memoria local del cliente (Cero costo / Cero red)
+  // Miniatura del mismo QR público de "Ver Ficha QR" (una lectura para saber si está activo)
   useEffect(() => {
     let isMounted = true;
-    const targetUrl = targetPetPublicId
-      ? `${window.location.origin}/?pet=${targetPetPublicId}`
-      : `${window.location.origin}/?sos=${encodeURIComponent(targetPetName)}`;
+    setQrThumbUrl(null);
+    // El QR solo se muestra si la persona dejó activa la ficha pública (se revisa de nuevo al cerrar "Ver Ficha QR")
+    if (isDemo || isExportModalOpen || !auth.currentUser) return;
+    const publicId = targetPetPublicId || targetPetId;
 
-    QRCode.toDataURL(targetUrl, {
-      width: 140,
-      margin: 1,
-      color: {
-        dark: '#143826',
-        light: '#ffffff',
-      },
-    })
+    getPublicPetCard(publicId)
+      .then(card => (card?.active
+        ? QRCode.toDataURL(getPublicPetUrl(publicId), {
+            width: 140,
+            margin: 1,
+            color: {
+              dark: '#143826',
+              light: '#ffffff',
+            },
+          })
+        : null))
       .then(url => {
         if (isMounted) setQrThumbUrl(url);
       })
@@ -91,7 +100,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [targetPetId, targetPetPublicId, targetPetName]);
+  }, [targetPetId, targetPetPublicId, isDemo, isExportModalOpen]);
 
   return (
     <div className="lg:col-span-5 xl:col-span-4 w-full flex justify-center">
@@ -181,7 +190,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
                   {isEn ? 'Age' : 'Edad'}
                 </span>
                 <span className="text-card-xs font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 break-words">
-                  {autoAge || (isEn ? `${formData.ageMonths} ${formData.ageMonths === 1 ? 'month' : 'months'}` : `${formData.ageMonths} meses`)}
+                  {autoAge || formatPetAge(formData.ageMonths, isEn)}
                 </span>
                 <span className="text-card-xs text-stone-400 block break-words">
                   {isEn ? 'DOB:' : 'Nac:'} {formData.birthDate || 'N/A'}
@@ -222,14 +231,16 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
                   {isEn ? 'Veterinarian' : 'Veterinario'}
                 </span>
                 <span className="text-card-xs font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 break-words">
-                  {vetName}
+                  {vetName || notRecorded}
                 </span>
-                <a
-                  href={`tel:${vetPhone}`}
-                  className="text-card-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-0.5 break-words"
-                >
-                  <Phone className="w-2.5 h-2.5 shrink-0" /> {vetPhone}
-                </a>
+                {vetPhone && (
+                  <a
+                    href={toTel(vetPhone)}
+                    className="text-card-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-0.5 break-words"
+                  >
+                    <Phone className="w-2.5 h-2.5 shrink-0" /> {vetPhone}
+                  </a>
+                )}
               </div>
             </div>
 
@@ -288,16 +299,20 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
                   {isEn ? '🩺 Veterinarian' : '🩺 Veterinario'}
                 </span>
                 <p className="text-card-xs font-extrabold text-stone-900 dark:text-stone-100 break-words">
-                  {vetName}
+                  {vetName || notRecorded}
                 </p>
               </div>
-              <a
-                href={`tel:${vetPhone}`}
+              {vetPhone ? <a
+                href={toTel(vetPhone)}
                 className="w-full py-1.5 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-tabular font-extrabold text-card-xs sm:text-[13px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
               >
                 <Phone className="w-3.5 h-3.5" />
                 <span>{isEn ? `Call (${vetPhone})` : `Llamar (${vetPhone})`}</span>
-              </a>
+              </a> : (
+                <p className="text-card-xs text-stone-600 dark:text-stone-300">
+                  {isEn ? 'No phone recorded' : 'Sin teléfono registrado'}
+                </p>
+              )}
             </div>
 
             {/* Llamada Directa Tutor */}
@@ -307,20 +322,24 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
                   {isEn ? '👤 Responsible Owner' : '👤 Tutor Responsable'}
                 </span>
                 <p className="text-card-xs font-extrabold text-stone-900 dark:text-stone-100 break-words">
-                  {ownerName}
+                  {ownerName || notRecorded}
                 </p>
               </div>
-              <a
-                href={`tel:${ownerPhone}`}
+              {ownerPhone ? <a
+                href={toTel(ownerPhone)}
                 className="w-full py-1.5 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-tabular font-extrabold text-card-xs sm:text-[13px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
               >
                 <Phone className="w-3.5 h-3.5" />
                 <span>{isEn ? `Call Owner (${ownerPhone})` : `Llamar Tutor (${ownerPhone})`}</span>
-              </a>
+              </a> : (
+                <p className="text-card-xs text-stone-600 dark:text-stone-300">
+                  {isEn ? 'No phone recorded' : 'Sin teléfono registrado'}
+                </p>
+              )}
             </div>
 
             {/* Alerta Médica Alergia */}
-            <div className="p-2.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/70 text-left space-y-0.5">
+            {allergyText ? <div className="p-2.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/70 text-left space-y-0.5">
               <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-600 text-white text-card-xs font-black uppercase">
                 {isEn ? 'Medical Alert' : 'Alerta Médica'}
               </span>
@@ -332,7 +351,18 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
                   ? (isEn ? `Backup contact: ${emergencyContactText}` : `Contacto respaldo: ${emergencyContactText}`)
                   : (isEn ? 'Avoid feeding this protein' : 'Evitar suministrar esta proteína')}
               </p>
-            </div>
+            </div> : (
+              <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800 text-left space-y-0.5">
+                <p className="text-card-xs font-bold text-stone-900 dark:text-stone-100">
+                  {isEn ? 'Allergies: not recorded' : 'Alergias: sin registrar'}
+                </p>
+                {emergencyContactText && (
+                  <p className="text-card-xs text-stone-600 dark:text-stone-300 leading-tight">
+                    {isEn ? `Backup contact: ${emergencyContactText}` : `Contacto respaldo: ${emergencyContactText}`}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Mini QR de Emergencia */}
             <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-900/40 border border-stone-200/80 dark:border-stone-800">
@@ -340,11 +370,16 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
                 <span className="font-bold text-stone-800 dark:text-stone-200 block">
                   {isEn ? 'SOS QR Passport' : 'Pasaporte QR SOS'}
                 </span>
-                <span>{isEn ? 'Quick emergency scan' : 'Escaneo rápido de auxilio'}</span>
+                <span>
+                  {qrThumbUrl
+                    ? (isEn ? 'Quick emergency scan' : 'Escaneo rápido de auxilio')
+                    : (isEn ? 'Private. Tap the icon to turn it on.' : 'Privado. Toca el ícono para activarlo.')}
+                </span>
               </div>
               <button
                 type="button"
                 onClick={onOpenExportModal}
+                aria-label={isEn ? 'Open QR card' : 'Abrir ficha QR'}
                 className="p-1 rounded-lg bg-white border border-stone-200 shadow-3xs cursor-pointer hover:scale-105 transition-transform"
               >
                 {qrThumbUrl ? (

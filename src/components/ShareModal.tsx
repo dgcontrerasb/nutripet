@@ -3,6 +3,7 @@ import { Share2, MessageCircle, Copy, Check } from 'lucide-react';
 import { PetProfile, CalculationResult } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { formatWeight } from '../utils/units';
+import { formatPetAge } from '../utils/petAge';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -30,7 +31,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 🩺 *Patient:* ${profile.name}
 🐕 *Species / Breed:* ${profile.type === 'dog' ? 'Canine' : 'Feline'} • ${breedName || 'Certified Breed'}
-🎂 *Age:* ${profile.ageMonths ? Math.floor(profile.ageMonths / 12) + ' yrs' : 'Not recorded'}
+🎂 *Age:* ${profile.ageMonths ? formatPetAge(profile.ageMonths, isEn) : 'Not recorded'}
 ⚖️ *Current Weight:* ${weightText}
 ✂️ *Spayed / Neutered:* ${profile.neutered ? 'Yes' : 'No'}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -46,7 +47,7 @@ ${qrLink}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 🩺 *Paciente:* ${profile.name}
 🐕 *Especie / Raza:* ${profile.type === 'dog' ? 'Canino' : 'Felino'} • ${breedName || 'Raza Certificada'}
-🎂 *Edad:* ${profile.ageMonths ? Math.floor(profile.ageMonths / 12) + ' años' : 'No registrada'}
+🎂 *Edad:* ${profile.ageMonths ? formatPetAge(profile.ageMonths, isEn) : 'No registrada'}
 ⚖️ *Peso Actual:* ${weightText}
 ✂️ *Esterilizado:* ${profile.neutered ? 'Sí' : 'No'}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━

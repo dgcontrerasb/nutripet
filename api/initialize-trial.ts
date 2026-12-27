@@ -9,6 +9,11 @@ import {
 } from '../server/firebaseAdmin.ts';
 import { getOrCreateTrialStart } from '../server/trialState.ts';
 import { enforceRateLimit } from '../server/rateLimit.ts';
+import {
+  claimManualSubscription,
+  getValidUntilMs,
+  isActiveManualSubscription
+} from '../server/manualSubscription.ts';
 
 type ApiRequest = IncomingMessage & {
   method?: string;
@@ -116,6 +121,23 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           subscription: storedSubscription
         });
       }
+    }
+
+    // Pro otorgado a mano por el administrador: se respeta hasta su fecha de vencimiento
+    const manualSubscription = isActiveManualSubscription(storedSubscription, now)
+      ? storedSubscription
+      : await claimManualSubscription(firestore, uid, verifiedEmail);
+    if (manualSubscription) {
+      if (needsProfileTrialSync) {
+        await userRef.set({ trialStartedAt, updatedAt: now }, { merge: true });
+      }
+
+      return res.status(200).json({
+        success: true,
+        isPro: true,
+        daysRemaining: Math.ceil((getValidUntilMs(manualSubscription.validUntil) - now) / (24 * 60 * 60 * 1000)),
+        subscription: manualSubscription
+      });
     }
 
     const totalTrialMs = TRIAL_DAYS * 24 * 60 * 60 * 1000;

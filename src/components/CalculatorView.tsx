@@ -25,6 +25,7 @@ import {
   parseDecimalInput,
   validateWeightBySpecies
 } from '../utils/units';
+import { AGE_OPTIONS_MONTHS, ageFieldsFromMonths, formatPetAge, hasExactBirthDate, isGrowingPet } from '../utils/petAge';
 
 export interface CalculatorViewProps {
   lang: 'es' | 'en';
@@ -109,6 +110,11 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
   const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [showMobileTimeline, setShowMobileTimeline] = useState(false);
+
+  const currentAgeMonths = profile.ageMonths ?? 24;
+  const ageOptions = AGE_OPTIONS_MONTHS.includes(currentAgeMonths)
+    ? AGE_OPTIONS_MONTHS
+    : [...AGE_OPTIONS_MONTHS, currentAgeMonths].sort((a, b) => a - b);
 
   return (
     <div className="w-full animate-fade-in flex flex-col xl:flex-row items-start gap-5">
@@ -282,6 +288,18 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
               </div>
             </div>
 
+            {profile.stage === 'puppy_kitten' && (
+              <p className="text-xs text-stone-700 dark:text-stone-300 border-l-2 border-amber-500 pl-3">
+                {(profile.ageMonths ?? 0) < 2
+                  ? (isEn
+                      ? 'Under 2 months old: this amount does not replace milk or weaning. Follow your veterinarian’s feeding plan.'
+                      : 'Menor de 2 meses: esta cantidad no reemplaza la leche ni el destete. Sigue el plan de tu veterinario.')
+                  : (isEn
+                      ? 'Growing portion: weigh again every 2 weeks and confirm the amount with your veterinarian.'
+                      : 'Ración de crecimiento: pésalo cada 2 semanas y confirma la cantidad con tu veterinario.')}
+              </p>
+            )}
+
             {/* Línea práctica esencial (Agua) + revelación progresiva de detalle técnico (MER/RER) */}
             <div className="pt-3.5 border-t border-stone-900/8 dark:border-white/10 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -344,7 +362,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                         : (isEn ? 'Intact' : 'Sin esterilizar')}
                       {' · '}
                       {profile.ageMonths
-                        ? (isEn ? `${Math.max(1, Math.round(profile.ageMonths / 12))} yrs` : `${Math.max(1, Math.round(profile.ageMonths / 12))} años`)
+                        ? formatPetAge(profile.ageMonths, isEn)
                         : (isEn ? 'Adult' : 'Adulto')}
                     </span>
                   </div>
@@ -647,18 +665,18 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                       </span>
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <select
-                          value={Math.max(1, Math.round((profile.ageMonths || 24) / 12))}
+                          value={profile.ageMonths ?? 24}
+                          disabled={hasExactBirthDate(profile)}
                           onChange={e => {
-                            const yrs = Number(e.target.value);
-                            const stage = yrs < 1 ? 'puppy_kitten' : yrs >= 7 ? 'senior' : 'adult';
-                            setProfile(prev => ({ ...prev, ageMonths: yrs * 12, stage, isEstimatedProfile: false }));
+                            const months = Number(e.target.value);
+                            setProfile(prev => ({ ...prev, ...ageFieldsFromMonths(months), isEstimatedProfile: false }));
                           }}
-                          aria-label={isEn ? 'Age in years' : 'Edad en años'}
-                          className="px-2.5 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer"
+                          aria-label={isEn ? 'Age' : 'Edad'}
+                          className="px-2.5 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
                         >
-                          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15].map(y => (
-                            <option key={y} value={y}>
-                              {isEn ? `${y} ${y === 1 ? 'yr' : 'yrs'}` : `${y} ${y === 1 ? 'año' : 'años'}`}
+                          {ageOptions.map(months => (
+                            <option key={months} value={months}>
+                              {formatPetAge(months, isEn)}
                             </option>
                           ))}
                         </select>
@@ -674,6 +692,11 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           <option value="high">{isEn ? 'Very Active' : 'Muy Activo'}</option>
                         </select>
                       </div>
+                      {hasExactBirthDate(profile) && (
+                        <p className="text-2xs text-stone-500 dark:text-stone-400">
+                          {isEn ? 'Age comes from the birth date in the Health ID.' : 'La edad sale de la fecha de nacimiento de la ficha.'}
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -748,7 +771,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                             className="w-20 px-2.5 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 font-extrabold font-tabular text-sm text-center bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100"
                           />
                           <span className="text-xs font-bold text-stone-500">{weightUnit(lang)}</span>
-                          <button
+                          {!isGrowingPet(profile) && <button
                             type="button"
                             onClick={() => {
                               setProfile(prev => ({ ...prev, idealWeightKg: suggestedIdealWeightKg }));
@@ -759,7 +782,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                             {isEn
                               ? `Suggest (${formatWeight(suggestedIdealWeightKg, lang)})`
                               : `Sugerir (${formatWeight(suggestedIdealWeightKg, lang)})`}
-                          </button>
+                          </button>}
                           {idealWeightInputText && (
                             <button
                               type="button"

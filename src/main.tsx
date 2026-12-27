@@ -44,6 +44,12 @@ const RootRedirect = () => {
   const { user, loading } = useAuth();
   const location = useLocation();
 
+  // Carnets antiguos: el QR pequeño apuntaba a /?pet=ID; la ficha solo se abre si sigue activa
+  const legacyPetId = new URLSearchParams(location.search).get('pet');
+  if (legacyPetId) {
+    return <Navigate to={`/qr/${encodeURIComponent(legacyPetId)}`} replace />;
+  }
+
   if (loading) {
     return <RouteFallback />;
   }

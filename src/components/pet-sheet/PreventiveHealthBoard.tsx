@@ -20,10 +20,10 @@ export const PreventiveHealthBoard: React.FC<PreventiveHealthBoardProps> = ({
 
   // Estados interactivos para checklist preventivo mensual
   const [preventiveChecks, setPreventiveChecks] = useState<Record<string, boolean>>({
-    deworming: true,
+    deworming: false,
     pipette: false,
-    dental: true,
-    grooming: true,
+    dental: false,
+    grooming: false,
   });
 
   const togglePreventiveCheck = (key: string) => {
@@ -40,7 +40,7 @@ export const PreventiveHealthBoard: React.FC<PreventiveHealthBoardProps> = ({
     <div className="lg:col-span-7 xl:col-span-8 space-y-3.5">
 
       {/* Módulo 1: Alergia & Alerta Médica Destacada */}
-      <div className="bg-white dark:bg-[#1a231d] rounded-2xl border border-rose-200/80 dark:border-rose-900/60 p-4 shadow-2xs flex items-start gap-3">
+      {allergyText ? <div className="bg-white dark:bg-[#1a231d] rounded-2xl border border-rose-200/80 dark:border-rose-900/60 p-4 shadow-2xs flex items-start gap-3">
         <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 border border-rose-100 dark:border-rose-900/40">
           <AlertCircle className="w-4 h-4" />
         </div>
@@ -65,7 +65,23 @@ export const PreventiveHealthBoard: React.FC<PreventiveHealthBoardProps> = ({
             )}
           </p>
         </div>
-      </div>
+      </div> : (
+        <div className="bg-white dark:bg-[#1a231d] rounded-2xl border border-stone-200 dark:border-stone-800 p-4 shadow-2xs flex items-start gap-3">
+          <div className="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 shrink-0 mt-0.5 border border-stone-200 dark:border-stone-700">
+            <AlertCircle className="w-4 h-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className="text-xs font-bold text-stone-900 dark:text-stone-100 block">
+              {isEn ? 'Allergies: not recorded' : 'Alergias: sin registrar'}
+            </span>
+            <p className="text-xs text-stone-700 dark:text-stone-300 mt-1 leading-relaxed">
+              {isEn
+                ? `If ${petName} has an allergy, add it with "Edit" so it shows here and on the SOS card.`
+                : `Si ${petName} tiene alguna alergia, agrégala en "Editar" para que aparezca aquí y en la ficha SOS.`}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Módulo 2: Plan de Cuidado Preventivo Mensual (Micro-checklist interactivo) */}
       <div className="bg-white dark:bg-[#1a231d] rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs p-4 space-y-2.5">
@@ -103,7 +119,7 @@ export const PreventiveHealthBoard: React.FC<PreventiveHealthBoardProps> = ({
             }`}>
               {preventiveChecks.deworming
                 ? (isEn ? 'Up to date ✓' : 'Al día ✓')
-                : (isEn ? 'Pending' : 'Pendiente')}
+                : (isEn ? 'Not marked' : 'Sin marcar')}
             </span>
           </button>
 
@@ -130,7 +146,7 @@ export const PreventiveHealthBoard: React.FC<PreventiveHealthBoardProps> = ({
             }`}>
               {preventiveChecks.pipette
                 ? (isEn ? 'Up to date ✓' : 'Al día ✓')
-                : (isEn ? 'Next dose' : 'Próxima dosis')}
+                : (isEn ? 'Not marked' : 'Sin marcar')}
             </span>
           </button>
 
@@ -157,7 +173,7 @@ export const PreventiveHealthBoard: React.FC<PreventiveHealthBoardProps> = ({
             }`}>
               {preventiveChecks.dental
                 ? (isEn ? 'Up to date ✓' : 'Al día ✓')
-                : (isEn ? 'Pending' : 'Pendiente')}
+                : (isEn ? 'Not marked' : 'Sin marcar')}
             </span>
           </button>
 
@@ -184,7 +200,7 @@ export const PreventiveHealthBoard: React.FC<PreventiveHealthBoardProps> = ({
             }`}>
               {preventiveChecks.grooming
                 ? (isEn ? 'Up to date ✓' : 'Al día ✓')
-                : (isEn ? 'Pending' : 'Pendiente')}
+                : (isEn ? 'Not marked' : 'Sin marcar')}
             </span>
           </button>
         </div>
@@ -243,7 +259,7 @@ export const PreventiveHealthBoard: React.FC<PreventiveHealthBoardProps> = ({
             {isEn ? 'Owner Notes & Behavioral Observations' : 'Notas del Tutor & Observaciones de Comportamiento'}
           </span>
           <p className="text-xs text-stone-700 dark:text-stone-300 font-medium mt-1 leading-relaxed">
-            {notesText}
+            {notesText || (isEn ? 'No notes recorded.' : 'Sin notas registradas.')}
           </p>
         </div>
       </div>

@@ -5,6 +5,10 @@ import { PetProfile, PublicPetEmergencyCard } from '../types';
 import { POPULAR_BREEDS } from '../data';
 import { isValidPersistablePet } from '../context/PetContext';
 
+/** Única dirección válida del QR público de una mascota. */
+export const getPublicPetUrl = (publicId: string): string =>
+  `https://nutripet-v2.vercel.app/qr/${encodeURIComponent(publicId)}`;
+
 export interface PublicPetCardOptions {
   active?: boolean;
   shareHealth?: boolean;

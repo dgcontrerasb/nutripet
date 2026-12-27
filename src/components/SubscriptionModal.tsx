@@ -11,7 +11,7 @@ import {
   X,
   Zap
 } from 'lucide-react';
-import { usePets } from '../context/PetContext';
+import { MAX_PETS_PER_USER, usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
 import { CountryFlag } from './CountryFlag';
 
@@ -387,7 +387,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
                   {isEn ? 'Included with your Pro access' : 'Incluido durante tu acceso Pro'}
                 </h3>
                 <div className="grid gap-x-4 gap-y-2 text-sm text-stone-700 dark:text-stone-300 sm:grid-cols-2">
-                  <span className="flex items-center gap-2"><PawPrint className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{isEn ? 'Unlimited pets' : 'Mascotas ilimitadas'}</span>
+                  <span className="flex items-center gap-2"><PawPrint className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{isEn ? `Up to ${MAX_PETS_PER_USER} pets` : `Hasta ${MAX_PETS_PER_USER} mascotas`}</span>
                   <span className="flex items-center gap-2"><Activity className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{isEn ? 'Weight & health progress charts' : 'Gráficas de evolución y peso'}</span>
                   <span className="flex items-center gap-2"><FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{isEn ? 'Printable clinical PDF & QR ID' : 'Ficha técnica en PDF'}</span>
                   <span className="flex items-center gap-2"><Sparkles className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{isEn ? 'Nutrition advisor & BARF recipes' : 'Asistente nutricional y recetas'}</span>

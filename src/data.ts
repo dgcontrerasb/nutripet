@@ -1187,6 +1187,11 @@ export function getSuggestedIdealWeight(profile: PetProfile): number {
     return profile.idealWeightKg;
   }
 
+  // Un cachorro no se compara con el peso adulto de su raza
+  if (profile.stage === 'puppy_kitten') {
+    return profile.weightKg;
+  }
+
   // 1. Estándar morfométrico de la raza
   const breedInfo = POPULAR_BREEDS.find(b => b.id === profile.breedId);
   const breedWeight = parseBreedWeightRange(breedInfo?.typicalWeight);

@@ -913,7 +913,16 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
 
     setDeletingUid(targetUser.uid);
     try {
-      await deleteDoc(doc(db, 'users', targetUser.uid));
+      if (targetUser.uid.startsWith('manual_')) {
+        await deleteDoc(doc(db, 'users', targetUser.uid));
+      } else {
+        // Cuenta real: solo se retira el Pro manual, sin borrar el perfil de la persona
+        await updateDoc(doc(db, 'users', targetUser.uid), {
+          isPro: false,
+          subscription: { tier: 'free', status: 'active', planName: 'Plan Gratuito' },
+          updatedAt: new Date().toISOString()
+        });
+      }
       await fetchUsers(true);
       alert(`El registro manual de ${targetUser.email} ha sido eliminado correctamente.`);
     } catch (err: any) {

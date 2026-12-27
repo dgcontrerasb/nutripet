@@ -121,9 +121,9 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <p className="text-xs text-stone-800 leading-snug">
                     {isEn ? (
-                      <><strong>15 Days Pro Free:</strong> Enjoy PDF Health ID with QR, Groq AI Assistant, and unlimited weight tracking.</>
+                      <><strong>15 Days Pro Free:</strong> Enjoy PDF Health ID with QR and unlimited weight tracking.</>
                     ) : (
-                      <><strong>15 Días Pro Gratis:</strong> Disfruta de Ficha Técnica PDF con QR, Asistente IA Groq y control de peso ilimitado.</>
+                      <><strong>15 Días Pro Gratis:</strong> Disfruta de Ficha Técnica PDF con QR y control de peso ilimitado.</>
                     )}
                   </p>
                 </div>

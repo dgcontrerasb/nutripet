@@ -109,7 +109,7 @@ export const getLocalizedDemoReminders = (isEn: boolean, lang: 'es' | 'en'): Rem
 };
 
 export const getPetAgeInfo = (pet: PetProfile, isEn: boolean) => {
-  const ageMonths = pet.ageMonths || 24;
+  const ageMonths = pet.ageMonths ?? 24;
   const ageYears = Math.floor(ageMonths / 12);
 
   if (ageMonths < 12) {

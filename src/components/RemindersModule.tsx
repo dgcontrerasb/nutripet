@@ -518,7 +518,7 @@ export const RemindersModule: React.FC = () => {
               )}
               <span className="text-2xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
                 {pendingHealthCount === 0
-                  ? (isEn ? 'All caught up' : 'Al día')
+                  ? (isEn ? 'Nothing due soon' : 'Sin pendientes')
                   : isEn
                   ? `${pendingHealthCount} due soon`
                   : `${pendingHealthCount} pendiente${pendingHealthCount === 1 ? '' : 's'}`}

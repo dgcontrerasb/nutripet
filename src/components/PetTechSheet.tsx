@@ -5,6 +5,7 @@ import { PetProfile } from '../types';
 import { POPULAR_BREEDS, getSuggestedIdealWeight } from '../data';
 import { ExportPetCardModal } from './ExportPetCardModal';
 import { DEMO_PET_PROFILE, DEMO_WEIGHT_LOGS } from '../data/demoPet';
+import { isGrowingPet } from '../utils/petAge';
 import { useLanguage } from '../context/LanguageContext';
 import { displayWeightValue } from '../utils/units';
 import { getLocalizedBreedName } from '../i18n/breedsEn';
@@ -47,12 +48,13 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
   // Cálculo automático de edad según fecha de nacimiento
   const calculateAge = (birthDateStr?: string) => {
     if (!birthDateStr) return null;
-    const birth = new Date(birthDateStr);
+    const birth = new Date(`${birthDateStr.slice(0, 10)}T00:00:00`);
     if (isNaN(birth.getTime())) return null;
 
     const now = new Date();
     let years = now.getFullYear() - birth.getFullYear();
     let months = now.getMonth() - birth.getMonth();
+    if (now.getDate() < birth.getDate()) months--;
 
     if (months < 0) {
       years--;
@@ -158,7 +160,7 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
   const currentWeight = formData.weightKg || sortedWeightLogs[sortedWeightLogs.length - 1].weightKg;
 
   const getWeightStatus = () => {
-    if (!effectiveIdealWeight || !currentWeight) return null;
+    if (!effectiveIdealWeight || !currentWeight || isGrowingPet(formData)) return null;
     const diff = currentWeight - effectiveIdealWeight;
     const pct = (diff / effectiveIdealWeight) * 100;
 
@@ -186,24 +188,24 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
 
   const weightStatus = getWeightStatus();
 
-  // Datos de contacto SOS con fallback seguro y localización demo en inglés
+  // Datos de contacto SOS: si un campo está vacío se muestra "Sin registrar", nunca un dato de relleno
   const vetName = isDemo && isEn
     ? 'Dr. Camila Morales (VetCare Clinic)'
-    : (formData.veterinarian?.trim() || (isEn ? 'Dr. Alex Rivera' : 'Pepito Perez'));
-  const vetPhone = formData.veterinarianPhone?.trim() || '3213902708';
+    : (formData.veterinarian?.trim() || '');
+  const vetPhone = formData.veterinarianPhone?.trim() || '';
   const ownerName = isDemo && isEn
     ? 'NutriPet Demo Family'
-    : (formData.ownerName?.trim() || (isEn ? 'Responsible Owner' : 'Tutor Responsable'));
-  const ownerPhone = formData.ownerPhone?.trim() || vetPhone || '3213902708';
+    : (formData.ownerName?.trim() || '');
+  const ownerPhone = formData.ownerPhone?.trim() || '';
   const allergyText = isDemo && isEn
     ? 'Sensitivity to chicken proteins and gluten grains'
-    : (formData.allergies?.trim() || (isEn ? 'Chicken' : 'Al pollo'));
+    : (formData.allergies?.trim() || '');
   const emergencyContactText = isDemo && isEn
     ? '+57 310 000 0000 (Emergency Contact)'
     : formData.emergencyContact;
   const notesText = isDemo && isEn
     ? 'Cheerful and active pet. Carefully dry ears after every bath.'
-    : (formData.notes || (isEn ? 'Sociable pet with a good temperament. No reactive behaviors recorded.' : 'Paciente sociable y de buen temperamento. Sin conductas reactivas registradas.'));
+    : (formData.notes?.trim() || '');
 
   return (
     <div className="space-y-4 animate-fade-in pb-8">
@@ -222,7 +224,6 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               formData={formData}
               targetPetId={targetPet.id}
               targetPetPublicId={targetPet.publicId}
-              targetPetName={targetPet.name}
               fullBreedName={fullBreedName}
               autoAge={autoAge}
               effectiveIdealWeight={effectiveIdealWeight}
@@ -235,10 +236,12 @@ export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
               emergencyContactText={emergencyContactText}
               isDemo={isDemo}
               onOpenExportModal={() => setShowExportModal(true)}
+              isExportModalOpen={showExportModal}
               onStartEdit={() => setIsEditing(true)}
             />
 
             <PreventiveHealthBoard
+              key={targetPet.id}
               petName={formData.name}
               weightKg={formData.weightKg}
               allergyText={allergyText}

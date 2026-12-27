@@ -12,6 +12,7 @@ import {
   weightUnit
 } from '../utils/units';
 import { SlidersHorizontal, Droplets } from 'lucide-react';
+import { isGrowingPet } from '../utils/petAge';
 
 interface Props {
   profile: PetProfile;
@@ -60,8 +61,12 @@ export const PetProfileHUD: React.FC<Props> = ({
   const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
 
   const weightDiffKg = Number((currentWeightKg - targetWeightKg).toFixed(1));
-  const conditionMeta =
-    weightDiffKg > targetWeightKg * 0.05
+  const conditionMeta = isGrowingPet(profile)
+    ? {
+        label: isEn ? 'Growing' : 'En crecimiento',
+        pill: 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
+      }
+    : weightDiffKg > targetWeightKg * 0.05
       ? {
           label: isEn ? 'Overweight' : 'Sobrepeso',
           pill: 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'

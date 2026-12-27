@@ -25,10 +25,12 @@ import { NutriPetLogo } from './NutriPetLogo';
 import { downloadElementAsPdf } from '../utils/pdfExport';
 import { 
   ensurePublicPetCard, 
-  getPublicPetCard 
+  getPublicPetCard,
+  getPublicPetUrl
 } from '../services/publicPetService';
 
 import { ProFeatureLock } from './ProFeatureLock';
+import { formatPetAge } from '../utils/petAge';
 
 interface Props {
   isOpen: boolean;
@@ -109,7 +111,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
 
   // URL del QR estable y única basada en publicId (100% local, cero escrituras a Firestore)
   const qrUrl = (qrActive && publicId)
-    ? `https://nutripet-v2.vercel.app/qr/${encodeURIComponent(publicId)}`
+    ? getPublicPetUrl(publicId)
     : null;
 
   // Generación local del código QR como Data URL (PNG base64 puro, sin llamadas a servidores externos)
@@ -256,13 +258,13 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
       if (remMonths === 0) return `${years} ${years === 1 ? 'año' : 'años'}`;
       return `${years} ${years === 1 ? 'año' : 'años'} y ${remMonths} meses`;
     }
-    return isEn ? `${activePet.ageMonths} months` : `${activePet.ageMonths} meses`;
+    return formatPetAge(activePet.ageMonths, isEn);
   };
 
   const formattedWeight = formatWeight(activePet.weightKg, lang);
 
   const handleShareWhatsApp = () => {
-    const qrLink = qrActive ? `https://nutripet-v2.vercel.app/qr/${encodeURIComponent(publicId)}` : null;
+    const qrLink = qrActive ? getPublicPetUrl(publicId) : null;
     const lines = isEn
       ? [
           `🐾 *PET HEALTH ID & VETERINARY CARD - ${activePet.name.toUpperCase()}* 🐾`,
