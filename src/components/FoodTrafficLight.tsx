@@ -328,6 +328,11 @@ const FoodVerdict: React.FC<FoodVerdictProps> = ({ food, profile, petName, isPro
                 <CallIcon className="h-5 w-5" />
                 <span>{callLink.text}</span>
               </a>
+              {!vetPhone && (
+                <p className="mt-2 text-sm font-semibold text-stone-800 dark:text-stone-200">
+                  {isEn ? 'Call before you go to confirm it is open.' : 'Llama antes de ir para confirmar que está abierto.'}
+                </p>
+              )}
               {!vetPhone && !isProfileEmpty && canOpenSheet && (
                 <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
                   {isEn
