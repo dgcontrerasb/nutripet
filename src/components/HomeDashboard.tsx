@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { DietPicker } from './DietPicker';
 import { CatSilhouette } from './CatSilhouette';
+import { SHARP_PHOTO_SIDE } from '../utils/petPhoto';
 import { FoodPlate } from './FoodPicture';
 import { getDailyTotals } from '../utils/mealPlan';
 import { AppTab, BreedInfo, CalculationResult, PetProfile, Reminder } from '../types';
@@ -85,6 +86,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 }) => {
   const { lang, isEn } = useLanguage();
   const [photoError, setPhotoError] = useState(false);
+  const [smallPhotoUrl, setSmallPhotoUrl] = useState<string | undefined>();
 
   const checklistStorageKey = `nutripet_home_steps_${profile.id}`;
   const [completedSteps, setCompletedSteps] = useState<Record<ChecklistStepId, boolean>>({
@@ -195,6 +197,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const hasPhoto = Boolean(profile.photoUrl) && !photoError;
+  // Fotos guardadas en pequeño por versiones anteriores: en PC se muestran a su tamaño, sin estirarlas
+  const isSmallPhoto = hasPhoto && smallPhotoUrl === profile.photoUrl;
 
   const nextReminder = useMemo(() => {
     const pending = reminders
@@ -319,12 +323,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {/* Foto grande. En el celular la cabecera flota encima */}
       <div className="relative h-80 lg:h-auto lg:min-h-[30rem] overflow-hidden bg-gradient-to-b from-[#f8ead3] to-[#f1dcb8]">
         {hasPhoto ? (
-          <img
-            src={profile.photoUrl}
-            alt={profile.name}
-            onError={() => setPhotoError(true)}
-            className="absolute inset-0 h-full w-full object-cover object-[50%_30%]"
-          />
+          <>
+            {isSmallPhoto && (
+              <img src={profile.photoUrl} alt="" className="absolute inset-0 hidden h-full w-full scale-125 object-cover blur-2xl lg:block" />
+            )}
+            <img
+              src={profile.photoUrl}
+              alt={profile.name}
+              onLoad={e => {
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                setSmallPhotoUrl(Math.min(naturalWidth, naturalHeight) < SHARP_PHOTO_SIDE ? profile.photoUrl : undefined);
+              }}
+              onError={() => setPhotoError(true)}
+              className={`absolute inset-0 h-full w-full object-cover object-[50%_30%] ${isSmallPhoto ? 'lg:inset-auto lg:left-1/2 lg:top-[43%] lg:h-72 lg:w-72 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-3xl lg:ring-4 lg:ring-white/80' : ''}`}
+            />
+          </>
         ) : (
           <>
             {profile.type === 'cat' ? (
@@ -356,7 +369,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-[#ffffff] px-4 text-sm font-bold text-[#1c1917] cursor-pointer hover:bg-[#f1efe9]"
             >
               <Camera className="h-4 w-4" />
-              <span>{isEn ? 'Change photo' : 'Cambiar foto'}</span>
+              <span>{isSmallPhoto ? (isEn ? 'Improve photo' : 'Mejorar foto') : (isEn ? 'Change photo' : 'Cambiar foto')}</span>
             </button>
           )}
         </div>
