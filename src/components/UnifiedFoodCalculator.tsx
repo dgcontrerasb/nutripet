@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { meatAllergies, suggestFoods } from '../utils/ingredientSafety';
 import { ChevronDown } from 'lucide-react';
 import { CountryFlag, FlagCode } from './CountryFlag';
 import { FoodPicture } from './FoodPicture';
@@ -14,6 +15,8 @@ interface Props {
   petType: 'dog' | 'cat';
   result: CalculationResult;
   diet: DietKind;
+  /** Alergias registradas: los ejemplos nunca las incluyen. */
+  allergies?: string;
 }
 
 interface CurrencyConfig {
@@ -262,7 +265,7 @@ const Purchase: React.FC<PurchaseProps> = ({ sizes, size, unit, price, sizeLabel
 
 const heading = 'font-heading text-lg font-extrabold text-stone-900 dark:text-stone-100';
 
-export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, result, diet }) => {
+export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, allergies, result, diet }) => {
   const { lang, isEn } = useLanguage();
   const currencies = isEn ? CURRENCIES_EN : CURRENCIES_ES;
   const fallbackCurrencyCode = isEn ? 'USD' : 'COP';
@@ -370,26 +373,32 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
     return `${(grams / gramsPerUnit).toLocaleString(locale, { maximumFractionDigits: 1 })} ${unit}`;
   };
 
+  const meatsToAvoid = meatAllergies(allergies).join(', ');
+  const avoid = meatsToAvoid && (isEn ? ` Avoid: ${meatsToAvoid} (allergy).` : ` Evita: ${meatsToAvoid} (alergia).`);
+  const examplesOf = (text: string) => (text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : isEn ? 'One with no allergy on record' : 'Una que no le cause alergia');
+
   const partInfo: Record<FreshPart, { image: string; name: string; examples: string }> = {
     bones: {
       image: 'barf_huesos',
       name: isEn ? 'Raw meaty bones' : 'Huesos carnosos',
-      examples: isEn ? 'Chicken necks or wings. Always raw, never cooked.' : 'Cuellos o alas de pollo. Siempre crudos, nunca cocidos.'
+      examples: meatsToAvoid
+        ? (isEn ? `From a meat that is safe for ${petName}. Always raw, never cooked.${avoid}` : `De una carne segura para ${petName}. Siempre crudos, nunca cocidos.${avoid}`)
+        : (isEn ? 'Chicken necks or wings. Always raw, never cooked.' : 'Cuellos o alas de pollo. Siempre crudos, nunca cocidos.')
     },
     muscle: {
       image: 'barf_carne',
       name: isEn ? 'Boneless meat' : 'Carne sin hueso',
-      examples: isEn ? 'Chicken, turkey or beef.' : 'Pollo, pavo o res.'
+      examples: `${examplesOf(suggestFoods('protein', petType, allergies, lang, 3))}.`
     },
     organs: {
       image: 'barf_visceras',
       name: isEn ? 'Organs' : 'Vísceras',
-      examples: isEn ? 'Half liver, half heart or gizzard.' : 'Mitad hígado, mitad corazón o molleja.'
+      examples: `${isEn ? 'Half liver, half heart or gizzard.' : 'Mitad hígado, mitad corazón o molleja.'}${avoid}`
     },
     veggies: {
       image: 'barf_vegetales',
       name: isEn ? 'Vegetables and fruit' : 'Verduras y fruta',
-      examples: isEn ? 'Pumpkin, carrot or seedless apple, blended.' : 'Auyama, zanahoria o manzana sin semillas, trituradas.'
+      examples: `${examplesOf(suggestFoods('veg', petType, allergies, lang, 3))}${isEn ? ', blended.' : ', en puré.'}`
     }
   };
 
@@ -565,13 +574,24 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
                 </li>
               ))}
             </ul>
-            {petType === 'cat' && (
-              <p className="mt-1 border-l-2 border-amber-500 pl-3 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
-                {isEn
-                  ? 'The remaining 5% is for the supplements your veterinarian prescribes. Cats need taurine: do not feed only this without their guidance.'
-                  : 'El 5% que falta es para los suplementos que indique tu veterinario. Los gatos necesitan taurina: no les des solo esto sin su guía.'}
-              </p>
-            )}
+            <div className="mt-3 space-y-2 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+              {petType === 'cat' && (
+                <p>
+                  <strong>{isEn ? 'Cats also need taurine. ' : 'Los gatos necesitan además taurina. '}</strong>
+                  {isEn
+                    ? 'Without it they can lose their sight or get heart disease. These parts do not guarantee enough: do not feed only this without a complete supplement for cats.'
+                    : 'Sin ella pueden perder la vista o enfermar del corazón. Estas partes no aseguran la cantidad: no les des solo esto sin un suplemento completo para gatos.'}
+                </p>
+              )}
+              {diet === 'barf' && (
+                <p>
+                  <strong>{isEn ? 'Raw food can carry bacteria. ' : 'La comida cruda puede llevar bacterias. '}</strong>
+                  {isEn
+                    ? 'Freezing does not kill them. Wash your hands, the bowl and surfaces, and avoid it if there are young children, pregnant women, older adults or anyone with low defenses at home.'
+                    : 'Congelarla no las elimina. Lava manos, plato y superficies, y evítala si en casa hay niños pequeños, embarazadas, adultos mayores o personas con defensas bajas.'}
+                </p>
+              )}
+            </div>
           </div>
 
           {source === 'home' && (

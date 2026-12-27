@@ -259,6 +259,12 @@ const ALLERGY_FAMILIES: Array<{ family: NonNullable<Food['allergen']>; words: st
   { family: 'shellfish', words: ['marisco', 'mariscos', 'shellfish', 'seafood'] },
 ];
 
+/** Alimentos que pueden venir de cualquier animal, según quien los compre: "caldo de pollo", "hígado de pollo", "pato". */
+const FAMILY_PHRASES: Partial<Record<NonNullable<Food['allergen']>, string[]>> = {
+  poultry: ['pollo', 'gallina', 'pavo', 'pato', 'chicken', 'hen', 'turkey', 'duck'],
+  fish: ['pescado', 'salmon', 'fish'],
+};
+
 interface ParsedAllergy {
   raw: string;
   phrases: string[];
@@ -276,13 +282,12 @@ function parsePetAllergies(allergiesText?: string): ParsedAllergy[] {
       // Una alergia mal escrita ("poyo", "zalmon") también cuenta: aquí es mejor avisar de más
       const similar = matches.length > 0 ? [] : words.flatMap(findSimilar);
       const sounds = words.flatMap((word) => word.sounds);
+      const families = ALLERGY_FAMILIES.filter(({ words: names }) => names.some((name) => sounds.includes(soundOf(name)))).map(({ family }) => family);
       return {
         raw,
-        phrases: [normalizeText(raw), ...matches.map((match) => match.alias)],
+        phrases: [normalizeText(raw), ...matches.map((match) => match.alias), ...families.flatMap((family) => FAMILY_PHRASES[family] ?? [])],
         foodIds: new Set([...matches, ...similar].map((match) => match.food.id)),
-        families: new Set(
-          ALLERGY_FAMILIES.filter(({ words: names }) => names.some((name) => sounds.includes(soundOf(name)))).map(({ family }) => family)
-        ),
+        families: new Set<string>(families),
       };
     });
 }
@@ -293,6 +298,60 @@ const matchesAllergy = (allergy: ParsedAllergy, food: Food): boolean =>
 /** La mascota tiene anotada una alergia a este alimento. */
 export function foodHasAllergy(food: Food, allergiesText?: string): boolean {
   return parsePetAllergies(allergiesText).some((allergy) => matchesAllergy(allergy, food));
+}
+
+const MEATS = new Set(['pollo', 'pavo', 'res', 'cerdo', 'cordero_conejo_pato']);
+
+/** Alergias a carnes, tal como se escribieron. Importan en lo que no dice de qué animal es: caldo, vísceras, huesos. */
+export function meatAllergies(allergiesText?: string): string[] {
+  const meats = FOODS.filter((food) => MEATS.has(food.id));
+  return parsePetAllergies(allergiesText)
+    .filter((allergy) => meats.some((food) => matchesAllergy(allergy, food)))
+    .map((allergy) => allergy.raw);
+}
+
+/** No dice de qué animal es, así que puede llevar la carne a la que es alérgica. */
+export const isMixedOrigin = (food: Food): boolean => food.id === 'caldo_casero' || food.id === 'visceras_higado' || food.id === 'corazon_molleja';
+
+const SUGGESTIONS: Record<'protein' | 'veg' | 'oil', Array<[id: string, es: string, en: string]>> = {
+  protein: [
+    ['pollo', 'pechuga de pollo', 'chicken breast'],
+    ['pavo', 'pavo', 'turkey'],
+    ['res', 'carne magra de res', 'lean beef'],
+    ['cordero_conejo_pato', 'cordero', 'lamb'],
+    ['pescado_blanco', 'pescado blanco sin espinas', 'boneless white fish'],
+    ['cerdo', 'cerdo magro bien cocido', 'fully cooked lean pork'],
+  ],
+  veg: [
+    ['ahuyama_calabaza', 'auyama', 'pumpkin'],
+    ['zanahoria', 'zanahoria', 'carrot'],
+    ['calabacin', 'calabacín', 'zucchini'],
+    ['pepino', 'pepino', 'cucumber'],
+  ],
+  oil: [
+    ['aceite_oliva', 'aceite de oliva virgen', 'extra-virgin olive oil'],
+    ['aceite_salmon', 'aceite de salmón', 'salmon oil'],
+    ['aceite_coco', 'aceite de coco', 'coconut oil'],
+  ],
+};
+
+/**
+ * Lo que la app propone por su cuenta. Nunca incluye una alergia registrada ni un alimento de la misma
+ * familia: con alergia al pollo tampoco propone pavo, porque pueden causar la misma reacción.
+ * Devuelve '' si no queda nada seguro que proponer.
+ */
+export function suggestFoods(kind: keyof typeof SUGGESTIONS, petType: PetType, allergiesText: string | undefined, lang: Language, max: number): string {
+  const allergies = parsePetAllergies(allergiesText);
+  const allergic = (food: Food) => allergies.some((allergy) => matchesAllergy(allergy, food));
+  const families = new Set(FOODS.filter((food) => food.allergen && allergic(food)).map((food) => food.allergen));
+  const names = SUGGESTIONS[kind]
+    .filter(([id]) => {
+      const food = FOODS.find((item) => item.id === id);
+      return food && foodLevel(food, petType) && !isBlocked(food, petType) && !allergic(food) && !(food.allergen && families.has(food.allergen));
+    })
+    .slice(0, max)
+    .map(([, es, en]) => (lang === 'en' ? en : es));
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} ${lang === 'en' ? 'or' : 'o'} ${names[names.length - 1]}`;
 }
 
 export function evaluateCustomIngredients(
@@ -462,8 +521,12 @@ export function searchFoods(query: string, petType: PetType): FoodSearchResult {
   return { found, similar };
 }
 
-export function getQuickChipIngredients(petType: PetType): Record<'proteins' | 'vegCarbs' | 'fatAddons' | 'small', Food[]> {
-  const valid = FOODS.filter((food) => food.chip && foodLevel(food, petType) && !isBlocked(food, petType));
+export function getQuickChipIngredients(petType: PetType, allergiesText?: string): Record<'proteins' | 'vegCarbs' | 'fatAddons' | 'small', Food[]> {
+  const noMixed = meatAllergies(allergiesText).length > 0;
+  const valid = FOODS.filter(
+    (food) =>
+      food.chip && foodLevel(food, petType) && !isBlocked(food, petType) && !foodHasAllergy(food, allergiesText) && !(noMixed && isMixedOrigin(food))
+  );
   return {
     proteins: valid.filter((i) => i.recipe === 'protein'),
     vegCarbs: valid.filter((i) => i.recipe === 'veg_carb'),

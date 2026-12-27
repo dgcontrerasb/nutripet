@@ -3,9 +3,10 @@ import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { Plus, X, LogOut, Check, ShieldCheck, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass, PawPrint, Settings, Star, Sun, Moon } from 'lucide-react';
-import { PetProfile, PetType } from '../types';
+import { ActivityLevel, PetProfile, PetType } from '../types';
 import { POPULAR_BREEDS, getMixedBreedId } from '../data';
 import type { DietKind } from '../utils/mealPlan';
+import { ActivityPicker } from './ActivityPicker';
 import { DietPicker } from './DietPicker';
 import { DEMO_PET_PROFILE } from '../data/demoPet';
 import {
@@ -79,6 +80,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   const [newPetWeight, setNewPetWeight] = useState<number>(15);
   const [newPetWeightText, setNewPetWeightText] = useState<string>(() => String(displayWeightValue(15, lang)));
   const [newPetAge, setNewPetAge] = useState<string>('');
+  const [newPetActivity, setNewPetActivity] = useState<ActivityLevel | ''>('');
   const [newPetDiet, setNewPetDiet] = useState<DietKind | ''>('');
   const [isCreatingPet, setIsCreatingPet] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -260,6 +262,11 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       return;
     }
     const ageFields = ageFieldsFromMonths(Number(newPetAge));
+    const isGrowing = ageFields.stage === 'puppy_kitten';
+    if (!isGrowing && !newPetActivity) {
+      setCreateError(isEn ? 'Choose how much your pet moves.' : 'Elige cuánto se mueve tu mascota.');
+      return;
+    }
 
     setIsCreatingPet(true);
     setCreateError(null);
@@ -277,7 +284,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
         weightKg: resolvedWeightKg,
         ...ageFields,
         neutered: ageFields.stage !== 'puppy_kitten',
-        activity: 'moderate',
+        activity: (!isGrowing && newPetActivity) || 'moderate',
         condition: 'ideal',
         diet: newPetDiet,
         kibbleKcalPer100g: 360,
@@ -292,6 +299,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       setNewPetName('');
       setNewPetAge('');
       setNewPetDiet('');
+      setNewPetActivity('');
       const nextDefaultKg = newPetType === 'dog' ? 15 : 4.5;
       setNewPetWeight(nextDefaultKg);
       setNewPetWeightText(String(displayWeightValue(nextDefaultKg, lang)));
@@ -748,6 +756,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               const nextKg = t === 'dog' ? 15 : 4.5;
               setNewPetType(t);
               setNewPetBreed('');
+              setNewPetActivity('');
               setNewPetWeight(nextKg);
               setNewPetWeightText(String(displayWeightValue(nextKg, lang)));
               setCreateError(null);
@@ -785,6 +794,18 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
             }}
             isEn={isEn}
           />
+          {newPetAge && ageFieldsFromMonths(Number(newPetAge)).stage !== 'puppy_kitten' && (
+            <ActivityPicker
+              name={newPetName.trim() || (isEn ? 'your pet' : 'tu mascota')}
+              type={newPetType}
+              value={newPetActivity}
+              onChange={activity => {
+                setNewPetActivity(activity);
+                setCreateError(null);
+              }}
+              isEn={isEn}
+            />
+          )}
         </Dialog>
       )}
 

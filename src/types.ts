@@ -131,6 +131,13 @@ export interface PublicPetEmergencyCard {
   veterinarian?: string;
   veterinarianPhone?: string;
 
+  // Extras: solo se guardan cuando el tutor los cambia, así las fichas viejas siguen siendo válidas
+  shareBackupContact?: boolean;
+  backupContact?: string;
+  shareCareNotes?: boolean;
+  careNotes?: string;
+  hideMicrochip?: boolean;
+
   createdAt: string;
   updatedAt: string;
 }

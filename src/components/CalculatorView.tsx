@@ -25,6 +25,7 @@ import { PageSheet, SHEET } from './PageSheet';
 import { FoodPicture } from './FoodPicture';
 import { BTN, CARD, H2 } from './salud/ui';
 import { RationSummary } from './RationSummary';
+import { allergyRisk } from '../utils/brandProteins';
 import { BirthDateField } from './BirthDateField';
 import { AGE_OPTIONS_MONTHS, ageFieldsFromMonths, formatPetAge, hasExactBirthDate, isGrowingPet } from '../utils/petAge';
 
@@ -172,6 +173,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
               onKibbleKcalChange={isProfileEmpty
                 ? undefined
                 : kibbleKcalPer100g => setProfile(prev => ({ ...prev, kibbleKcalPer100g }))}
+              onActivityChange={isProfileEmpty ? undefined : activity => setProfile(prev => ({ ...prev, activity }))}
             />
 
             {profile.stage === 'puppy_kitten' && (
@@ -308,7 +310,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           {/* SUB-VISTA 1: PRESUPUESTO Y SACO (DISTILLED, CERO CARD-IN-CARD) */}
           {calculatorSubTab === 'budget' && (
             <div id="unified-food-calculator-section" className="animate-fade-in">
-              <UnifiedFoodCalculator petName={profile.name} petType={profile.type} result={result} diet={activeDiet} />
+              <UnifiedFoodCalculator petName={profile.name} petType={profile.type} allergies={profile.allergies} result={result} diet={activeDiet} />
             </div>
           )}
 
@@ -517,13 +519,13 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                     )}
                   </div>
 
-                  {/* Edad + Actividad en 2 columnas */}
+                  {/* Edad (la actividad se elige junto a la ración) */}
                   {!isProfileEmpty && (
                     <div className="space-y-1">
                       <span className="mb-1.5 block text-sm font-bold text-stone-800 dark:text-stone-200">
-                        {isEn ? 'Age & Activity' : 'Edad y Actividad'}
+                        {isEn ? 'Age' : 'Edad'}
                       </span>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div>
                         {showBirthDate ? (
                           <BirthDateField
                             key={profile.id}
@@ -546,17 +548,6 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                             </option>
                           ))}
                         </select>}
-
-                        <select
-                          value={profile.activity || 'moderate'}
-                          onChange={e => setProfile(prev => ({ ...prev, activity: e.target.value as PetProfile['activity'], isEstimatedProfile: false }))}
-                          aria-label={isEn ? 'Activity level' : 'Nivel de actividad'}
-                          className={`${FIELD} w-full min-w-0 cursor-pointer`}
-                        >
-                          <option value="low">{isEn ? 'Calm' : 'Tranquilo'}</option>
-                          <option value="moderate">{isEn ? 'Moderate' : 'Moderado'}</option>
-                          <option value="high">{isEn ? 'Very Active' : 'Muy Activo'}</option>
-                        </select>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-stone-700 dark:text-stone-300">
                         {hasExactBirthDate(profile) && (
@@ -752,8 +743,18 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                 <section>
                   <h2 className={H2}>{isEn ? 'Food for this breed' : 'Comida para su raza'}</h2>
                   <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{selectedBreedInfo.name} · {isEn ? 'based on' : 'según'} FEDIAF / NRC</p>
+                  {allergyRisk('', profile.allergies) && (
+                    <p role="alert" className="mt-3 rounded-2xl bg-[#fde8e6] dark:bg-[#3d1916] px-4 py-3 text-sm leading-snug text-[#7f1610] dark:text-[#ffc9c2]">
+                      <strong>{isEn ? `${petLabel} has an allergy: ${profile.allergies}.` : `${petLabel} tiene alergia: ${profile.allergies}.`}</strong>{' '}
+                      {isEn
+                        ? 'We removed the brands that name it. Many bags contain it without saying so on the front: read all the ingredients before buying.'
+                        : 'Quitamos las marcas que la nombran. Muchos sacos la llevan sin decirlo al frente: lee todos los ingredientes antes de comprar.'}
+                    </p>
+                  )}
                   <ul className="mt-3 space-y-3">
                     {selectedBreedInfo.recommendedFoodTypes.map((tier, idx) => {
+                      const brands = tier.brands.filter(brand => allergyRisk(brand, profile.allergies) !== 'mentions');
+                      if (brands.length === 0) return null;
                       const isSuper = tier.tier.includes('Súper Premium') || tier.tier.includes('Super Premium');
                       return (
                         <li key={idx} className={`${CARD} p-4`}>
@@ -763,10 +764,12 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                               <h3 className="font-heading text-lg font-extrabold leading-tight text-stone-900 dark:text-stone-100">
                                 {isSuper ? (isEn ? 'Super premium' : 'Súper premium') : (isEn ? 'Best value' : 'Calidad-precio')}
                               </h3>
-                              <p className="mt-0.5 text-sm font-semibold leading-snug text-stone-800 dark:text-stone-200">{tier.brands.join(', ')}</p>
+                              <p className="mt-0.5 text-sm font-semibold leading-snug text-stone-800 dark:text-stone-200">{brands.join(', ')}</p>
                             </div>
                           </div>
-                          <p className="mt-3 text-base leading-relaxed text-stone-700 dark:text-stone-300">{tier.why}</p>
+                          {allergyRisk(tier.why, profile.allergies) !== 'mentions' && (
+                            <p className="mt-3 text-base leading-relaxed text-stone-700 dark:text-stone-300">{tier.why}</p>
+                          )}
                         </li>
                       );
                     })}

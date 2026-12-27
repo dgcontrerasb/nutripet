@@ -13,6 +13,9 @@ import {
   evaluateCustomIngredients,
   getQuickChipIngredients,
   getSafeIngredientLabel,
+  isMixedOrigin,
+  meatAllergies,
+  suggestFoods,
   IngredientSafetyReport,
 } from '../utils/ingredientSafety';
 import type { Food } from '../data/foodCatalog';
@@ -47,7 +50,7 @@ interface PresetRecipe {
   description: string;
   cookingMethod: string;
   benefits: string[];
-  ingredientBreakdown: { name: string; percentage: number; note?: string }[];
+  ingredientBreakdown: { name: string; percentage: number; note?: string; isOil?: boolean }[];
   instructions: string[];
 }
 
@@ -61,10 +64,10 @@ const PRESET_RECIPES_ES: PresetRecipe[] = [
     cookingMethod: 'Cocción al vapor o agua hirviendo sin sal ni condimentos.',
     benefits: ['Alta proteína magra de fácil absorción', 'Auyama rica en fibra para regular heces', 'Bajo en grasas'],
     ingredientBreakdown: [
-      { name: 'Pechuga de Pollo (Sin piel ni hueso)', percentage: 60, note: 'Hervida 10 mins' },
+      { name: 'Pechuga de Pollo (Sin piel ni hueso)', percentage: 63, note: 'Hervida 10 mins' },
       { name: 'Auyama / Calabaza', percentage: 25, note: 'Hervida y hecha puré' },
       { name: 'Zanahoria o Calabacín', percentage: 10, note: 'Rallado al vapor' },
-      { name: 'Aceite de Oliva o Salmón', percentage: 5, note: 'Añadir en frío antes de servir' },
+      { name: 'Aceite de Oliva o Salmón', percentage: 2, note: 'Añadir en frío antes de servir', isOil: true },
     ],
     instructions: [
       'Corta la pechuga de pollo en cubos pequeños sin sal ni condimentos y ponla a hervir por 10-12 minutos.',
@@ -121,7 +124,7 @@ const PRESET_RECIPES_ES: PresetRecipe[] = [
     category: 'BARF',
     petType: 'dog',
     description: 'Dieta de alimentos crudos biológicamente apropiados formulada bajo la regla estándar BARF.',
-    cookingMethod: 'Servido crudo previo congelado sanitario (mínimo 3 días a -18°C).',
+    cookingMethod: 'Servido crudo y congelado antes al menos 3 días a -18°C.',
     benefits: ['Limpieza dental mecánica natural', 'Heces más pequeñas y firmes', 'Pelaje brillante'],
     ingredientBreakdown: [
       { name: 'Huesos Carnosos Crudos (Cuellos/Alas)', percentage: 50, note: 'NUNCA cocinados, siempre crudos' },
@@ -130,7 +133,7 @@ const PRESET_RECIPES_ES: PresetRecipe[] = [
       { name: 'Vegetales y Frutas Trituradas', percentage: 10, note: 'Auyama, zanahoria y manzana' },
     ],
     instructions: [
-      'IMPORTANTE: Congela las carnes y huesos crudos durante al menos 3 a 5 días para eliminar bacterias antes de servir.',
+      'IMPORTANTE: Congela las carnes y huesos crudos de 3 a 5 días. Esto reduce parásitos, pero NO elimina bacterias como Salmonella: lávate las manos y limpia plato y superficies después de servir.',
       'Pesa los huesos carnosos crudos (ej: cuellos o carcasas de pollo desgrasadas). NUNCA los cocines porque se astillan.',
       'Tritura los vegetales en procesador para que el perro pueda absorber sus nutrientes.',
       'Mezcla la carne muscular, vísceras picadas y puré vegetal en el recipiente.',
@@ -167,10 +170,10 @@ const PRESET_RECIPES_EN: PresetRecipe[] = [
     cookingMethod: 'Steamed or boiled in plain water without salt or seasonings.',
     benefits: ['High lean, easily absorbed protein', 'Fiber-rich pumpkin for healthy stools', 'Low in fat'],
     ingredientBreakdown: [
-      { name: 'Chicken Breast (Skinless, boneless)', percentage: 60, note: 'Boiled for 10 mins' },
+      { name: 'Chicken Breast (Skinless, boneless)', percentage: 63, note: 'Boiled for 10 mins' },
       { name: 'Pumpkin / Squash', percentage: 25, note: 'Boiled and mashed' },
       { name: 'Carrot or Zucchini', percentage: 10, note: 'Finely grated and steamed' },
-      { name: 'Olive or Salmon Oil', percentage: 5, note: 'Drizzle raw before serving' },
+      { name: 'Olive or Salmon Oil', percentage: 2, note: 'Drizzle raw before serving', isOil: true },
     ],
     instructions: [
       'Dice the skinless, boneless chicken breast without salt or seasonings and boil for 10–12 minutes.',
@@ -227,7 +230,7 @@ const PRESET_RECIPES_EN: PresetRecipe[] = [
     category: 'BARF',
     petType: 'dog',
     description: 'Biologically Appropriate Raw Food diet formulated under the standard BARF ratio.',
-    cookingMethod: 'Served raw after sanitary deep-freezing (at least 3 days at 0°F / -18°C).',
+    cookingMethod: 'Served raw, frozen beforehand for at least 3 days at 0°F / -18°C.',
     benefits: ['Natural mechanical dental cleaning', 'Smaller, firmer stools', 'Glossy coat & healthy skin'],
     ingredientBreakdown: [
       { name: 'Raw Meaty Bones (Necks/Wings)', percentage: 50, note: 'NEVER cooked, always raw' },
@@ -236,7 +239,7 @@ const PRESET_RECIPES_EN: PresetRecipe[] = [
       { name: 'Pureed Veggies & Fruits', percentage: 10, note: 'Pumpkin, carrot, and seedless apple' },
     ],
     instructions: [
-      'IMPORTANT: Deep-freeze raw meat and bones for at least 3 to 5 days at 0°F (-18°C) to neutralize parasites before serving.',
+      'IMPORTANT: Freeze raw meat and bones for 3 to 5 days at 0°F (-18°C). This reduces parasites but does NOT kill bacteria such as Salmonella: wash your hands and clean the bowl and surfaces after serving.',
       'Weigh the raw meaty bones (e.g., trimmed chicken necks or frames). NEVER cook bones—cooked bones splinter.',
       'Blend the vegetables in a food processor so your dog can absorb their nutrients.',
       'Combine the muscle meat, chopped organs, and vegetable puree in the bowl.',
@@ -283,7 +286,11 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
   const topRef = useRef<HTMLDivElement>(null);
   const [customIngredients, setCustomIngredients] = useState<string>('');
   const [aiGenerating, setAiGenerating] = useState<boolean>(false);
-  const [generatedReport, setGeneratedReport] = useState<IngredientSafetyReport | null>(null);
+  // La receta vale solo para la mascota y las alergias con las que se calculó
+  const reportKey = `${pet.id}|${pet.type}|${pet.allergies ?? ''}`;
+  const [storedReport, setStoredReport] = useState<{ key: string; report: IngredientSafetyReport } | null>(null);
+  const generatedReport = storedReport?.key === reportKey ? storedReport.report : null;
+  const setGeneratedReport = (report: IngredientSafetyReport | null) => setStoredReport(report && { key: reportKey, report });
   const [copied, setCopied] = useState<boolean>(false);
 
   const isPro = isProOrTrial;
@@ -300,9 +307,12 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
   // Misma ración natural que muestra "Porciones y dieta", para que las dos pantallas coincidan
   const nutrition = calculatePetNutrition(pet);
   const naturalDailyGrams = nutrition.barfBreakdown?.totalGrams ?? 0;
+  // WSAVA: los extras no pasan del 10 % de las calorías del día. El aceite tiene unas 9 kcal por gramo.
+  const oilGrams = Math.floor(Math.min(naturalDailyGrams * 0.02, (nutrition.mer * 0.1) / 9));
 
   // En la receta mixta, las croquetas salen de la ración de croquetas y el resto de la natural
   const getIngredientGrams = (recipe: PresetRecipe, index: number): number => {
+    if (recipe.ingredientBreakdown[index].isOil) return oilGrams;
     const isKibble = recipe.category === 'Mixta' && index === 0;
     const base = isKibble ? nutrition.kibbleDailyGrams : naturalDailyGrams;
     return Math.round((base * recipe.ingredientBreakdown[index].percentage) / 100);
@@ -333,19 +343,19 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
     [customIngredients, pet.type, pet.allergies]
   );
 
-  const quickChips = useMemo(() => getQuickChipIngredients(pet.type), [pet.type]);
+  const quickChips = useMemo(() => getQuickChipIngredients(pet.type, pet.allergies), [pet.type, pet.allergies]);
 
-  // Proporciones nutricionales ajustadas por especie (gatos: carnívoros estrictos 80/10/10; perros: 65/25/10)
-  const proteinPct = pet.type === 'cat' ? 80 : 65;
+  // Proporciones nutricionales ajustadas por especie (gatos: carnívoros estrictos 88/10/2; perros: 73/25/2)
+  const proteinPct = pet.type === 'cat' ? 88 : 73;
   // Vísceras, frutas y otros complementos: nunca más del 5 % (demasiado hígado intoxica por vitamina A)
   const smallPct = generatedReport && generatedReport.small.length > 0 ? 5 : 0;
   const vegPct = (pet.type === 'cat' ? 10 : 25) - smallPct;
-  const fatPct = 10;
+  const fatPct = 2;
 
   const customProteinGrams = Math.round((naturalDailyGrams * proteinPct) / 100);
   const customVeggieGrams = Math.round((naturalDailyGrams * vegPct) / 100);
   const customSmallGrams = Math.round((naturalDailyGrams * smallPct) / 100);
-  const customFatsGrams = Math.round((naturalDailyGrams * fatPct) / 100);
+  const customFatsGrams = oilGrams;
 
   // Snapshot seguro usado SOLO cuando generatedReport está validado (nunca lee texto sin validar)
   const activeCustomProteins = generatedReport
@@ -362,31 +372,38 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
     ? generatedReport.small.map((s) => getSafeIngredientLabel(s.ingredient, lang)).join(', ')
     : '';
 
+  // Lo que la app propone por su cuenta también respeta las alergias
+  const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  const safeProteins = suggestFoods('protein', pet.type, pet.allergies, lang, 2);
+  const safeVeggies = suggestFoods('veg', pet.type, pet.allergies, lang, 3);
+  const safeOils = suggestFoods('oil', pet.type, pet.allergies, lang, 2);
   const customPrimaryProtein =
     activeCustomProteins ||
-    (isEn
-      ? 'Suggested lean meat (Chicken breast or Turkey — required base)'
-      : 'Proteína magra sugerida (Pechuga de pollo o Pavo — base indispensable)');
+    (safeProteins
+      ? `${capitalize(safeProteins)} ${isEn ? '(suggested)' : '(sugerencia)'}`
+      : (isEn ? 'A meat with no allergy on record: ask your veterinarian' : 'Una carne que no le cause alergia: pregunta a tu veterinario'));
   const customVeggies =
     activeCustomVeggies ||
-    (isEn
-      ? 'Suggested pet-safe fiber (Pumpkin, Carrot, or Zucchini)'
-      : 'Fibra apta sugerida (Auyama, Zanahoria o Calabacín)');
-  const customFatsLabel =
-    activeCustomFats ||
-    (isEn
-      ? 'Extra-Virgin Olive or Salmon Oil'
-      : 'Aceite de Oliva Virgen o Salmón');
+    (safeVeggies
+      ? `${capitalize(safeVeggies)} ${isEn ? '(suggested)' : '(sugerencia)'}`
+      : (isEn ? 'A vegetable with no allergy on record' : 'Una verdura que no le cause alergia'));
+  const customFatsLabel = activeCustomFats || capitalize(safeOils) || (isEn ? 'An oil with no allergy on record' : 'Un aceite que no le cause alergia');
 
   const activeSafeSummary = generatedReport
     ? generatedReport.safe.map((s) => getSafeIngredientLabel(s.ingredient, lang)).join(', ')
     : '';
 
+  // Caldo y vísceras no dicen de qué animal son
+  const meatsToAvoid = meatAllergies(pet.allergies).join(', ');
+  const mixedOriginNote = (food: Food) =>
+    meatsToAvoid && isMixedOrigin(food)
+      ? (isEn ? ` ${pet.name} is allergic: it must not contain ${meatsToAvoid}.` : ` ${pet.name} tiene alergia: que no lleve ${meatsToAvoid}.`)
+      : '';
   const activePrepNotes = generatedReport
     ? Array.from(
         new Set(
           generatedReport.safe
-            .map((s) => s.ingredient.prep && `${getSafeIngredientLabel(s.ingredient, lang)}: ${s.ingredient.prep[isEn ? 1 : 0]}`)
+            .map((s) => s.ingredient.prep && `${getSafeIngredientLabel(s.ingredient, lang)}: ${s.ingredient.prep[isEn ? 1 : 0]}${mixedOriginNote(s.ingredient)}`)
             .filter((n): n is string => Boolean(n))
         )
       )
@@ -672,12 +689,12 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                     {isEn ? (
                       <>
                         <strong>Allergy alert for {pet.name}:</strong> This menu contains ingredients matching registered allergy{' '}
-                        <strong>“{currentRecipeAllergies.join(', ')}”</strong>. Choose an alternative protein menu (such as Turkey or Beef) or customize your own safe ingredients.
+                        <strong>“{currentRecipeAllergies.join(', ')}”</strong>. Do not give it. Choose another recipe or make your own{safeProteins && ` with ${safeProteins}`}.
                       </>
                     ) : (
                       <>
                         <strong>Aviso de alergia para {pet.name}:</strong> Este menú contiene ingredientes que coinciden con la alergia registrada{' '}
-                        <strong>“{currentRecipeAllergies.join(', ')}”</strong>. Te sugerimos elegir otra proteína (como Pavo o Ternera) o formular con tus ingredientes seguros.
+                        <strong>“{currentRecipeAllergies.join(', ')}”</strong>. No se la des. Elige otra receta o haz la tuya{safeProteins && ` con ${safeProteins}`}.
                       </>
                     )}
                   </p>

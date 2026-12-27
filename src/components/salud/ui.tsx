@@ -69,6 +69,8 @@ interface DialogProps {
   subtitle?: string;
   onClose: () => void;
   isEn: boolean;
+  /** Dos columnas en PC. */
+  wide?: boolean;
   /** Con onSubmit el contenido va dentro de un formulario. */
   onSubmit?: (e: React.FormEvent) => void;
   footer: React.ReactNode;
@@ -76,7 +78,7 @@ interface DialogProps {
 }
 
 /** Ventana: sube desde abajo en el celular y queda centrada en pantallas grandes. */
-export const Dialog: React.FC<DialogProps> = ({ title, subtitle, onClose, isEn, onSubmit, footer, children }) => {
+export const Dialog: React.FC<DialogProps> = ({ title, subtitle, onClose, isEn, wide, onSubmit, footer, children }) => {
   const titleId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -127,7 +129,7 @@ export const Dialog: React.FC<DialogProps> = ({ title, subtitle, onClose, isEn, 
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[2rem] bg-[#ffffff] dark:bg-[#161e19] outline-hidden sm:max-w-lg sm:rounded-[2rem]"
+        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[2rem] bg-[#ffffff] dark:bg-[#161e19] outline-hidden sm:rounded-[2rem] ${wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
       >
         <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5 pb-4 sm:px-6">
           <div className="min-w-0">

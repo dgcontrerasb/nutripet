@@ -11,6 +11,8 @@ export function calculatePetNutrition(profile: PetProfile): CalculationResult {
   const rer = Math.round(70 * Math.pow(weight, 0.75));
 
   let multiplier = 1.0;
+  // En gatos, FEDIAF solo distingue "tranquilo o en casa" y "activo"
+  const activity = profile.type === 'cat' && profile.activity !== 'low' ? 'moderate' : profile.activity;
 
   if (profile.type === 'dog') {
     if (profile.stage === 'puppy_kitten') {
@@ -20,16 +22,19 @@ export function calculatePetNutrition(profile: PetProfile): CalculationResult {
         multiplier = 2.0; // Crecimiento moderado
       }
     } else if (profile.stage === 'senior') {
+      // FEDIAF 2024, tabla VII-6: 80 a 120 kcal/kg^0,75; el que sigue jugando y corriendo necesita más
       multiplier = profile.neutered ? 1.2 : 1.4;
+      if (activity === 'low') multiplier = profile.neutered ? 1.15 : 1.25;
+      if (activity === 'high' || activity === 'working') multiplier = profile.neutered ? 1.5 : 1.7;
     } else {
       // Adulto
       if (profile.neutered) {
-        multiplier = profile.activity === 'low' ? 1.4 : profile.activity === 'moderate' ? 1.6 : 1.8;
+        multiplier = activity === 'low' ? 1.4 : activity === 'moderate' ? 1.6 : 1.8;
       } else {
-        multiplier = profile.activity === 'low' ? 1.6 : profile.activity === 'moderate' ? 1.8 : 2.2;
+        multiplier = activity === 'low' ? 1.6 : activity === 'moderate' ? 1.8 : 2.2;
       }
-      if (profile.activity === 'working') {
-        multiplier = 2.8;
+      if (activity === 'working') {
+        multiplier = 2.5; // FEDIAF 2024, tabla VII-7: 150 a 175 kcal/kg^0,75
       }
     }
 
@@ -43,15 +48,10 @@ export function calculatePetNutrition(profile: PetProfile): CalculationResult {
     // GATOS
     if (profile.stage === 'puppy_kitten') {
       multiplier = 2.5;
-    } else if (profile.stage === 'senior') {
-      multiplier = profile.neutered ? 1.1 : 1.3;
     } else {
-      // Gato adulto
-      if (profile.neutered) {
-        multiplier = profile.activity === 'low' ? 1.1 : 1.2;
-      } else {
-        multiplier = profile.activity === 'low' ? 1.3 : 1.5;
-      }
+      // FEDIAF 2024, tabla VII-9: 52 a 75 kcal/kg^0,67 si está esterilizado o vive en casa; 100 si es activo
+      const kcalPerKg = profile.neutered ? (activity === 'low' ? 64 : 75) : activity === 'low' ? 75 : 100;
+      multiplier = (kcalPerKg * Math.pow(weight, 0.67)) / (70 * Math.pow(weight, 0.75));
     }
 
     if (profile.condition === 'overweight') {
@@ -88,16 +88,22 @@ export function calculatePetNutrition(profile: PetProfile): CalculationResult {
   let barfPercentage = 2.5;
   if (profile.stage === 'puppy_kitten') {
     barfPercentage = profile.ageMonths <= 4 ? 8.0 : 6.0;
-  } else if (profile.activity === 'high' || profile.activity === 'working') {
-    barfPercentage = 3.5;
-  } else if (profile.activity === 'low' || profile.condition === 'overweight') {
-    barfPercentage = 2.0;
+  } else {
+    // Cambia con la actividad en la misma proporción que las calorías de FEDIAF 2024 (tablas VII-7 y VII-9)
+    if (profile.type === 'dog') {
+      const level = activity === 'working' && profile.stage === 'senior' ? 'high' : activity;
+      barfPercentage *= ({ low: 95, moderate: 110, high: 125, working: 162.5 }[level] ?? 110) / 110;
+    } else if (activity === 'low') {
+      barfPercentage *= 64 / 75;
+    }
+    if (profile.condition === 'overweight') barfPercentage *= 0.8;
+    barfPercentage = Number(barfPercentage.toFixed(2));
   }
 
   const barfTotalGrams = Math.round((weight * 1000 * barfPercentage) / 100);
 
   const meatyBonesGrams = Math.round(barfTotalGrams * (profile.type === 'dog' ? 0.50 : 0.45));
-  const muscleMeatGrams = Math.round(barfTotalGrams * (profile.type === 'dog' ? 0.30 : 0.35));
+  const muscleMeatGrams = Math.round(barfTotalGrams * (profile.type === 'dog' ? 0.30 : 0.40));
   const organsGrams = Math.round(barfTotalGrams * 0.10);
   const vegetablesFruitsGrams = Math.round(barfTotalGrams * (profile.type === 'dog' ? 0.10 : 0.05));
 

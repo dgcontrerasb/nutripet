@@ -99,6 +99,11 @@ service cloud.firestore {
         'shareVetContact',
         'veterinarian',
         'veterinarianPhone',
+        'shareBackupContact',
+        'backupContact',
+        'shareCareNotes',
+        'careNotes',
+        'hideMicrochip',
         'createdAt',
         'updatedAt'
       ])
@@ -125,7 +130,14 @@ service cloud.firestore {
       && isOptionalString(d, 'ownerName', 120)
       && isOptionalString(d, 'ownerPhone', 40)
       && isOptionalString(d, 'veterinarian', 120)
-      && isOptionalString(d, 'veterinarianPhone', 40);
+      && isOptionalString(d, 'veterinarianPhone', 40)
+      && (!('shareBackupContact' in d) || d.shareBackupContact is bool)
+      && (!('shareCareNotes' in d) || d.shareCareNotes is bool)
+      && (!('hideMicrochip' in d) || d.hideMicrochip is bool)
+      && (!('backupContact' in d) || d.shareBackupContact == true)
+      && (!('careNotes' in d) || d.shareCareNotes == true)
+      && isOptionalString(d, 'backupContact', 160)
+      && isOptionalString(d, 'careNotes', 1000);
     }
 
     // Fichas públicas para lectura individual por código QR

@@ -14,10 +14,16 @@ export interface PublicPetCardOptions {
   shareHealth?: boolean;
   shareOwner?: boolean;
   shareVet?: boolean;
+  /** Otro contacto (apagado si no se indica). */
+  shareBackup?: boolean;
+  /** Notas de cuidado (apagado si no se indica). */
+  shareNotes?: boolean;
+  /** Encendido si no se indica. */
+  shareMicrochip?: boolean;
 }
 
 /**
- * Esquema oficial público consentido de 22 campos permitidos en publicPets.
+ * Esquema oficial público consentido de campos permitidos en publicPets.
  * Prohíbe terminantemente cualquier campo privado heredado (id, petId, userId, notes, microchip, etc.).
  */
 export const ALLOWED_PUBLIC_PET_KEYS = [
@@ -43,6 +49,11 @@ export const ALLOWED_PUBLIC_PET_KEYS = [
   'shareVetContact',
   'veterinarian',
   'veterinarianPhone',
+  'shareBackupContact',
+  'backupContact',
+  'shareCareNotes',
+  'careNotes',
+  'hideMicrochip',
   'createdAt',
   'updatedAt'
 ] as const;
@@ -54,7 +65,7 @@ export const ALLOWED_PUBLIC_PET_KEYS = [
  * 2. Cero eliminaciones automáticas y cero listados de la colección completa.
  * 3. Inmutabilidad estricta de createdAt.
  * 4. Actualización de updatedAt al instante actual.
- * 5. Escritura completa y exclusiva del esquema de 22 campos permitidos (sin merge).
+ * 5. Escritura completa y exclusiva del esquema de campos permitidos (sin merge).
  */
 export async function ensurePublicPetCard(
   pet: PetProfile,
@@ -136,7 +147,7 @@ export async function ensurePublicPetCard(
       existingCreatedAt = pet.createdAt || (pet as any).created_at || new Date().toISOString();
     }
 
-    // 6. Construir payload con exactamente los 22 campos autorizados
+    // 6. Construir payload con solo los campos autorizados
     const publicPayload: Record<string, any> = {
       publicToken: publicId,
       ownerId: safeOwnerId,
@@ -163,7 +174,9 @@ export async function ensurePublicPetCard(
     if (typeof pet.ageMonths === 'number' && !isNaN(pet.ageMonths) && pet.ageMonths > 0) {
       publicPayload.ageMonths = Math.round(pet.ageMonths);
     }
-    if (pet.microchip && pet.microchip.trim() !== '') {
+    if (options?.shareMicrochip === false) {
+      publicPayload.hideMicrochip = true;
+    } else if (pet.microchip && pet.microchip.trim() !== '') {
       publicPayload.microchip = pet.microchip.trim().slice(0, 40);
     }
 
@@ -198,7 +211,17 @@ export async function ensurePublicPetCard(
       }
     }
 
-    // Sanitizar rigurosamente para garantizar que solo existan los 22 campos permitidos
+    // Extras SOLO si el tutor los encendió
+    if (options?.shareBackup) {
+      publicPayload.shareBackupContact = true;
+      if (pet.emergencyContact?.trim()) publicPayload.backupContact = pet.emergencyContact.trim().slice(0, 160);
+    }
+    if (options?.shareNotes) {
+      publicPayload.shareCareNotes = true;
+      if (pet.notes?.trim()) publicPayload.careNotes = pet.notes.trim().slice(0, 1000);
+    }
+
+    // Sanitizar rigurosamente para garantizar que solo existan los campos permitidos
     const cleanPayload: Record<string, any> = {};
     for (const key of ALLOWED_PUBLIC_PET_KEYS) {
       if (publicPayload[key] !== undefined) {
@@ -273,7 +296,10 @@ export async function syncPublicPetCardIfExists(
       active: currentData.active,
       shareHealth: currentData.shareHealthEmergencyInfo,
       shareOwner: currentData.shareOwnerContact,
-      shareVet: currentData.shareVetContact
+      shareVet: currentData.shareVetContact,
+      shareBackup: currentData.shareBackupContact === true,
+      shareNotes: currentData.shareCareNotes === true,
+      shareMicrochip: currentData.hideMicrochip !== true
     }, user);
   } catch (e) {
     console.warn('⚠️ [QR] No se pudo sincronizar la ficha pública:', e);

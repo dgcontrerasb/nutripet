@@ -134,11 +134,20 @@ export const PetEditForm: React.FC<PetEditFormProps> = ({ draft, setDraft, isSav
               />
             </Field>
             <Field label={isEn ? 'Activity' : 'Actividad'}>
-              <select value={draft.activity} onChange={e => set({ activity: e.target.value as ActivityLevel })} className={INPUT}>
-                <option value="low">{isEn ? 'Low: short walks or indoors' : 'Baja: paseos cortos o en casa'}</option>
-                <option value="moderate">{isEn ? 'Moderate: 1 hour a day' : 'Moderada: 1 hora al día'}</option>
-                <option value="high">{isEn ? 'High: very active or sports' : 'Alta: muy activo o deporte'}</option>
-                <option value="working">{isEn ? 'Working or agility' : 'Trabajo o agility'}</option>
+              <select
+                value={draft.type === 'cat' && draft.activity !== 'low' ? 'moderate' : draft.activity}
+                onChange={e => set({ activity: e.target.value as ActivityLevel })}
+                className={INPUT}
+              >
+                {(draft.type === 'cat'
+                  ? [['low', isEn ? 'A little: calm, always at home' : 'Poca: vida tranquila en casa'], ['moderate', isEn ? 'A lot: goes out or plays a lot' : 'Mucha: sale o juega bastante']]
+                  : [
+                      ['low', isEn ? 'A little: under 1 hour a day' : 'Poca: menos de 1 hora al día'],
+                      ['moderate', isEn ? 'Normal: 1 to 3 hours walking' : 'Normal: 1 a 3 horas de paseo'],
+                      ['high', isEn ? 'A lot: 1 to 3 hours running' : 'Mucha: 1 a 3 horas corriendo'],
+                      ['working', isEn ? 'Working dog: 3 to 6 hours of effort' : 'Trabajo: 3 a 6 horas de esfuerzo']
+                    ]
+                ).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </Field>
             <label className="flex min-h-11 items-center gap-3 text-base font-bold text-stone-800 dark:text-stone-200 cursor-pointer">

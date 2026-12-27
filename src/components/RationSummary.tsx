@@ -1,8 +1,9 @@
 import React from 'react';
 import { Award } from 'lucide-react';
-import type { CalculationResult, PetProfile } from '../types';
+import type { ActivityLevel, CalculationResult, PetProfile } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import type { DietKind } from '../utils/mealPlan';
+import { ActivityPicker } from './ActivityPicker';
 import { DietPicker } from './DietPicker';
 import { FoodPlate } from './FoodPicture';
 import { MealAmounts } from './MealAmounts';
@@ -15,9 +16,11 @@ interface RationSummaryProps {
   onDietChange: (diet: DietKind) => void;
   /** Ausente en la mascota de ejemplo, que no se puede editar. */
   onKibbleKcalChange?: (kcalPer100g: number) => void;
+  /** Ausente en la mascota de ejemplo, que no se puede editar. */
+  onActivityChange?: (activity: ActivityLevel) => void;
 }
 
-export const RationSummary: React.FC<RationSummaryProps> = ({ profile, result, diet, onDietChange, onKibbleKcalChange }) => {
+export const RationSummary: React.FC<RationSummaryProps> = ({ profile, result, diet, onDietChange, onKibbleKcalChange, onActivityChange }) => {
   const { isEn } = useLanguage();
   const name = profile.name.trim() || (isEn ? 'your pet' : 'tu mascota');
 
@@ -46,6 +49,11 @@ export const RationSummary: React.FC<RationSummaryProps> = ({ profile, result, d
           </div>
         </div>
       </div>
+
+      {/* En crecimiento la ración depende de la edad, no de la actividad */}
+      {onActivityChange && !isGrowing && (
+        <ActivityPicker name={name} type={profile.type} value={profile.activity || 'moderate'} onChange={onActivityChange} isEn={isEn} />
+      )}
 
       {diet !== 'kibble' && (
         <div className="space-y-2 text-sm leading-relaxed text-stone-700 dark:text-stone-300">
