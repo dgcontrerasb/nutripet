@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { PetProfile, CalculationResult } from '../types';
 import { DEMO_ROUTINES } from '../data/demoPet';
+import { sortByTime } from '../utils/todayMeals';
 import { getMealPlan } from '../utils/mealPlan';
 import { useLanguage } from '../context/LanguageContext';
 import {
@@ -34,18 +35,6 @@ const escapeHtml = (str: string) => {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 };
-
-/** Minutos desde medianoche; null si la hora es libre ("Hora libre"). */
-const toMinutes = (time: string): number | null => {
-  const match = /^\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(time);
-  if (!match) return null;
-  const meridiem = match[3]?.toUpperCase();
-  const hour = meridiem ? (Number(match[1]) % 12) + (meridiem === 'PM' ? 12 : 0) : Number(match[1]);
-  return hour * 60 + Number(match[2]);
-};
-
-const sortByTime = (items: RoutineItem[]): RoutineItem[] =>
-  [...items].sort((a, b) => (toMinutes(a.time) ?? 1440) - (toMinutes(b.time) ?? 1440));
 
 /** Cantidad entre paréntesis: "(101 g)", "(3.6 oz)", "(212 g natural)" */
 const FOOD_PORTION = /\(\d+(?:\.\d+)?\s*(?:g|oz)(?:\s+(?:natural|croquetas|kibble))?\)/i;

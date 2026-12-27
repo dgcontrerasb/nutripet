@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { resizePetPhoto } from '../../utils/petPhoto';
 import { Camera, Save, X, Loader2 } from 'lucide-react';
 import { PetProfile, PetType, ActivityLevel, Gender } from '../../types';
 import { POPULAR_BREEDS } from '../../data';
@@ -58,41 +59,9 @@ export const PetEditForm: React.FC<PetEditFormProps> = ({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_WIDTH = 256;
-        const MAX_HEIGHT = 256;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height) {
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
-          }
-        } else {
-          if (height > MAX_HEIGHT) {
-            width *= MAX_HEIGHT / height;
-            height = MAX_HEIGHT;
-          }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.5);
-          setFormData(prev => prev ? { ...prev, photoUrl: compressedBase64 } : null);
-        }
-      };
-      img.src = event.target?.result as string;
-    };
-    reader.readAsDataURL(file);
+    resizePetPhoto(file)
+      .then(photoUrl => setFormData(prev => prev ? { ...prev, photoUrl } : null))
+      .catch(() => alert(isEn ? 'We couldn’t read that photo. Try another one.' : 'No pudimos leer esa foto. Prueba con otra.'));
   };
 
   return (

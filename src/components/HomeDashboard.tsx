@@ -1,30 +1,40 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Calculator,
   AlertTriangle,
-  Bell,
-  QrCode,
   ArrowRight,
-  Compass,
+  CalendarHeart,
+  Camera,
+  Check,
   CheckCircle2,
+  ChevronRight,
   Circle,
-  Lock,
-  Plus,
-  Edit3,
+  Clock,
+  Compass,
   Droplets,
-  CalendarClock,
-  Utensils,
-  X,
-  LogIn
+  Lock,
+  LogIn,
+  PawPrint,
+  Plus,
+  QrCode,
+  X
 } from 'lucide-react';
 import { DietPicker } from './DietPicker';
-import { MealAmounts } from './MealAmounts';
+import { CatSilhouette } from './CatSilhouette';
+import { FoodPlate } from './FoodPlate';
+import { getDailyTotals } from '../utils/mealPlan';
 import { AppTab, BreedInfo, CalculationResult, PetProfile, Reminder } from '../types';
 import { useLanguage } from '../context/LanguageContext';
+import { formatPortion, formatWaterRange, formatWeight } from '../utils/units';
 import {
-  formatWaterRange,
-  formatWeight
-} from '../utils/units';
+  formatMealTime,
+  getCurrentMealIndex,
+  getTodayMeals,
+  localDay,
+  readSavedRoutine,
+  readServedMeals,
+  saveServedMeals,
+  toMinutes
+} from '../utils/todayMeals';
 
 interface HomeDashboardProps {
   profile: PetProfile;
@@ -40,6 +50,7 @@ interface HomeDashboardProps {
   onOpenQuickCreatePet: (type?: 'dog' | 'cat') => void;
   onOpenBiometricsEditor: () => void;
   onGoToSignIn: () => void;
+  onPhotoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
 type ChecklistStepId = 'portions' | 'foods' | 'preventive';
@@ -70,6 +81,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenQuickCreatePet,
   onOpenBiometricsEditor,
   onGoToSignIn,
+  onPhotoUpload,
 }) => {
   const { lang, isEn } = useLanguage();
   const [photoError, setPhotoError] = useState(false);
@@ -128,11 +140,61 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   };
 
   const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
-  const dietLabel = useMemo(() => {
-    if (activeDiet === 'barf') return isEn ? 'BARF / Natural' : 'Dieta BARF';
-    if (activeDiet === 'mixed') return isEn ? 'Mixed (50/50)' : 'Dieta Mixta';
-    return isEn ? 'Dry kibble' : 'Croquetas';
-  }, [activeDiet, isEn]);
+  const waterText = isEn
+    ? `Water: ${waterRange.text} ${waterRange.unit}`
+    : `Agua: entre ${Math.round(result.waterDailyMl.min / 10) * 10} y ${Math.round(result.waterDailyMl.max / 10) * 10} ml`;
+
+  // La hora se refresca sola para que la comida que toca (y el día) no se queden atrás con la app abierta
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
+  const today = localDay(now);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const meals = getTodayMeals(profile, result, activeDiet, isEn, isProfileEmpty);
+
+  // En la mascota de ejemplo la marca solo dura mientras se mira la pantalla
+  const [served, setServed] = useState<number[]>([]);
+  useEffect(() => {
+    setServed(isProfileEmpty ? [] : readServedMeals(profile.id, today));
+  }, [profile.id, today, isProfileEmpty]);
+  const validServed = served.filter(i => i < meals.length);
+  const toggleServed = (index: number) => {
+    const next = validServed.includes(index) ? validServed.filter(i => i !== index) : [...validServed, index].sort();
+    setServed(next);
+    if (!isProfileEmpty) saveServedMeals(profile.id, today, next);
+  };
+
+  const currentIndex = getCurrentMealIndex(meals, validServed, nowMinutes);
+  const currentMeal = currentIndex >= 0 ? meals[currentIndex] : null;
+  const foodText = (food: 'kibble' | 'natural') =>
+    food === 'kibble' ? (isEn ? 'of kibble' : 'de croquetas') : (isEn ? 'of natural food' : 'de comida natural');
+  const dailyTotal = getDailyTotals(result, activeDiet)
+    .map(({ food, grams }) => `${formatPortion(grams, lang)} ${foodText(food)}`)
+    .join(isEn ? ' and ' : ' y ');
+  const mealArticle: Record<string, string> = { Desayuno: 'El desayuno', Almuerzo: 'El almuerzo', Merienda: 'La merienda', Cena: 'La cena' };
+  const mealTitle = !currentMeal
+    ? (isEn ? 'All done for today' : 'Listo por hoy')
+    : isEn
+      ? `${profile.name}’s ${currentMeal.name.toLowerCase()}`
+      : mealArticle[currentMeal.name]
+        ? `${mealArticle[currentMeal.name]} de ${profile.name}`
+        : currentMeal.name;
+
+  const nextRoutine = useMemo(() => {
+    if (isProfileEmpty) return null;
+    return readSavedRoutine(profile.id).find(r => (toMinutes(r.time) ?? -1) >= nowMinutes) ?? null;
+  }, [profile.id, isProfileEmpty, nowMinutes]);
+
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const hasPhoto = Boolean(profile.photoUrl) && !photoError;
 
   const nextReminder = useMemo(() => {
     const pending = reminders
@@ -145,18 +207,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       daysUntil: getDaysUntil(first.dueDate),
     };
   }, [reminders, profile.id]);
-
-  const formattedToday = useMemo(() => {
-    try {
-      return new Intl.DateTimeFormat(isEn ? 'en-US' : 'es-ES', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-      }).format(new Date());
-    } catch {
-      return '';
-    }
-  }, [isEn]);
 
   const breedLabel = selectedBreedInfo
     ? selectedBreedInfo.name
@@ -191,421 +241,363 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const completedCount = Object.values(completedSteps).filter(Boolean).length;
   const showChecklist = !isProfileEmpty && !checklistDismissed && completedCount < checklistItems.length;
 
-  const quickActions: Array<{
-    tab: AppTab;
-    title: string;
-    subtitle: string;
-    icon: React.ComponentType<{ className?: string }>;
-    isPro?: boolean;
-  }> = [
-    {
-      tab: 'calculator',
-      title: isEn ? 'Portions & Diet' : 'Porciones & Dieta',
-      subtitle: isEn ? 'How much to serve today' : 'Cuánto servir hoy',
-      icon: Calculator,
-    },
-    {
-      tab: 'foods',
-      title: isEn ? 'Can they eat this?' : '¿Puede comer esto?',
-      subtitle: isEn ? 'Food safety traffic light' : 'Semáforo de alimentos',
-      icon: AlertTriangle,
-    },
-    {
-      tab: 'reminders',
-      title: isEn ? 'Vaccines & Alerts' : 'Vacunas & Alertas',
-      subtitle: isEn ? 'Preventive health radar' : 'Calendario preventivo',
-      icon: Bell,
-      isPro: true,
-    },
-    {
-      tab: 'sheet',
-      title: isEn ? 'Pet ID & SOS QR' : 'Ficha & QR SOS',
-      subtitle: isEn ? 'Emergency rescue card' : 'Carnet de emergencia',
-      icon: QrCode,
-      isPro: true,
-    },
-  ];
-
   const handleStartTour = () => {
     window.dispatchEvent(new Event('nutripet_start_tour'));
   };
 
-  return (
-    <div className="w-full max-w-5xl mx-auto space-y-6 animate-fade-in">
-      {/* Cabecera editorial limpia (sin banner pesado ni caja) */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
-        <div className="space-y-1">
-          {formattedToday && (
-            <p className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 capitalize">
-              {formattedToday}
-            </p>
-          )}
-          <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-stone-900 dark:text-stone-100 tracking-tight leading-tight">
-            {isProfileEmpty
-              ? (isEn ? 'Start in 30 seconds' : 'Empieza en 30 segundos')
-              : (isEn ? `Today with ${profile.name}` : `Hoy con ${profile.name}`)}
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 max-w-xl">
-            {isProfileEmpty
-              ? (isEn
-                  ? 'You are exploring NutriPet with Boby (sample profile). Create your pet to get their exact daily ration and care plan.'
-                  : 'Estás explorando NutriPet con Boby (perfil de ejemplo). Crea tu mascota para calcular su ración exacta y plan de cuidado.')
-              : (isEn
-                  ? 'Here is what matters today: daily ration, hydration, and upcoming care.'
-                  : 'Lo esencial para hoy: ración diaria, hidratación y próximo cuidado.')}
-          </p>
-        </div>
+  const reminderWhen = !nextReminder
+    ? (isEn ? 'Add a vaccine or checkup' : 'Agrega una vacuna o un control')
+    : nextReminder.daysUntil < 0
+      ? (isEn ? `Overdue by ${-nextReminder.daysUntil} days` : `Vencido hace ${-nextReminder.daysUntil} ${nextReminder.daysUntil === -1 ? 'día' : 'días'}`)
+      : nextReminder.daysUntil === 0
+        ? (isEn ? 'Today' : 'Hoy')
+        : nextReminder.daysUntil === 1
+          ? (isEn ? 'Tomorrow' : 'Mañana')
+          : (isEn ? `In ${nextReminder.daysUntil} days` : `En ${nextReminder.daysUntil} días`);
 
-        <button
-          type="button"
-          onClick={handleStartTour}
-          className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-stone-800/80 border border-stone-200/80 dark:border-stone-800 transition-colors cursor-pointer shrink-0"
-        >
-          <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span>{isEn ? 'Guided tour' : 'Tour guiado'}</span>
-        </button>
+  const rows: Array<{
+    id: string;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+    title: string;
+    detail: string;
+    onClick?: () => void;
+    locked?: boolean;
+    urgent?: boolean;
+  }> = [
+    {
+      id: 'water',
+      icon: Droplets,
+      title: waterText,
+      detail: isEn ? 'Change it at least once a day' : 'Cámbiala al menos una vez al día'
+    },
+    {
+      id: 'care',
+      icon: CalendarHeart,
+      title: nextReminder ? nextReminder.name : (isEn ? 'No pending care' : 'Sin cuidados pendientes'),
+      detail: reminderWhen,
+      onClick: () => onSelectTab('reminders'),
+      locked: !isProOrTrial,
+      urgent: Boolean(nextReminder && nextReminder.daysUntil < 0)
+    },
+    {
+      id: 'routine',
+      icon: Clock,
+      title: isEn ? 'Today’s routine' : 'Su rutina de hoy',
+      detail: nextRoutine
+        ? `${isEn ? 'Next' : 'Sigue'}: ${nextRoutine.activity}, ${formatMealTime(nextRoutine.time, isEn)}`
+        : (isEn ? 'Meals, water, walks and play' : 'Comidas, agua, paseos y juego'),
+      onClick: () => onSelectTab('routine')
+    },
+    {
+      id: 'foods',
+      icon: AlertTriangle,
+      title: isEn ? 'Can they eat this?' : '¿Puede comer esto?',
+      detail: isEn ? 'Check a food before sharing it' : 'Revisa un alimento antes de dárselo',
+      onClick: () => onSelectTab('foods')
+    },
+    {
+      id: 'sheet',
+      icon: QrCode,
+      title: isEn ? 'Pet ID and SOS QR' : 'Ficha y QR SOS',
+      detail: isEn ? 'In case they get lost' : 'Por si se pierde o hay una emergencia',
+      onClick: () => onSelectTab('sheet'),
+      locked: !isProOrTrial
+    },
+    {
+      id: 'profile',
+      icon: PawPrint,
+      title: isEn ? `${profile.name}’s details` : `Datos de ${profile.name}`,
+      detail: `${breedLabel} · ${formatWeight(profile.weightKg, lang).replace(' ', '\u00a0')}`,
+      onClick: onOpenBiometricsEditor
+    }
+  ];
+
+  return (
+    <div className="w-full max-w-6xl mx-auto animate-fade-in lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6">
+      {/* Foto grande. En el celular la cabecera flota encima */}
+      <div className="relative h-80 lg:h-[34rem] lg:rounded-3xl overflow-hidden bg-gradient-to-b from-[#f8ead3] to-[#f1dcb8]">
+        {hasPhoto ? (
+          <img
+            src={profile.photoUrl}
+            alt={profile.name}
+            onError={() => setPhotoError(true)}
+            className="h-full w-full object-cover object-[50%_30%]"
+          />
+        ) : (
+          <>
+            {profile.type === 'cat' ? (
+              <CatSilhouette className="absolute bottom-10 left-8 h-48 w-auto lg:bottom-24 lg:left-1/2 lg:h-72 lg:-translate-x-1/2" />
+            ) : (
+              <img src="/silueta-mascota.webp" alt="" className="absolute bottom-10 left-6 h-44 w-auto lg:bottom-24 lg:left-1/2 lg:h-72 lg:-translate-x-1/2" />
+            )}
+            {!isProfileEmpty && (
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                className="absolute bottom-14 right-4 inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-stone-900 shadow-sm cursor-pointer hover:bg-stone-50 lg:bottom-4"
+              >
+                <Camera className="h-4.5 w-4.5" />
+                <span>{isEn ? 'Add a photo' : 'Poner su foto'}</span>
+              </button>
+            )}
+          </>
+        )}
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          onChange={onPhotoUpload}
+          className="hidden"
+          aria-label={isEn ? 'Pet photo' : 'Foto de la mascota'}
+        />
       </div>
 
-      {/* Bloque 1: Resumen principal del día (1 sola superficie limpia, sin card-in-card) */}
-      <section
-        id="home-today-summary"
-        className="rounded-2xl bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 shadow-2xs overflow-hidden"
-      >
-        {/* Cabecera de identidad de la mascota */}
-        <div className="px-4 sm:px-6 py-4 border-b border-stone-900/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200/80 dark:border-stone-700 overflow-hidden flex items-center justify-center shrink-0">
-              {profile.photoUrl && !photoError ? (
-                <img
-                  src={profile.photoUrl}
-                  alt={profile.name}
-                  onError={() => setPhotoError(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="text-xl" aria-hidden="true">
-                  {profile.type === 'dog' ? '🐶' : '🐱'}
-                </span>
-              )}
-            </div>
-
+      <div className="relative -mt-8 lg:mt-0 space-y-4">
+        <section
+          id="home-today-summary"
+          className="rounded-t-[2rem] lg:rounded-3xl bg-[#ffffff] dark:bg-[#161e19] px-5 pt-6 pb-2 sm:px-8 sm:pt-8 lg:border lg:border-stone-900/10 lg:dark:border-white/10"
+        >
+          {/* La comida que toca */}
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 break-words">
-                  {profile.name}
-                </h2>
-                {isProfileEmpty && (
-                  <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
-                    {isEn ? 'Demo preview' : 'Ejemplo'}
-                  </span>
+              {isProfileEmpty && (
+                <p className="mb-1 text-xs font-bold text-amber-800 dark:text-amber-300">
+                  {isEn ? 'Sample pet' : 'Mascota de ejemplo'}
+                </p>
+              )}
+              <h1 className="font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-stone-900 dark:text-stone-100 break-words">
+                {mealTitle}
+              </h1>
+              <p className="mt-1.5 text-base text-stone-700 dark:text-stone-300">
+                {currentMeal ? (
+                  <>
+                    <strong className="font-extrabold text-stone-900 dark:text-stone-100">{formatPortion(currentMeal.grams, lang)}</strong> {foodText(currentMeal.food)}
+                    <span className="block text-sm text-stone-600 dark:text-stone-400">{formatMealTime(currentMeal.time, isEn)}</span>
+                  </>
+                ) : (
+                  isEn ? `${profile.name} has had all of today’s food.` : `${profile.name} ya comió todo lo de hoy.`
                 )}
-              </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 break-words">
-                {breedLabel} · <span className="font-tabular font-semibold whitespace-nowrap text-stone-700 dark:text-stone-200">{formatWeight(profile.weightKg, lang)}</span>
-                {' · '}
-                {dietLabel}
               </p>
             </div>
+            <FoodPlate food={(currentMeal ?? meals[meals.length - 1]).food} empty={!currentMeal} className="h-28 w-28 sm:h-36 sm:w-36 shrink-0" />
           </div>
 
-          {!isProfileEmpty && (
+          {currentMeal && (
             <button
               type="button"
-              onClick={onOpenBiometricsEditor}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-400 bg-stone-50 dark:bg-stone-800/80 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/40 border border-stone-200/80 dark:border-stone-700 transition-colors cursor-pointer"
+              onClick={() => toggleServed(currentIndex)}
+              className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-stone-900 dark:bg-stone-100 px-5 py-4 text-base font-bold text-white dark:text-stone-900 transition-colors cursor-pointer hover:bg-stone-800 dark:hover:bg-white"
             >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>{isEn ? 'Edit profile' : 'Editar datos'}</span>
+              <Check className="h-5 w-5" />
+              <span>{isEn ? 'I served it' : 'Ya le serví'}</span>
             </button>
           )}
-        </div>
 
-        <div className="px-4 sm:px-6 py-4 border-b border-stone-900/8 dark:border-white/10">
-          <DietPicker
-            question={isEn ? `What does ${profile.name} eat?` : `¿Qué come ${profile.name}?`}
-            value={activeDiet}
-            onChange={onDietChange}
-            isEn={isEn}
-          />
-        </div>
-
-        {/* Tira de 3 métricas esenciales separadas por divisores sutiles */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-stone-900/8 dark:divide-white/10">
-          {/* KPI 1: Ración diaria */}
-          <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
-                <Utensils className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>{isEn ? 'Daily ration' : 'Ración de hoy'}</span>
-              </span>
-            </div>
-            <div>
-              <MealAmounts result={result} diet={activeDiet} compact />
-              <button
-                type="button"
-                onClick={() => onSelectTab('calculator')}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-              >
-                <span>{isEn ? 'Adjust portions' : 'Ver detalle y ajustar'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* KPI 2: Agua diaria */}
-          <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
-            <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
-              <Droplets className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-              <span>{isEn ? 'Daily hydration' : 'Agua diaria'}</span>
-            </span>
-            <div>
-              <p className="font-tabular text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 tracking-tight leading-none">
-                {waterRange.text}{' '}
-                <span className="text-sm font-semibold text-stone-500 dark:text-stone-400">
-                  {waterRange.unit}
-                </span>
-              </p>
-              <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">
-                {isEn ? 'Fresh, clean water available all day' : 'Agua fresca renovada durante el día'}
-              </p>
-            </div>
-          </div>
-
-          {/* KPI 3: Próximo cuidado / Vacunas */}
-          <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
-                <CalendarClock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span>{isEn ? 'Next care' : 'Próximo cuidado'}</span>
-              </span>
-              {!isProOrTrial && (
-                <span className="inline-flex items-center gap-0.5 text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
-                  <Lock className="w-2.5 h-2.5" />
-                  <span>PRO</span>
-                </span>
-              )}
-            </div>
-
-            {nextReminder ? (
-              <div>
-                <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
-                  {nextReminder.name}
-                </p>
-                <p
-                  className={`text-xs font-semibold mt-0.5 ${
-                    nextReminder.daysUntil < 0
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : nextReminder.daysUntil <= 3
-                        ? 'text-amber-700 dark:text-amber-400'
-                        : 'text-stone-500 dark:text-stone-400'
-                  }`}
-                >
-                  {nextReminder.daysUntil < 0
-                    ? (isEn
-                        ? `Overdue by ${Math.abs(nextReminder.daysUntil)}d`
-                        : `Vencido hace ${Math.abs(nextReminder.daysUntil)} días`)
-                    : nextReminder.daysUntil === 0
-                      ? (isEn ? 'Due today' : 'Para hoy')
-                      : nextReminder.daysUntil === 1
-                        ? (isEn ? 'Tomorrow' : 'Mañana')
-                        : (isEn ? `In ${nextReminder.daysUntil} days` : `En ${nextReminder.daysUntil} días`)}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onSelectTab('reminders')}
-                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                >
-                  <span>{isEn ? 'Open calendar' : 'Revisar en Vacunas'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <div>
-                <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
-                  {isEn ? 'All caught up' : 'Sin alertas pendientes'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onSelectTab('reminders')}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                >
-                  <span>{isEn ? 'Schedule vaccine or checkup' : 'Programar vacuna o control'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Franja de acción rápida exclusiva para modo Demo / 0 mascotas */}
-        {isProfileEmpty && (
-          <div className="px-4 sm:px-6 py-4 bg-stone-50/90 dark:bg-stone-900/60 border-t border-stone-900/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <p className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100">
-                {isEn ? 'Ready to calculate for your own pet?' : '¿Calculamos el plan real de tu mascota?'}
-              </p>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                {isEn ? 'Takes 30 seconds: species, name, and weight.' : 'Toma 30 segundos: especie, nombre y peso.'}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => onOpenQuickCreatePet('dog')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white text-xs font-bold transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Add my dog' : 'Crear mi perro'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenQuickCreatePet('cat')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-100 border border-stone-200 dark:border-stone-700 text-xs font-bold transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Add my cat' : 'Crear mi gato'}</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Invitación discreta y honesta a iniciar sesión con Google (solo si es invitado) */}
-      {!isAuthenticated && (
-        <div className="px-4 sm:px-5 py-3.5 rounded-2xl bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <p className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100">
-              {isEn ? 'Save your pet in the cloud' : 'Guarda a tu mascota en la nube'}
-            </p>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              {isEn
-                ? 'Sign in with Google to sync across devices and activate a 15-day free Pro trial (no card required).'
-                : 'Inicia sesión con Google para sincronizar tus datos y activar 15 días de prueba Pro gratis (sin tarjeta).'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onGoToSignIn}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-bold transition-colors cursor-pointer shrink-0"
-          >
-            <LogIn className="w-3.5 h-3.5" />
-            <span>{isEn ? 'Continue with Google' : 'Continuar con Google'}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Bloque 2: Checklist opcional "Primeros pasos" (solo con mascota real, descartable) */}
-      {showChecklist && (
-        <section className="rounded-2xl bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 overflow-hidden">
-          <div className="px-4 sm:px-6 py-3.5 border-b border-stone-900/8 dark:border-white/10 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 break-words">
-                {isEn ? `First steps with ${profile.name}` : `Primeros pasos con ${profile.name}`}
-              </h2>
-              <span className="font-tabular text-2xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full shrink-0">
-                {completedCount}/{checklistItems.length}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={dismissChecklist}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer shrink-0"
-            >
-              <span>{isEn ? 'Hide' : 'Ocultar'}</span>
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="divide-y divide-stone-900/8 dark:divide-white/10">
-            {checklistItems.map((item) => {
-              const isDone = completedSteps[item.id];
+          <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={isEn ? 'Today’s meals' : 'Comidas de hoy'}>
+            {meals.map((meal, i) => {
+              const done = validServed.includes(i);
               return (
                 <button
-                  key={item.id}
+                  key={i}
                   type="button"
-                  onClick={() => markStepAndNavigate(item.id, item.tab)}
-                  className="w-full px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-stone-50/80 dark:hover:bg-stone-800/40 transition-colors cursor-pointer group"
+                  aria-pressed={done}
+                  aria-label={isEn ? `${meal.name}: ${done ? 'served' : 'not marked'}` : `${meal.name}: ${done ? 'servido' : 'sin marcar'}`}
+                  onClick={() => toggleServed(i)}
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold cursor-pointer transition-colors ${
+                    done
+                      ? 'border-emerald-700/40 dark:border-emerald-400/40 text-emerald-800 dark:text-emerald-300'
+                      : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-500'
+                  }`}
                 >
-                  <div className="flex items-start gap-3 min-w-0">
-                    {isDone ? (
-                      <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                    ) : (
-                      <Circle className="w-4.5 h-4.5 text-stone-300 dark:text-stone-600 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 shrink-0 mt-0.5 transition-colors" />
-                    )}
-                    <div className="min-w-0">
-                      <p
-                        className={`text-xs sm:text-sm font-semibold ${
-                          isDone
-                            ? 'line-through text-stone-400 dark:text-stone-500'
-                            : 'text-stone-800 dark:text-stone-100'
-                        }`}
-                      >
-                        {item.title}
-                      </p>
-                      <p className="text-2xs sm:text-xs text-stone-500 dark:text-stone-400 break-words">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 shrink-0 transition-colors" />
+                  {done ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4 text-stone-400" />}
+                  <span>{meal.name}</span>
                 </button>
               );
             })}
           </div>
-        </section>
-      )}
+          <p className="mt-2.5 text-sm text-stone-600 dark:text-stone-400">
+            {isEn ? 'Daily total: ' : 'En todo el día: '}
+            <strong className="font-bold text-stone-900 dark:text-stone-100">{dailyTotal}</strong>
+            <button
+              type="button"
+              onClick={() => onSelectTab('calculator')}
+              className="block py-1 font-semibold text-emerald-700 dark:text-emerald-400 underline underline-offset-2 cursor-pointer"
+            >
+              {isEn ? 'See how it’s calculated' : 'Ver cómo se calcula'}
+            </button>
+          </p>
 
-      {/* Bloque 3: 4 accesos rápidos orientados a tareas */}
-      <section className="space-y-3">
-        <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-stone-500 dark:text-stone-400 px-0.5">
-          {isEn ? 'What do you need right now?' : '¿Qué necesitas hacer ahora?'}
-        </h2>
+          <div className="mt-6 border-t border-stone-200 dark:border-stone-800 pt-5">
+            <DietPicker
+              question={isEn ? `What does ${profile.name} eat?` : `¿Qué come ${profile.name}?`}
+              value={activeDiet}
+              onChange={onDietChange}
+              isEn={isEn}
+            />
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {quickActions.map((action) => {
-            const Icon = action.icon;
-            const isLockedPro = Boolean(action.isPro && !isProOrTrial);
-            return (
-              <button
-                key={action.tab}
-                type="button"
-                onClick={() => onSelectTab(action.tab)}
-                className="p-4 rounded-2xl bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 hover:border-emerald-600/40 dark:hover:border-emerald-500/40 text-left flex flex-col justify-between gap-3 transition-colors cursor-pointer group"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                      isLockedPro
-                        ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400'
-                        : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+          {isProfileEmpty && (
+            <div className="mt-6 border-t border-stone-200 dark:border-stone-800 pt-5">
+              <h2 className="font-heading text-lg font-extrabold text-stone-900 dark:text-stone-100">
+                {isEn ? 'Now with your own pet' : 'Ahora con tu mascota'}
+              </h2>
+              <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-300">
+                {isEn ? 'It takes less than a minute.' : 'Toma menos de un minuto.'}
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {(['dog', 'cat'] as const).map(type => (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => onOpenQuickCreatePet(type)}
+                    className={`inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl px-3 text-sm font-bold cursor-pointer transition-colors ${
+                      type === 'dog'
+                        ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-white'
+                        : 'border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 hover:border-stone-500'
                     }`}
                   >
-                    <Icon className="w-4.5 h-4.5" />
-                  </div>
-                  {isLockedPro && (
-                    <span className="inline-flex items-center gap-0.5 text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
-                      <Lock className="w-2.5 h-2.5" />
-                      <span>PRO</span>
-                    </span>
-                  )}
-                </div>
+                    <Plus className="h-4 w-4 shrink-0" />
+                    <span>{type === 'dog' ? (isEn ? 'Add my dog' : 'Crear mi perro') : (isEn ? 'Add my cat' : 'Crear mi gato')}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-                <div className="space-y-0.5">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-sm font-bold text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
-                      {action.title}
+          <ul className="mt-5 border-t border-stone-200 dark:border-stone-800 divide-y divide-stone-200 dark:divide-stone-800">
+            {rows.map(row => {
+              const Icon = row.icon;
+              const content = (
+                <>
+                  <Icon className="h-6 w-6 shrink-0 text-emerald-700 dark:text-emerald-400" strokeWidth={1.75} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 text-base font-bold leading-snug text-stone-900 dark:text-stone-100">
+                      <span className="min-w-0 break-words">{row.title}</span>
+                      {row.locked && (
+                        <span className="inline-flex items-center gap-1 text-2xs font-bold text-amber-800 dark:text-amber-300">
+                          <Lock className="h-3 w-3" />
+                          PRO
+                        </span>
+                      )}
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 shrink-0 transition-colors" />
-                  </div>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 leading-snug">
-                    {action.subtitle}
-                  </p>
-                </div>
+                    <span className={`block text-sm break-words ${row.urgent ? 'font-semibold text-red-700 dark:text-red-400' : 'text-stone-600 dark:text-stone-400'}`}>
+                      {row.detail}
+                    </span>
+                  </span>
+                  {row.onClick && <ChevronRight className="h-5 w-5 shrink-0 text-stone-500" />}
+                </>
+              );
+              return (
+                <li key={row.id}>
+                  {row.onClick ? (
+                    <button type="button" onClick={row.onClick} className="flex w-full items-center gap-4 py-3.5 text-left cursor-pointer">
+                      {content}
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-4 py-3.5">{content}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <div className="space-y-4 px-3 sm:px-5 lg:px-0">
+          {/* Invitación discreta y honesta a iniciar sesión con Google (solo si es invitado) */}
+          {!isAuthenticated && (
+            <div className="px-4 sm:px-5 py-3.5 rounded-2xl bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100">
+                  {isEn ? 'Save your pet in the cloud' : 'Guarda a tu mascota en la nube'}
+                </p>
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  {isEn
+                    ? 'Sign in with Google to sync across devices and activate a 15-day free Pro trial (no card required).'
+                    : 'Inicia sesión con Google para sincronizar tus datos y activar 15 días de prueba Pro gratis (sin tarjeta).'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onGoToSignIn}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Continue with Google' : 'Continuar con Google'}</span>
               </button>
-            );
-          })}
+            </div>
+          )}
+
+          {/* Bloque 2: Checklist opcional "Primeros pasos" (solo con mascota real, descartable) */}
+          {showChecklist && (
+            <section className="rounded-2xl bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 overflow-hidden">
+              <div className="px-4 sm:px-6 py-3.5 border-b border-stone-900/8 dark:border-white/10 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 break-words">
+                    {isEn ? `First steps with ${profile.name}` : `Primeros pasos con ${profile.name}`}
+                  </h2>
+                  <span className="font-tabular text-2xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full shrink-0">
+                    {completedCount}/{checklistItems.length}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissChecklist}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer shrink-0"
+                >
+                  <span>{isEn ? 'Hide' : 'Ocultar'}</span>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="divide-y divide-stone-900/8 dark:divide-white/10">
+                {checklistItems.map((item) => {
+                  const isDone = completedSteps[item.id];
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => markStepAndNavigate(item.id, item.tab)}
+                      className="w-full px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-stone-50/80 dark:hover:bg-stone-800/40 transition-colors cursor-pointer group"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        {isDone ? (
+                          <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                        ) : (
+                          <Circle className="w-4.5 h-4.5 text-stone-300 dark:text-stone-600 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 shrink-0 mt-0.5 transition-colors" />
+                        )}
+                        <div className="min-w-0">
+                          <p
+                            className={`text-xs sm:text-sm font-semibold ${
+                              isDone
+                                ? 'line-through text-stone-400 dark:text-stone-500'
+                                : 'text-stone-800 dark:text-stone-100'
+                            }`}
+                          >
+                            {item.title}
+                          </p>
+                          <p className="text-2xs sm:text-xs text-stone-500 dark:text-stone-400 break-words">
+                            {item.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 shrink-0 transition-colors" />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <button
+            type="button"
+            onClick={handleStartTour}
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 cursor-pointer"
+          >
+            <Compass className="h-4.5 w-4.5 text-emerald-700 dark:text-emerald-400" />
+            <span>{isEn ? 'Take the guided tour' : 'Hacer el recorrido guiado'}</span>
+          </button>
         </div>
-      </section>
+      </div>
     </div>
   );
 };

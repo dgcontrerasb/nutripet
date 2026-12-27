@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { auth } from './lib/firebase';
 import { PetProfile, CalculationResult, BreedInfo, AppTab } from './types';
+import { resizePetPhoto } from './utils/petPhoto';
 import { GUEST_PET_IDS_KEY } from './utils/guestPets';
 import { calculatePetNutrition, getMixedBreedId, POPULAR_BREEDS, getSuggestedIdealWeight } from './data';
 import { DEMO_PET_PROFILE, DEMO_REMINDERS } from './data/demoPet';
@@ -267,6 +268,16 @@ export default function App() {
 
   const handleSelectTab = setActiveTab;
 
+  // En Inicio (celular) la cabecera flota sobre la foto y vuelve a ser blanca al bajar
+  const [isScrolled, setIsScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 210);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const isOverHero = activeTab === 'home' && !isScrolled;
+
   const [calculatorSubTab, setCalculatorSubTab] = useState<'budget' | 'biometrics' | 'breed'>('budget');
   const [demoDietPreview, setDemoDietPreview] = useState<'kibble' | 'mixed' | 'barf'>('kibble');
   const [weightInputText, setWeightInputText] = useState<string>(() =>
@@ -401,40 +412,10 @@ export default function App() {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_WIDTH = 256;
-        const MAX_HEIGHT = 256;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height) {
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
-          }
-        } else {
-          if (height > MAX_HEIGHT) {
-            width *= MAX_HEIGHT / height;
-            height = MAX_HEIGHT;
-          }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.5);
-          setProfile(prev => ({ ...prev, photoUrl: compressedBase64 }));
-        }
-      };
-      img.src = event.target?.result as string;
-    };
-    reader.readAsDataURL(file);
+    e.target.value = '';
+    resizePetPhoto(file)
+      .then(photoUrl => setProfile(prev => ({ ...prev, photoUrl })))
+      .catch(() => alert(isEn ? 'We couldn’t read that photo. Try another one.' : 'No pudimos leer esa foto. Prueba con otra.'));
   };
 
   const removePhoto = () => {
@@ -510,12 +491,13 @@ export default function App() {
     >
 
       {/* Cabecera Superior Pegajosa Única */}
-      <header className="sticky top-0 left-0 right-0 z-40 w-full no-print shadow-xs bg-white dark:bg-stone-900">
+      <header className={`sticky top-0 left-0 right-0 z-40 w-full no-print ${isOverHero ? 'lg:shadow-xs lg:bg-white lg:dark:bg-stone-900' : 'shadow-xs bg-white dark:bg-stone-900'}`}>
         <PetHeaderBar
           onOpenSubscriptionModal={() => setShowSubscriptionModal(true)}
           onOpenAdminModal={() => setShowAdminModal(true)}
           darkMode={darkMode}
           onToggleDarkMode={handleToggleDarkMode}
+          floating={isOverHero}
         />
       </header>
 
@@ -535,7 +517,7 @@ export default function App() {
         </div>
 
         {/* Contenido Principal con Respiro Armónico y Micro-Transición Editorial */}
-        <main className="flex-grow flex-1 w-full px-3 sm:px-5 lg:pl-3 lg:pr-6 pt-2 sm:pt-3 pb-4 lg:pb-6 overflow-x-hidden">
+        <main className={`flex-grow flex-1 w-full lg:pl-3 lg:pr-6 pb-4 lg:pb-6 overflow-x-hidden ${activeTab === 'home' ? 'max-lg:-mt-16 lg:pt-3' : 'px-3 sm:px-5 pt-2 sm:pt-3'}`}>
           <div key={activeTab} className="section-transition w-full space-y-3 sm:space-y-4">
           {/* VISTA 0: PANTALLA DE INICIO / HOY */}
           {activeTab === 'home' && (
@@ -553,6 +535,7 @@ export default function App() {
               onOpenQuickCreatePet={openQuickCreatePet}
               onOpenBiometricsEditor={handleOpenBiometricsEditor}
               onGoToSignIn={() => navigate(signInPath)}
+              onPhotoUpload={handlePhotoUpload}
             />
           )}
 

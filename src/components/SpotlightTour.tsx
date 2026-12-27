@@ -579,7 +579,9 @@ export const SpotlightTour: React.FC<Props> = ({
           const availableHeight = window.innerHeight - 240;
           const targetCenterY = 80 + Math.max(0, availableHeight / 2);
           const currentCenterY = rect.top + rect.height / 2;
-          const diff = currentCenterY - targetCenterY;
+          // Si no cabe entera, se alinea por arriba para que el título no quede tapado por la cabecera
+          const topOffset = rect.top - 76;
+          const diff = Math.min(currentCenterY - targetCenterY, topOffset);
 
           // Inmediatamente mostrar el recuadro sobre el elemento sin demora ni parpadeo
           setTargetRect(rect);

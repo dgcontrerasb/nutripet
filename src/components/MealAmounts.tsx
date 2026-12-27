@@ -2,7 +2,7 @@ import React from 'react';
 import type { CalculationResult } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { formatPortion } from '../utils/units';
-import { DietKind, getMealPlan, PlannedMeal } from '../utils/mealPlan';
+import { DietKind, getDailyTotals, getMealPlan, PlannedMeal } from '../utils/mealPlan';
 
 interface MealAmountsProps {
   result: CalculationResult;
@@ -14,7 +14,6 @@ interface MealAmountsProps {
 export const MealAmounts: React.FC<MealAmountsProps> = ({ result, diet, compact = false }) => {
   const { lang, isEn } = useLanguage();
   const plan = getMealPlan(result, diet);
-  const natural = result.barfBreakdown?.totalGrams ?? 0;
   const foodName = (food: PlannedMeal['food']) =>
     food === 'kibble' ? (isEn ? 'kibble' : 'de croquetas') : (isEn ? 'natural food' : 'de comida natural');
 
@@ -48,9 +47,7 @@ export const MealAmounts: React.FC<MealAmountsProps> = ({ result, diet, compact 
       <p className="text-xs text-stone-600 dark:text-stone-300">
         {isEn ? `${plan.length} meals a day · Daily total: ` : `${plan.length} comidas al día · Total del día: `}
         <strong className="font-tabular">
-          {diet === 'mixed'
-            ? `${formatPortion(Math.round(result.kibbleDailyGrams * 0.5), lang)} + ${formatPortion(Math.round(natural * 0.5), lang)}`
-            : formatPortion(diet === 'barf' ? natural : result.kibbleDailyGrams, lang)}
+          {getDailyTotals(result, diet).map(({ grams }) => formatPortion(grams, lang)).join(' + ')}
         </strong>
       </p>
     </div>

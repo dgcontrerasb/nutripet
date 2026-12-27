@@ -25,3 +25,14 @@ export function getMealPlan(result: CalculationResult, diet: DietKind): PlannedM
       : { food: 'natural' as const, grams: Math.round(naturalGrams) }
   );
 }
+
+/** Gramos de todo el día por alimento. No es la suma de las comidas: esas van redondeadas una a una. */
+export function getDailyTotals(result: CalculationResult, diet: DietKind): PlannedMeal[] {
+  const natural = result.barfBreakdown?.totalGrams ?? 0;
+  if (diet === 'kibble') return [{ food: 'kibble', grams: result.kibbleDailyGrams }];
+  if (diet === 'barf') return [{ food: 'natural', grams: natural }];
+  return [
+    { food: 'kibble', grams: Math.round(result.kibbleDailyGrams * 0.5) },
+    { food: 'natural', grams: Math.round(natural * 0.5) }
+  ];
+}
