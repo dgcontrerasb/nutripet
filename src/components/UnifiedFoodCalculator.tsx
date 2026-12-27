@@ -1,27 +1,18 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-  Sparkles,
-  Calendar,
-  CheckCircle2,
-  Droplets,
-  SlidersHorizontal,
-  ChevronDown
-} from 'lucide-react';
-import { AnimatedCounter } from './AnimatedCounter';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { CountryFlag, FlagCode } from './CountryFlag';
+import { FoodPicture } from './FoodPicture';
 import { useLanguage } from '../context/LanguageContext';
-import { displayPortionValue, portionUnit, weightUnit, KG_TO_LB } from '../utils/units';
+import type { CalculationResult } from '../types';
+import { getDailyTotals, type DietKind } from '../utils/mealPlan';
+import { FRESH_PARTS, FreshBreakdown, FreshPart, FreshSource, daysOfFood, homeCostPerDay, packCostPerDay } from '../utils/foodCost';
+import { KG_TO_LB, formatPortion, weightUnit } from '../utils/units';
 
 interface Props {
-  dailyGrams?: number;
-  kibbleDailyGrams?: number;
-  barfDailyGrams?: number;
   petName: string;
-  petType?: 'dog' | 'cat';
-  selectedDiet?: 'kibble' | 'mixed' | 'barf';
-  onDietChange?: (diet: 'kibble' | 'mixed' | 'barf') => void;
-  /** Distilled layout: zero card-in-card, omits redundant ration hero when shown above. */
-  distilled?: boolean;
+  petType: 'dog' | 'cat';
+  result: CalculationResult;
+  diet: DietKind;
 }
 
 interface CurrencyConfig {
@@ -124,571 +115,490 @@ function detectRegionCurrency(available: Record<string, CurrencyConfig>, fallbac
 
 const BAG_SIZES_ES = [3, 8, 12, 15, 18, 20];
 const BAG_SIZES_EN = [6, 15, 25, 30, 35, 40];
-const BATCH_SIZES_ES = [2, 5, 10, 15, 20];
-const BATCH_SIZES_EN = [5, 10, 20, 30, 40];
+const PACK_SIZES_ES = [0.5, 1, 2, 5];
+const PACK_SIZES_EN = [1, 2, 5, 10];
+const DAYS_PER_MONTH = 30.4;
+const PRICES_STORAGE_KEY = 'nutripet_food_prices_v1';
+const SHOPPING_DAYS = [7, 15, 30];
 
-export const UnifiedFoodCalculator: React.FC<Props> = ({
-  dailyGrams,
-  kibbleDailyGrams,
-  barfDailyGrams,
-  petName,
-  selectedDiet = 'kibble',
-  onDietChange,
-  distilled = false
-}) => {
+/** Precio de ejemplo de cada parte frente al precio de ejemplo de la comida lista. */
+const EXAMPLE_PART_FACTOR: FreshBreakdown = { bones: 0.6, muscle: 1.4, organs: 0.7, veggies: 0.5 };
+
+/** Lo que la persona escribe. Se guarda solo en su dispositivo, por moneda y unidad. */
+interface SavedPrices {
+  bagSize?: number;
+  bagPrices?: Record<string, number>;
+  source?: FreshSource;
+  packSize?: number;
+  packPrices?: Record<string, number>;
+  partPrices?: Partial<FreshBreakdown>;
+}
+
+function loadPrices(key: string): SavedPrices {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PRICES_STORAGE_KEY) || '{}')?.[key];
+    return saved && typeof saved === 'object' ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePrices(key: string, prices: SavedPrices) {
+  try {
+    const all = JSON.parse(localStorage.getItem(PRICES_STORAGE_KEY) || '{}') || {};
+    localStorage.setItem(PRICES_STORAGE_KEY, JSON.stringify({ ...all, [key]: prices }));
+  } catch {
+    // Sin almacenamiento, los precios duran lo que dure la visita
+  }
+}
+
+/** Entiende "180.000", "12,50" o "1,250.75"; sin decimales, todo separador es de miles. */
+function parseAmount(text: string, decimals: number): number {
+  const clean = text.replace(/[^\d.,]/g, '');
+  if (decimals === 0) return Number(clean.replace(/[.,]/g, '')) || 0;
+  const cut = Math.max(clean.lastIndexOf('.'), clean.lastIndexOf(','));
+  if (cut < 0 || clean.length - cut - 1 > 2) return Number(clean.replace(/[.,]/g, '')) || 0;
+  return Number(`${clean.slice(0, cut).replace(/[.,]/g, '')}.${clean.slice(cut + 1)}`) || 0;
+}
+
+const inputClass =
+  'w-full rounded-xl border border-stone-400 dark:border-stone-600 bg-[#ffffff] dark:bg-stone-900 py-2.5 text-base font-bold tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100';
+
+interface AmountInputProps {
+  value: number;
+  onChange: (value: number) => void;
+  label: string;
+  placeholder?: string;
+  symbol?: string;
+  suffix?: string;
+  decimals: number;
+  locale: string;
+  className?: string;
+}
+
+const AmountInput: React.FC<AmountInputProps> = ({ value, onChange, label, placeholder, symbol, suffix, decimals, locale, className = '' }) => {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = value > 0 ? value.toLocaleString(locale, { maximumFractionDigits: decimals }) : '';
+  return (
+    <div className={`relative ${className}`}>
+      {symbol && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-stone-600 dark:text-stone-400">{symbol}</span>}
+      <input
+        type="text"
+        inputMode={decimals ? 'decimal' : 'numeric'}
+        aria-label={label}
+        placeholder={placeholder}
+        value={draft ?? shown}
+        onFocus={e => {
+          setDraft(shown);
+          e.currentTarget.select();
+        }}
+        onChange={e => {
+          setDraft(e.target.value);
+          onChange(parseAmount(e.target.value, decimals));
+        }}
+        onBlur={() => setDraft(null)}
+        onKeyDown={e => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+        }}
+        className={`${inputClass} ${symbol ? 'pl-9' : 'pl-3'} ${suffix ? 'pr-10' : 'pr-3'}`}
+      />
+      {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-stone-600 dark:text-stone-400">{suffix}</span>}
+    </div>
+  );
+};
+
+const pill = (active: boolean) =>
+  `min-h-10 rounded-full border px-3.5 text-sm font-semibold tabular-nums cursor-pointer transition-colors ${
+    active
+      ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+      : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-500'
+  }`;
+
+interface PurchaseProps {
+  sizes: number[];
+  size: number;
+  unit: string;
+  price: number;
+  sizeLabel: string;
+  priceLabel: string;
+  otherLabel: string;
+  symbol: string;
+  decimals: number;
+  locale: string;
+  onSize: (size: number) => void;
+  onPrice: (price: number) => void;
+}
+
+/** Tamaño y precio de algo que se compra por paquete: un saco de croquetas o comida lista. */
+const Purchase: React.FC<PurchaseProps> = ({ sizes, size, unit, price, sizeLabel, priceLabel, otherLabel, symbol, decimals, locale, onSize, onPrice }) => (
+  <div className="space-y-3">
+    <div role="group" aria-label={sizeLabel}>
+      <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">{sizeLabel}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {sizes.map(option => (
+          <button key={option} type="button" aria-pressed={size === option} onClick={() => onSize(option)} className={pill(size === option)}>
+            {option.toLocaleString(locale)} {unit}
+          </button>
+        ))}
+        <AmountInput
+          value={sizes.includes(size) ? 0 : size}
+          onChange={value => value > 0 && onSize(value)}
+          label={otherLabel}
+          suffix={unit}
+          decimals={2}
+          locale={locale}
+          placeholder={otherLabel}
+          className="w-28"
+        />
+      </div>
+    </div>
+    <label className="block">
+      <span className="text-sm font-semibold text-stone-800 dark:text-stone-200">{priceLabel}</span>
+      <AmountInput value={price} onChange={onPrice} label={priceLabel} symbol={symbol} decimals={decimals} locale={locale} className="mt-1.5 max-w-56" />
+    </label>
+  </div>
+);
+
+const heading = 'font-heading text-lg font-extrabold text-stone-900 dark:text-stone-100';
+
+export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, result, diet }) => {
   const { lang, isEn } = useLanguage();
   const currencies = isEn ? CURRENCIES_EN : CURRENCIES_ES;
   const fallbackCurrencyCode = isEn ? 'USD' : 'COP';
-  const initialCurrencyCode = useMemo(
-    () => detectRegionCurrency(currencies, fallbackCurrencyCode),
-    [currencies, fallbackCurrencyCode]
-  );
-
-  const [activeView, setActiveView] = useState<'report' | 'settings'>('report');
-  const [showMoistureTip, setShowMoistureTip] = useState<boolean>(false);
-  const [selectedCurrency, setSelectedCurrency] = useState<string>(initialCurrencyCode);
-  const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState<boolean>(false);
+  const [selectedCurrency, setSelectedCurrency] = useState<string>(() => detectRegionCurrency(currencies, fallbackCurrencyCode));
+  const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
   const currencyMenuRef = useRef<HTMLDivElement>(null);
-  const curr = currencies[selectedCurrency] || currencies[initialCurrencyCode] || currencies[fallbackCurrencyCode];
+  const [shoppingDays, setShoppingDays] = useState(SHOPPING_DAYS[0]);
+
+  // Cada idioma tiene su lista: si la moneda elegida no está, se vuelve a detectar
+  const code = currencies[selectedCurrency] ? selectedCurrency : detectRegionCurrency(currencies, fallbackCurrencyCode);
+  const curr = currencies[code];
+  const unit = weightUnit(lang);
+  const pricesKey = `${code}_${unit}`;
+  const [draftPrices, setDraftPrices] = useState<{ key: string; prices: SavedPrices } | null>(null);
+  const stored = useMemo(() => loadPrices(pricesKey), [pricesKey]);
+  const prices = draftPrices?.key === pricesKey ? draftPrices.prices : stored;
+  const update = (patch: Partial<SavedPrices>) => {
+    const next = { ...prices, ...patch };
+    setDraftPrices({ key: pricesKey, prices: next });
+    savePrices(pricesKey, next);
+  };
 
   useEffect(() => {
+    if (!isCurrencyMenuOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (currencyMenuRef.current && !currencyMenuRef.current.contains(e.target as Node)) {
-        setIsCurrencyMenuOpen(false);
-      }
+      if (!currencyMenuRef.current?.contains(e.target as Node)) setIsCurrencyMenuOpen(false);
     };
-    if (isCurrencyMenuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
+    document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isCurrencyMenuOpen]);
 
-  // Dieta activa
-  const [currentDiet, setCurrentDiet] = useState<'kibble' | 'mixed' | 'barf'>(selectedDiet);
-
-  useEffect(() => {
-    if (selectedDiet) {
-      setCurrentDiet(selectedDiet);
-    }
-  }, [selectedDiet]);
-
-  // Factor de actividad clínica que sí altera el cálculo calórico
-
-  // Parámetros de compra editables en la unidad del idioma activo (kg en ES, lb en EN)
-  const [bagWeightUnitVal, setBagWeightUnitVal] = useState<number>(isEn ? 30 : 15);
-  const [bagPrice, setBagPrice] = useState<number>(curr.defaultKibblePrice);
-  const [freshPricePerUnit, setFreshPricePerUnit] = useState<number>(curr.defaultFreshPricePerUnit);
-  const [freshBatchUnitVal, setFreshBatchUnitVal] = useState<number>(isEn ? 20 : 10);
-
-  useEffect(() => {
-    const nextCurrencies = isEn ? CURRENCIES_EN : CURRENCIES_ES;
-    const nextFallback = isEn ? 'USD' : 'COP';
-    const nextCode = nextCurrencies[selectedCurrency]
-      ? selectedCurrency
-      : detectRegionCurrency(nextCurrencies, nextFallback);
-    const nextCurr = nextCurrencies[nextCode] || nextCurrencies[nextFallback];
-    setSelectedCurrency(nextCode);
-    setBagWeightUnitVal(isEn ? 30 : 15);
-    setFreshBatchUnitVal(isEn ? 20 : 10);
-    setBagPrice(nextCurr.defaultKibblePrice);
-    setFreshPricePerUnit(nextCurr.defaultFreshPricePerUnit);
-  }, [isEn]);
-
   const handleCurrencyChange = (newCode: string) => {
     setSelectedCurrency(newCode);
+    setIsCurrencyMenuOpen(false);
     try {
       localStorage.setItem(CURRENCY_STORAGE_KEY, newCode);
     } catch {
       // ignore storage access issues
     }
-    const target = currencies[newCode];
-    if (target) {
-      setBagPrice(target.defaultKibblePrice);
-      setFreshPricePerUnit(target.defaultFreshPricePerUnit);
-    }
   };
 
-  const baseKibble = Math.max(1, Number(kibbleDailyGrams || dailyGrams || 178));
-  const baseBarf = Math.max(1, Number(barfDailyGrams || Math.round(baseKibble * 2.1)));
+  const decimals = ['USD', 'CAD', 'GBP', 'AUD', 'EUR', 'PLN'].includes(code) ? 2 : 0;
+  const locale = isEn ? 'en-US' : CURRENCY_LOCALE_ES[code] || 'es-CO';
+  const round = (value: number) => Number(value.toFixed(decimals));
+  const gramsPerUnit = isEn ? 1000 / KG_TO_LB : 1000;
+  const money = (value: number) =>
+    `${curr.symbol}${value.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 
-  const calculatedKibbleGrams = Math.round(baseKibble);
-  const calculatedBarfGrams = Math.round(baseBarf);
+  const totals = getDailyTotals(result, diet);
+  const kibbleGrams = totals.find(item => item.food === 'kibble')?.grams ?? 0;
+  const freshGrams = totals.find(item => item.food === 'natural')?.grams ?? 0;
+  const usesKibble = diet !== 'barf';
+  const usesFresh = diet !== 'kibble';
 
-  const mixedKibbleGrams = Math.round(calculatedKibbleGrams * 0.5);
-  const mixedFreshGrams = Math.round(calculatedBarfGrams * 0.5);
+  // Croquetas
+  const defaultBag = isEn ? 30 : 15;
+  const bagSize = prices.bagSize ?? defaultBag;
+  const bagPrice = prices.bagPrices?.[bagSize] ?? round((curr.defaultKibblePrice / defaultBag) * bagSize);
+  const bagDays = Math.max(1, Math.floor(daysOfFood(bagSize * gramsPerUnit, kibbleGrams)));
 
-  const activeDailyKibble = currentDiet === 'kibble' ? calculatedKibbleGrams : currentDiet === 'mixed' ? mixedKibbleGrams : 0;
-  const activeDailyFresh = currentDiet === 'barf' ? calculatedBarfGrams : currentDiet === 'mixed' ? mixedFreshGrams : 0;
+  // Comida natural
+  const source = prices.source ?? 'ready';
+  const packSize = prices.packSize ?? 1;
+  const packPrice = prices.packPrices?.[packSize] ?? round(curr.defaultFreshPricePerUnit * packSize);
+  const packDays = daysOfFood(packSize * gramsPerUnit, freshGrams);
+  const packsPerMonth = Math.ceil((freshGrams * DAYS_PER_MONTH) / (packSize * gramsPerUnit));
+  const partPrice = (part: FreshPart) =>
+    prices.partPrices?.[part] ?? round(curr.defaultFreshPricePerUnit * EXAMPLE_PART_FACTOR[part]);
 
-  const gramsPerDisplayUnit = isEn ? 453.59237 : 1000;
-  const freshPricePerKg = isEn ? freshPricePerUnit * KG_TO_LB : freshPricePerUnit;
+  const breakdown = result.barfBreakdown;
+  const share = breakdown && breakdown.totalGrams > 0 ? freshGrams / breakdown.totalGrams : 0;
+  const parts: FreshBreakdown = {
+    bones: (breakdown?.meatyBonesGrams ?? 0) * share,
+    muscle: (breakdown?.muscleMeatGrams ?? 0) * share,
+    organs: (breakdown?.organsGrams ?? 0) * share,
+    veggies: (breakdown?.vegetablesFruitsGrams ?? 0) * share
+  };
+  const percent = (part: FreshPart) => (freshGrams > 0 ? Math.round((parts[part] / freshGrams) * 100) : 0);
 
-  let durationDaysInt = 0;
-  let durationMonths = 0;
-  let costPerDay = 0;
-  let monthlyBudget = 0;
+  const pricePerKg = Object.fromEntries(FRESH_PARTS.map(part => [part, (partPrice(part) * 1000) / gramsPerUnit])) as FreshBreakdown;
+  const kibbleCost = usesKibble ? packCostPerDay(bagPrice, bagSize * gramsPerUnit, kibbleGrams) : 0;
+  const freshCost = !usesFresh
+    ? 0
+    : source === 'ready'
+      ? packCostPerDay(packPrice, packSize * gramsPerUnit, freshGrams)
+      : homeCostPerDay(parts, pricePerKg, freshGrams);
+  const costPerDay = kibbleCost + freshCost;
 
-  if (currentDiet === 'kibble') {
-    const totalGramsInBag = Math.max(1, bagWeightUnitVal) * gramsPerDisplayUnit;
-    durationDaysInt = Math.max(1, Math.floor(totalGramsInBag / activeDailyKibble));
-    durationMonths = Number((durationDaysInt / 30.4).toFixed(1));
-    costPerDay = Number((bagPrice / durationDaysInt).toFixed(2));
-    monthlyBudget = Number((costPerDay * 30.4).toFixed(2));
-  } else if (currentDiet === 'mixed') {
-    const totalGramsInBag = Math.max(1, bagWeightUnitVal) * gramsPerDisplayUnit;
-    durationDaysInt = Math.max(1, Math.floor(totalGramsInBag / activeDailyKibble));
-    durationMonths = Number((durationDaysInt / 30.4).toFixed(1));
+  const kibbleIsExample = usesKibble && prices.bagPrices?.[bagSize] === undefined;
+  const freshIsExample =
+    usesFresh &&
+    (source === 'ready' ? prices.packPrices?.[packSize] === undefined : FRESH_PARTS.some(part => prices.partPrices?.[part] === undefined));
+  const missingPrice =
+    (usesKibble && bagPrice <= 0) || (usesFresh && (source === 'ready' ? packPrice <= 0 : FRESH_PARTS.some(part => partPrice(part) <= 0)));
 
-    const kibbleCostDay = bagPrice / durationDaysInt;
-    const freshCostDay = (activeDailyFresh / 1000) * freshPricePerKg;
-
-    costPerDay = Number((kibbleCostDay + freshCostDay).toFixed(2));
-    monthlyBudget = Number((costPerDay * 30.4).toFixed(2));
-  } else {
-    const totalFreshGrams = Math.max(1, freshBatchUnitVal) * gramsPerDisplayUnit;
-    durationDaysInt = Math.max(1, Math.floor(totalFreshGrams / activeDailyFresh));
-    durationMonths = Number((durationDaysInt / 30.4).toFixed(1));
-
-    costPerDay = Number(((activeDailyFresh / 1000) * freshPricePerKg).toFixed(2));
-    monthlyBudget = Number((costPerDay * 30.4).toFixed(2));
-  }
-
-  const today = new Date();
   const finishDate = new Date();
-  finishDate.setDate(today.getDate() + durationDaysInt);
+  finishDate.setDate(finishDate.getDate() + bagDays);
+  const finishText = finishDate.toLocaleDateString(isEn ? 'en-US' : 'es-ES', { day: 'numeric', month: 'long' });
+  const days = (value: number) => {
+    const shown = value >= 10 ? Math.floor(value) : Number(value.toFixed(1));
+    return `${shown.toLocaleString(locale)} ${shown === 1 ? (isEn ? 'day' : 'día') : isEn ? 'days' : 'días'}`;
+  };
+  const bulk = (grams: number) => {
+    if (grams < gramsPerUnit) return formatPortion(grams, lang);
+    return `${(grams / gramsPerUnit).toLocaleString(locale, { maximumFractionDigits: 1 })} ${unit}`;
+  };
 
-  const formattedFinishDate = finishDate.toLocaleDateString(isEn ? 'en-US' : 'es-ES', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
-
-  const handleDietSelect = (diet: 'kibble' | 'mixed' | 'barf') => {
-    setCurrentDiet(diet);
-    if (typeof onDietChange === 'function') {
-      onDietChange(diet);
+  const partInfo: Record<FreshPart, { image: string; name: string; examples: string }> = {
+    bones: {
+      image: 'barf_huesos',
+      name: isEn ? 'Raw meaty bones' : 'Huesos carnosos',
+      examples: isEn ? 'Chicken necks or wings. Always raw, never cooked.' : 'Cuellos o alas de pollo. Siempre crudos, nunca cocidos.'
+    },
+    muscle: {
+      image: 'barf_carne',
+      name: isEn ? 'Boneless meat' : 'Carne sin hueso',
+      examples: isEn ? 'Chicken, turkey or beef.' : 'Pollo, pavo o res.'
+    },
+    organs: {
+      image: 'barf_visceras',
+      name: isEn ? 'Organs' : 'Vísceras',
+      examples: isEn ? 'Half liver, half heart or gizzard.' : 'Mitad hígado, mitad corazón o molleja.'
+    },
+    veggies: {
+      image: 'barf_vegetales',
+      name: isEn ? 'Vegetables and fruit' : 'Verduras y fruta',
+      examples: isEn ? 'Pumpkin, carrot or seedless apple, blended.' : 'Auyama, zanahoria o manzana sin semillas, trituradas.'
     }
   };
 
-  const pUnit = portionUnit(lang);
-  const wUnit = weightUnit(lang);
-  const bagSizes = isEn ? BAG_SIZES_EN : BAG_SIZES_ES;
-  const batchSizes = isEn ? BATCH_SIZES_EN : BATCH_SIZES_ES;
-  const costDecimals = ['USD', 'CAD', 'GBP', 'AUD', 'EUR', 'PLN'].includes(curr.code) ? 2 : 0;
-  const priceLocale = isEn ? 'en-US' : (CURRENCY_LOCALE_ES[curr.code] || 'es-CO');
+  const thirdMetric = usesKibble
+    ? { label: isEn ? 'Your bag lasts' : 'El saco dura', value: days(bagDays), note: isEn ? `Until ${finishText}` : `Hasta el ${finishText}` }
+    : source === 'ready'
+      ? {
+          label: isEn ? 'Packs per month' : 'Paquetes al mes',
+          value: packsPerMonth.toLocaleString(locale),
+          note: isEn ? `Each lasts ${days(packDays)}` : `Cada uno dura ${days(packDays)}`
+        }
+      : { label: isEn ? 'Food per month' : 'Comida al mes', value: bulk(freshGrams * DAYS_PER_MONTH), note: isEn ? `${formatPortion(freshGrams, lang)} per day` : `${formatPortion(freshGrams, lang)} al día` };
+
+  const metrics = [
+    { label: isEn ? 'Per month' : 'Al mes', value: money(round(costPerDay * DAYS_PER_MONTH)), note: '' },
+    { label: isEn ? 'Per day' : 'Al día', value: money(round(costPerDay)), note: '' },
+    thirdMetric
+  ];
+  const purchase = { unit, symbol: curr.symbol, decimals, locale, otherLabel: isEn ? 'Other' : 'Otro' };
 
   return (
-    <div
-      className={
-        distilled
-          ? 'bg-white/95 dark:bg-stone-900/90 border border-stone-900/10 dark:border-white/10 rounded-2xl p-4 sm:p-6 space-y-5 transition-all'
-          : 'bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4 transition-all'
-      }
-    >
-
-      {/* Cabecera sin textos cortados */}
-      <div className="flex flex-wrap items-center justify-between pb-3.5 border-b border-stone-900/8 dark:border-white/10 gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {!distilled && (
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4" />
-            </div>
-          )}
-          <div className="min-w-0">
-            <h3 className="font-heading font-extrabold text-sm sm:text-base text-stone-900 dark:text-stone-100 leading-tight">
-              {distilled
-                ? (isEn ? 'Bag Duration & Budget' : 'Duración del Saco y Presupuesto')
-                : (isEn ? 'Nutrition & Budget' : 'Diagnóstico Nutricional')}
-            </h3>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              {isEn ? `Food yield & real cost for ${petName}` : `Rendimiento y costo real de comida para ${petName}`}
-            </p>
-          </div>
-        </div>
-
-        {/* Selector de Moneda con banderas vectoriales SVG */}
-        <div ref={currencyMenuRef} className="relative self-start sm:self-auto shrink-0">
+    <section className="rounded-3xl border border-stone-900/10 dark:border-white/10 bg-[#ffffff] dark:bg-[#161e19] p-4 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="font-heading text-xl font-extrabold leading-tight text-stone-900 dark:text-stone-100">
+          {isEn ? `What ${petName}’s food costs` : `Lo que cuesta la comida de ${petName}`}
+        </h2>
+        <div ref={currencyMenuRef} className="relative shrink-0">
           <button
             type="button"
-            onClick={() => setIsCurrencyMenuOpen((prev) => !prev)}
+            onClick={() => setIsCurrencyMenuOpen(prev => !prev)}
             aria-expanded={isCurrencyMenuOpen}
             aria-haspopup="listbox"
-            className="flex items-center gap-1.5 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 px-2.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
+            aria-label={isEn ? `Currency: ${code}` : `Moneda: ${code}`}
+            className="flex min-h-10 items-center gap-1.5 rounded-xl border border-stone-300 dark:border-stone-700 px-2.5 text-sm font-bold text-stone-800 dark:text-stone-200 cursor-pointer hover:border-stone-500"
           >
-            <CountryFlag code={curr.flagCode} className="w-4 h-3" />
-            <span className="text-2xs font-bold text-stone-500 dark:text-stone-400 uppercase hidden xs:inline">
-              {isEn ? 'Currency:' : 'Moneda:'}
-            </span>
-            <span className="text-2xs font-extrabold text-stone-800 dark:text-stone-200">
-              {curr.code} ({curr.symbol})
-            </span>
-            <ChevronDown className={`w-3.5 h-3.5 text-stone-400 transition-transform ${isCurrencyMenuOpen ? 'rotate-180' : ''}`} />
+            <CountryFlag code={curr.flagCode} className="w-5 h-3.5" />
+            <span>{code}</span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${isCurrencyMenuOpen ? 'rotate-180' : ''}`} />
           </button>
-
           {isCurrencyMenuOpen && (
-            <div
-              role="listbox"
-              className="absolute right-0 top-full mt-1.5 w-36 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 shadow-xl z-40 p-1 space-y-0.5"
-            >
-              {Object.entries(currencies).map(([code, c]) => {
-                const isSelected = code === selectedCurrency;
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => {
-                      handleCurrencyChange(code);
-                      setIsCurrencyMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-2xs font-bold transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold'
-                        : 'text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
-                    }`}
-                  >
-                    <CountryFlag code={c.flagCode} className="w-4 h-3" />
-                    <span>{c.code} ({c.symbol})</span>
-                  </button>
-                );
-              })}
+            <div role="listbox" className="absolute right-0 top-full z-40 mt-1.5 w-36 rounded-xl border border-stone-200 dark:border-stone-700 bg-[#ffffff] dark:bg-stone-900 p-1 shadow-xl">
+              {Object.values(currencies).map(option => (
+                <button
+                  key={option.code}
+                  type="button"
+                  role="option"
+                  aria-selected={option.code === code}
+                  onClick={() => handleCurrencyChange(option.code)}
+                  className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 text-sm font-semibold text-stone-800 dark:text-stone-200 cursor-pointer ${
+                    option.code === code ? 'bg-stone-100 dark:bg-stone-800' : 'hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                  }`}
+                >
+                  <CountryFlag code={option.flagCode} className="w-5 h-3.5" />
+                  <span>{option.code} ({option.symbol})</span>
+                </button>
+              ))}
             </div>
           )}
         </div>
       </div>
 
-      {/* Selector de Esquema de Alimentación (en modo distilled ya vive arriba en la banda protagonista) */}
-      {!distilled && (
-        <div className="grid grid-cols-3 gap-1.5 p-1 bg-stone-100/80 dark:bg-stone-800/80 rounded-xl text-2xs font-bold">
-          <button
-            type="button"
-            onClick={() => handleDietSelect('kibble')}
-            className={`py-2 px-1.5 rounded-lg transition-all text-center break-words cursor-pointer ${
-              currentDiet === 'kibble'
-                ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-            }`}
-          >
-            {isEn ? '🥣 Dry Kibble' : '🥣 Croquetas'}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleDietSelect('mixed')}
-            className={`py-2 px-1.5 rounded-lg transition-all text-center break-words cursor-pointer ${
-              currentDiet === 'mixed'
-                ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-            }`}
-          >
-            {isEn ? '🥩 Mixed Diet' : '🥩 Dieta Mixta'}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleDietSelect('barf')}
-            className={`py-2 px-1.5 rounded-lg transition-all text-center break-words cursor-pointer ${
-              currentDiet === 'barf'
-                ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-            }`}
-          >
-            {isEn ? '🥗 100% Raw/BARF' : '🥗 100% BARF'}
-          </button>
-        </div>
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-[#f4efe6] dark:bg-[#1c241f] p-4 sm:grid-cols-3" aria-live="polite">
+        {metrics.map(({ label, value, note }, index) => (
+          <div key={label} className={index === 2 ? 'col-span-2 border-t border-stone-900/10 dark:border-white/10 pt-3 sm:col-span-1 sm:border-0 sm:pt-0' : ''}>
+            <dt className="text-sm text-stone-700 dark:text-stone-300">{label}</dt>
+            <dd className="font-heading text-2xl font-extrabold leading-tight tabular-nums text-stone-900 dark:text-stone-100">{value}</dd>
+            {note && <dd className="text-sm text-stone-700 dark:text-stone-300">{note}</dd>}
+          </div>
+        ))}
+      </dl>
+
+      {(missingPrice || kibbleIsExample || freshIsExample) && (
+        <p className="mt-3 border-l-2 border-amber-500 pl-3 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+          {missingPrice
+            ? (isEn ? 'A price is missing, so the real cost is higher.' : 'Falta un precio, así que el costo real es mayor.')
+            : (isEn ? 'These are sample prices. Enter what you pay to see your real cost.' : 'Son precios de ejemplo. Escribe lo que pagas tú para ver tu costo real.')}
+        </p>
       )}
-{/* VISTA 1: REPORTE PRINCIPAL */}
-      {activeView === 'report' ? (
-        <div className="space-y-4 animate-fade-in">
 
-          {/* Ración Diaria: 100% Croquetas */}
-          {!distilled && currentDiet === 'kibble' && (
-            <div className="py-2.5 px-3 sm:p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between">
-              <div>
-                <span className="text-2xs uppercase font-bold text-emerald-800 dark:text-emerald-300 block">
-                  {isEn ? 'Total Daily Portion' : 'Ración Diaria Total'}
-                </span>
-                <div className="text-lg sm:text-2xl font-black text-emerald-950 dark:text-emerald-200 tabular-nums leading-tight">
-                  <AnimatedCounter value={displayPortionValue(activeDailyKibble, lang)} decimals={isEn ? 1 : 0} />{' '}
-                  <span className="text-2xs sm:text-xs font-normal text-stone-500 font-sans">
-                    {isEn
-                      ? `${pUnit} / day (2 meals of ${displayPortionValue(activeDailyKibble / 2, lang)} ${pUnit})`
-                      : `${pUnit} / día (2 tomas de ${Math.round(activeDailyKibble / 2)}${pUnit})`}
-                  </span>
-                </div>
-              </div>
-              <div className="text-right shrink-0">
-                <span className="text-2xs text-stone-400 block">{isEn ? 'Bag size' : 'Saco comprado'}</span>
-                <span className="text-xs sm:text-sm font-bold tabular-nums text-stone-800 dark:text-stone-200">{bagWeightUnitVal} {wUnit}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Ración Diaria: Dieta Mixta Compacta (Ahorro del 50% de alto en móvil) */}
-          {!distilled && currentDiet === 'mixed' && (
-            <div className="grid grid-cols-2 gap-2">
-              <div className="py-2 px-2.5 sm:p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 text-center flex flex-col justify-center">
-                <span className="text-2xs font-bold text-emerald-800 dark:text-emerald-300 block uppercase tracking-tight">
-                  {isEn ? '🥣 Kibble (50%)' : '🥣 Croquetas (50%)'}
-                </span>
-                <div className="my-0.5 leading-none">
-                  <span className="text-base sm:text-xl font-black text-stone-900 dark:text-stone-100 tabular-nums">
-                    <AnimatedCounter value={displayPortionValue(activeDailyKibble, lang)} decimals={isEn ? 1 : 0} />
-                  </span>
-                  <span className="text-2xs sm:text-xs font-bold text-stone-600 dark:text-stone-300 ml-1">
-                    {pUnit} / {isEn ? 'day' : 'día'}
-                  </span>
-                </div>
-                <span className="text-2xs text-stone-500 leading-none">{isEn ? 'Dry food' : 'Pienso seco'}</span>
-              </div>
-
-              <div className="py-2 px-2.5 sm:p-3 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 text-center flex flex-col justify-center">
-                <span className="text-2xs font-bold text-stone-700 dark:text-stone-300 block uppercase tracking-tight">
-                  {isEn ? '🥩 Fresh Meat (50%)' : '🥩 Carne Fresca (50%)'}
-                </span>
-                <div className="my-0.5 leading-none">
-                  <span className="text-base sm:text-xl font-black text-stone-900 dark:text-stone-100 tabular-nums">
-                    <AnimatedCounter value={displayPortionValue(activeDailyFresh, lang)} decimals={isEn ? 1 : 0} />
-                  </span>
-                  <span className="text-2xs sm:text-xs font-bold text-stone-600 dark:text-stone-300 ml-1">
-                    {pUnit} / {isEn ? 'day' : 'día'}
-                  </span>
-                </div>
-                <span className="text-2xs text-stone-500 leading-none">{isEn ? 'Whole food' : 'Comida natural'}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Ración Diaria: 100% BARF */}
-          {!distilled && currentDiet === 'barf' && (
-            <div className="py-2.5 px-3 sm:p-3.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
-              <div>
-                <span className="text-2xs uppercase font-bold text-stone-700 dark:text-stone-300 block">
-                  {isEn ? 'Daily Fresh Portion' : 'Ración Diaria Fresca'}
-                </span>
-                <div className="text-lg sm:text-2xl font-black text-stone-900 dark:text-stone-100 tabular-nums leading-tight">
-                  <AnimatedCounter value={displayPortionValue(activeDailyFresh, lang)} decimals={isEn ? 1 : 0} />{' '}
-                  <span className="text-2xs sm:text-xs font-normal text-stone-500 font-sans">
-                    {isEn
-                      ? `${pUnit} / day (2 meals of ${displayPortionValue(activeDailyFresh / 2, lang)} ${pUnit})`
-                      : `${pUnit} / día (2 tomas de ${Math.round(activeDailyFresh / 2)}${pUnit})`}
-                  </span>
-                </div>
-              </div>
-              <div className="text-right shrink-0">
-                <span className="text-2xs text-stone-400 block">{isEn ? 'Batch size' : 'Lote preparado'}</span>
-                <span className="text-xs sm:text-sm font-bold tabular-nums text-stone-800 dark:text-stone-200">{freshBatchUnitVal} {wUnit}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Selector Rápido del Tamaño de Saco Real */}
-          {currentDiet !== 'barf' ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-2xs text-stone-400 font-semibold shrink-0">{isEn ? 'Your bag:' : 'Tu saco:'}</span>
-              {bagSizes.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => setBagWeightUnitVal(size)}
-                  className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition-all cursor-pointer shrink-0 ${
-                    bagWeightUnitVal === size
-                      ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-2xs'
-                      : 'bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-600 dark:text-stone-300'
-                  }`}
-                >
-                  {size} {wUnit}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-2xs text-stone-400 font-semibold shrink-0">{isEn ? 'Your batch:' : 'Tu lote:'}</span>
-              {batchSizes.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => setFreshBatchUnitVal(size)}
-                  className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition-all cursor-pointer shrink-0 ${
-                    freshBatchUnitVal === size
-                      ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-2xs'
-                      : 'bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-600 dark:text-stone-300'
-                  }`}
-                >
-                  {size} {wUnit}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Métricas de Presupuesto (en modo distilled: fila tipográfica abierta sin card-in-card) */}
-          <div
-            className={
-              distilled
-                ? 'grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x divide-stone-900/10 dark:divide-white/10 py-3 border-y border-stone-900/8 dark:border-white/10'
-                : 'grid grid-cols-3 gap-2'
-            }
-          >
-            <div
-              className={
-                distilled
-                  ? 'sm:pr-5 flex sm:block items-baseline justify-between'
-                  : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center'
-              }
-            >
-              <span className="text-2xs font-bold text-stone-500 dark:text-stone-400 block sm:mb-1">
-                {isEn ? 'Bag Duration' : 'Duración del Saco'}
-              </span>
-              <div className="text-right sm:text-left">
-                <span className={`${distilled ? 'text-xl sm:text-2xl' : 'text-base'} font-extrabold text-stone-900 dark:text-stone-100 tabular-nums block leading-tight`}>
-                  <AnimatedCounter value={durationDaysInt} /> {isEn ? 'days' : 'días'}
-                </span>
-                <span className="text-2xs text-stone-500 dark:text-stone-400">~{durationMonths} {isEn ? 'months' : 'meses'}</span>
-              </div>
-            </div>
-
-            <div
-              className={
-                distilled
-                  ? 'sm:px-5 flex sm:block items-baseline justify-between border-t sm:border-t-0 border-stone-900/8 dark:border-white/10 pt-3 sm:pt-0'
-                  : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center'
-              }
-            >
-              <span className="text-2xs font-bold text-stone-500 dark:text-stone-400 block sm:mb-1">
-                {isEn ? 'Daily Cost' : 'Costo Diario'}
-              </span>
-              <div className="text-right sm:text-left">
-                <span className={`${distilled ? 'text-xl sm:text-2xl text-emerald-700 dark:text-emerald-400' : 'text-base text-stone-900 dark:text-stone-100'} font-extrabold tabular-nums block leading-tight`}>
-                  {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? costPerDay : Math.round(costPerDay)} decimals={costDecimals} locale={priceLocale} />
-                </span>
-                <span className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? 'Est. spend' : 'Gasto diario'}</span>
-              </div>
-            </div>
-
-            <div
-              className={
-                distilled
-                  ? 'sm:pl-5 flex sm:block items-baseline justify-between border-t sm:border-t-0 border-stone-900/8 dark:border-white/10 pt-3 sm:pt-0'
-                  : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center'
-              }
-            >
-              <span className="text-2xs font-bold text-stone-500 dark:text-stone-400 block sm:mb-1">
-                {isEn ? 'Monthly Budget' : 'Presupuesto Mensual'}
-              </span>
-              <div className="text-right sm:text-left">
-                <span className={`${distilled ? 'text-xl sm:text-2xl' : 'text-base'} font-extrabold text-stone-900 dark:text-stone-100 tabular-nums block leading-tight`}>
-                  {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? monthlyBudget : Math.round(monthlyBudget)} decimals={costDecimals} locale={priceLocale} />
-                </span>
-                <span className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? '30.4 days' : '30.4 días'}</span>
-              </div>
-            </div>
+      {usesKibble && (
+        <div className="mt-6">
+          <h3 className={heading}>{isEn ? 'Kibble' : 'Croquetas'}{diet === 'mixed' && <span className="font-sans text-sm font-normal text-stone-600 dark:text-stone-400"> · {formatPortion(kibbleGrams, lang)} {isEn ? 'per day' : 'al día'}</span>}</h3>
+          <div className="mt-2">
+            <Purchase
+              {...purchase}
+              sizes={isEn ? BAG_SIZES_EN : BAG_SIZES_ES}
+              size={bagSize}
+              price={bagPrice}
+              sizeLabel={isEn ? 'Which bag do you buy?' : '¿Qué saco compras?'}
+              priceLabel={isEn ? `Price of the ${bagSize} ${unit} bag` : `Precio del saco de ${bagSize.toLocaleString(locale)} ${unit}`}
+              onSize={size => update({ bagSize: size })}
+              onPrice={price => update({ bagPrices: { ...prices.bagPrices, [bagSize]: price } })}
+            />
           </div>
-
-          {/* Fecha Estimada */}
-          <div className={distilled ? 'text-xs text-stone-600 dark:text-stone-300 flex items-start sm:items-center gap-2' : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 text-2xs text-stone-700 dark:text-stone-300 flex items-center gap-2'}>
-            <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>
-              {isEn ? (
-                <>
-                  Your {currentDiet === 'barf' ? `${freshBatchUnitVal} ${wUnit} batch` : `${bagWeightUnitVal} ${wUnit} bag`} will run out around <strong>{formattedFinishDate}</strong>.
-                </>
-              ) : (
-                <>
-                  {currentDiet === 'barf' ? `El lote de ${freshBatchUnitVal}${wUnit}` : `El saco de ${bagWeightUnitVal}${wUnit}`} se terminará aprox. el <strong>{formattedFinishDate}</strong>.
-                </>
-              )}
-            </span>
-          </div>
-
-          {/* BOTÓN PARA AJUSTAR ACTIVIDAD Y PRECIOS */}
-          <button
-            type="button"
-            onClick={() => setActiveView('settings')}
-            className="w-full py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>{isEn ? 'Adjust Food Prices' : 'Ajustar precios de compra'}</span>
-          </button>
-        </div>
-      ) : (
-
-        /* VISTA 2: PANEL DE AJUSTES CLÍNICOS Y PRECIOS */
-        <div className="space-y-4 animate-fade-in">
-          {/* Precios de Compra */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className="space-y-1">
-              <label className="text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                {isEn ? `Kibble Bag Price (${curr.code})` : `Precio Saco Croquetas (${curr.code})`}
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400">{curr.symbol}</span>
-                <input
-                  type="number"
-                  value={bagPrice || ''}
-                  onChange={(e) => setBagPrice(Math.max(0, Number(e.target.value)))}
-                  className="w-full h-10 pl-7 pr-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold tabular-nums text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                {isEn ? `Fresh Meat per lb (${curr.code})` : `Precio x Kilo Carne Fresca (${curr.code})`}
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400">{curr.symbol}</span>
-                <input
-                  type="number"
-                  step={isEn ? '0.1' : '1'}
-                  value={freshPricePerUnit || ''}
-                  onChange={(e) => setFreshPricePerUnit(Math.max(0, Number(e.target.value)))}
-                  className="w-full h-10 pl-7 pr-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold tabular-nums text-xs"
-                />
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setActiveView('report')}
-            className="w-full py-2.5 rounded-xl bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 font-black text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>{isEn ? 'Apply Changes & View Report' : 'Aplicar Cambios y Ver Reporte'}</span>
-          </button>
         </div>
       )}
 
-      {/* Nota didáctica bajo demanda (revelación progresiva, sin caja anidada) */}
-      <div className="pt-3 border-t border-stone-900/8 dark:border-white/10">
-        <button
-          type="button"
-          onClick={() => setShowMoistureTip((prev) => !prev)}
-          aria-expanded={showMoistureTip}
-          className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition-colors cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Droplets className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>
-              {isEn ? 'Why do kibble and BARF weights differ?' : '¿Por qué varían los gramos entre croquetas y BARF?'}
-            </span>
-          </span>
-          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${showMoistureTip ? 'rotate-180' : ''}`} />
-        </button>
-        {showMoistureTip && (
-          <p className="mt-2 text-xs text-stone-600 dark:text-stone-400 leading-relaxed pl-5 animate-fade-in">
-            {isEn ? (
-              <>
-                Dry kibble holds only <strong>8–10% moisture</strong> (concentrated calories), while fresh raw/cooked food is <strong>70–75% natural moisture</strong>. That’s why a fresh meal weighs more to deliver the exact same energy.
-              </>
-            ) : (
-              <>
-                Las croquetas contienen <strong>8–10% de agua</strong> (energía deshidratada), mientras que la comida natural tiene <strong>70–75% de agua biológica</strong>. Por eso el plato fresco pesa más para aportar la misma energía.
-              </>
+      {usesFresh && (
+        <div className={`mt-6 ${usesKibble ? 'border-t border-stone-200 dark:border-stone-800 pt-6' : ''}`}>
+          <h3 className={heading}>{diet === 'barf' ? (isEn ? 'Raw food (BARF)' : 'Comida cruda (BARF)') : isEn ? 'Natural food' : 'Comida natural'}<span className="font-sans text-sm font-normal text-stone-600 dark:text-stone-400"> · {formatPortion(freshGrams, lang)} {isEn ? 'per day' : 'al día'}</span></h3>
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-[#f4efe6] dark:bg-stone-800 p-1" role="group" aria-label={isEn ? 'How do you get it?' : '¿Cómo la consigues?'}>
+            {([
+              ['ready', isEn ? 'I buy it ready' : 'La compro lista'],
+              ['home', isEn ? 'I make it at home' : 'La preparo en casa']
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={source === id}
+                onClick={() => update({ source: id })}
+                className={`min-h-11 rounded-xl px-2 text-sm font-bold leading-tight cursor-pointer transition-colors ${
+                  source === id
+                    ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-2xs'
+                    : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {source === 'ready' && (
+            <div className="mt-4">
+              <Purchase
+                {...purchase}
+                sizes={isEn ? PACK_SIZES_EN : PACK_SIZES_ES}
+                size={packSize}
+                price={packPrice}
+                sizeLabel={isEn ? 'How much is in each pack?' : '¿De cuánto es cada paquete?'}
+                priceLabel={isEn ? `Price of the ${packSize} ${unit} pack` : `Precio del paquete de ${packSize.toLocaleString(locale)} ${unit}`}
+                onSize={size => update({ packSize: size })}
+                onPrice={price => update({ packPrices: { ...prices.packPrices, [packSize]: price } })}
+              />
+              <p className="mt-3 text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+                {usesKibble && (isEn ? `You need about ${packsPerMonth} packs per month. ` : `Necesitas unos ${packsPerMonth} paquetes al mes. `)}
+                {isEn
+                  ? 'Look for “complete food” on the label. If it says “complementary”, it does not cover everything on its own.'
+                  : 'Busca “alimento completo” en la etiqueta. Si dice “complementario”, no cubre todo por sí solo.'}
+              </p>
+            </div>
+          )}
+
+          <div className="mt-6">
+            <h4 className="text-base font-extrabold text-stone-900 dark:text-stone-100">{isEn ? 'It is not just meat' : 'No es solo carne'}</h4>
+            <p className="mt-0.5 text-sm text-stone-700 dark:text-stone-300">
+              {source === 'ready'
+                ? (isEn ? `This is what a day of ${petName}’s BARF food contains.` : `Esto lleva un día de comida BARF de ${petName}.`)
+                : (isEn ? `Enter what you pay per ${unit} for each part.` : 'Escribe lo que pagas por kilo de cada parte.')}
+            </p>
+            <ul className="mt-2 divide-y divide-stone-200 dark:divide-stone-800">
+              {FRESH_PARTS.map(part => (
+                <li key={part} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:flex-nowrap">
+                  <FoodPicture foodId={partInfo[part].image} className="h-16 w-16 shrink-0 rounded-2xl bg-[#f4efe6] dark:bg-[#1c241f] p-1" />
+                  <div className="min-w-0 flex-1 basis-40">
+                    <p className="text-base font-bold leading-snug text-stone-900 dark:text-stone-100">{partInfo[part].name}</p>
+                    <p className="text-sm font-semibold tabular-nums text-stone-800 dark:text-stone-200">
+                      {formatPortion(parts[part], lang)} {isEn ? 'per day' : 'al día'} · {percent(part)}%
+                    </p>
+                    <p className="text-sm leading-snug text-stone-600 dark:text-stone-400">{partInfo[part].examples}</p>
+                  </div>
+                  {source === 'home' && (
+                    <AmountInput
+                      value={partPrice(part)}
+                      onChange={price => update({ partPrices: { ...prices.partPrices, [part]: price } })}
+                      label={isEn ? `Price per ${unit}: ${partInfo[part].name}` : `Precio por kilo: ${partInfo[part].name}`}
+                      symbol={curr.symbol}
+                      suffix={`/${unit}`}
+                      decimals={decimals}
+                      locale={locale}
+                      className="ml-19 w-40 sm:ml-0"
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+            {petType === 'cat' && (
+              <p className="mt-1 border-l-2 border-amber-500 pl-3 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+                {isEn
+                  ? 'The remaining 5% is for the supplements your veterinarian prescribes. Cats need taurine: do not feed only this without their guidance.'
+                  : 'El 5% que falta es para los suplementos que indique tu veterinario. Los gatos necesitan taurina: no les des solo esto sin su guía.'}
+              </p>
             )}
-          </p>
-        )}
-      </div>
+          </div>
 
-    </div>
+          {source === 'home' && (
+            <div className="mt-5 rounded-2xl border border-stone-200 dark:border-stone-800 p-4">
+              <h4 className="text-base font-extrabold text-stone-900 dark:text-stone-100">{isEn ? 'Shopping list' : 'Lista de compras'}</h4>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={isEn ? 'For how many days' : 'Para cuántos días'}>
+                {SHOPPING_DAYS.map(option => (
+                  <button key={option} type="button" aria-pressed={shoppingDays === option} onClick={() => setShoppingDays(option)} className={pill(shoppingDays === option)}>
+                    {option} {isEn ? 'days' : 'días'}
+                  </button>
+                ))}
+              </div>
+              <ul className="mt-3 space-y-1.5 text-base text-stone-800 dark:text-stone-200">
+                {FRESH_PARTS.map(part => (
+                  <li key={part} className="flex justify-between gap-4">
+                    <span>{partInfo[part].name}</span>
+                    <strong className="shrink-0 tabular-nums">{bulk(parts[part] * shoppingDays)}</strong>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 flex justify-between gap-4 border-t border-stone-200 dark:border-stone-800 pt-3 text-base font-extrabold text-stone-900 dark:text-stone-100">
+                <span>{isEn ? 'Approximate cost' : 'Costo aproximado'}</span>
+                <span className="tabular-nums">{money(round(freshCost * shoppingDays))}</span>
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 };

@@ -102,8 +102,6 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
   onSelectTab
 }) => {
   const petLabel = profile.name.trim() || (isEn ? 'my pet' : 'mi mascota');
-  const kibbleDaily = result.kibbleDailyGrams;
-  const barfDaily = result.barfBreakdown?.totalGrams || Math.round(kibbleDaily * 2.1);
   const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
   // Mismo redondeo que en Inicio
   const waterText = isEn
@@ -122,7 +120,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
   return (
     <div className="w-full max-w-7xl mx-auto animate-fade-in space-y-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start xl:gap-4 xl:space-y-0">
       {/* En pantallas anchas: la cantidad a la izquierda y el resto a la derecha */}
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-4 xl:sticky xl:top-20">
         {/* 1. RACIÓN: franja clara con el nombre y hoja blanca con la cantidad */}
         <PageSheet
           id="print-pet-sheet"
@@ -276,7 +274,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
       <div className="min-w-0 space-y-4">
         <div className="grid grid-cols-3 gap-1 rounded-2xl bg-[#e6dfd2] dark:bg-stone-800 p-1 no-print" role="group" aria-label={isEn ? 'Calculator sections' : 'Secciones de calculadora'}>
           {([
-            ['budget', isEn ? 'Bag & cost' : 'Saco y gasto'],
+            ['budget', activeDiet === 'barf' ? (isEn ? 'Cost' : 'Gasto') : isEn ? 'Bag & cost' : 'Saco y gasto'],
             ['biometrics', isEn ? 'Pet details' : 'Sus datos'],
             ['breed', isEn ? 'Breed & switch' : 'Raza y cambio']
           ] as const).map(([id, label]) => (
@@ -303,15 +301,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           {/* SUB-VISTA 1: PRESUPUESTO Y SACO (DISTILLED, CERO CARD-IN-CARD) */}
           {calculatorSubTab === 'budget' && (
             <div id="unified-food-calculator-section" className="animate-fade-in">
-              <UnifiedFoodCalculator
-                distilled
-                kibbleDailyGrams={result.kibbleDailyGrams}
-                barfDailyGrams={barfDaily}
-                petName={profile.name}
-                petType={profile.type}
-                selectedDiet={activeDiet}
-                onDietChange={onDietSelectGlobal}
-              />
+              <UnifiedFoodCalculator petName={profile.name} petType={profile.type} result={result} diet={activeDiet} />
             </div>
           )}
 

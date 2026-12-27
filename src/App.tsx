@@ -524,7 +524,7 @@ export default function App() {
         </div>
 
         {/* Contenido Principal con Respiro Armónico y Micro-Transición Editorial */}
-        <main className={`flex-grow flex-1 w-full lg:pl-3 lg:pr-6 pb-4 lg:pb-6 overflow-x-hidden ${activeTab === 'home' ? 'max-lg:-mt-16 lg:pt-3' : 'px-3 sm:px-5 pt-2 sm:pt-3'}`}>
+        <main className={`flex-grow flex-1 w-full lg:pl-3 lg:pr-6 pb-4 lg:pb-6 overflow-x-clip ${activeTab === 'home' ? 'max-lg:-mt-16 lg:pt-3' : 'px-3 sm:px-5 pt-2 sm:pt-3'}`}>
           <div key={activeTab} className="section-transition w-full space-y-3 sm:space-y-4">
           {/* VISTA 0: PANTALLA DE INICIO / HOY */}
           {activeTab === 'home' && (
