@@ -762,26 +762,9 @@ export default function App() {
 
           {/* VISTA 3: SEMÁFORO DE ALIMENTOS TÓXICOS Y SEGUROS */}
           {activeTab === 'foods' && (
-            <div className="w-full max-w-6xl mx-auto space-y-4">
-              <PetProfileHUD profile={profile} result={result} onSelectTab={handleSelectTab} onEditBiometrics={handleOpenBiometricsEditor} />
-
-              <div id="food-traffic-light-container" className="w-full space-y-4">
-                <header className="space-y-1 no-print">
-                  <h1 className="font-editorial text-xl sm:text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-100 leading-tight">
-                    {isEn ? (
-                      <>Food Safety &amp; <span className="italic font-normal text-emerald-700 dark:text-emerald-400">Toxicity Guide</span></>
-                    ) : (
-                      <>Semáforo de <span className="italic font-normal text-emerald-700 dark:text-emerald-400">Alimentos &amp; Toxicidad</span></>
-                    )}
-                  </h1>
-                  <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400">
-                    {isEn
-                      ? `Check in seconds what ${profile.name} can eat safely, what requires caution, and what is lethal.`
-                      : `Consulta en segundos qué puede comer ${profile.name}, qué requiere precaución y qué es letal.`}
-                  </p>
-                </header>
-
-                <FoodTrafficLight />
+            <div className="w-full max-w-6xl mx-auto">
+              <div id="food-traffic-light-container" className="w-full">
+                <FoodTrafficLight profile={profile} isProfileEmpty={isProfileEmpty} isProOrTrial={isProOrTrial} />
               </div>
             </div>
           )}

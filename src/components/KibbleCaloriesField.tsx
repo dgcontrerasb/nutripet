@@ -52,7 +52,7 @@ export const KibbleCaloriesField: React.FC<KibbleCaloriesFieldProps> = ({ value,
           }}
           aria-invalid={invalid}
           aria-describedby="kibble-kcal-help"
-          className="w-16 px-2 py-1 text-center rounded-lg border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 font-tabular font-bold text-stone-900 dark:text-stone-100"
+          className="w-16 px-2 py-1 text-center rounded-lg border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 tabular-nums font-bold text-stone-900 dark:text-stone-100"
         />
         <span>{isEn ? 'kcal per 100 g' : 'kcal por 100 g'}</span>
       </div>

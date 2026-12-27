@@ -4,6 +4,7 @@ import type { CalculationResult, PetProfile } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import type { DietKind } from '../utils/mealPlan';
 import { DietPicker } from './DietPicker';
+import { FoodPlate } from './FoodPlate';
 import { MealAmounts } from './MealAmounts';
 import { KibbleCaloriesField } from './KibbleCaloriesField';
 
@@ -37,7 +38,13 @@ export const RationSummary: React.FC<RationSummaryProps> = ({ profile, result, d
           <span>{isEn ? 'Estimated ration · FEDIAF / NRC guidelines' : 'Ración estimada · guías FEDIAF / NRC'}</span>
         </p>
 
-        <MealAmounts result={result} diet={diet} />
+        <div className="flex items-center justify-between gap-3">
+          <MealAmounts result={result} diet={diet} />
+          <div className={`flex shrink-0 ${diet === 'mixed' ? 'flex-col -space-y-3' : ''}`}>
+            {diet !== 'barf' && <FoodPlate food="kibble" className={diet === 'mixed' ? 'h-24 w-24' : 'h-32 w-32 sm:h-40 sm:w-40'} />}
+            {diet !== 'kibble' && <FoodPlate food="natural" className={diet === 'mixed' ? 'h-24 w-24' : 'h-32 w-32 sm:h-40 sm:w-40'} />}
+          </div>
+        </div>
       </div>
 
       {diet !== 'kibble' && (

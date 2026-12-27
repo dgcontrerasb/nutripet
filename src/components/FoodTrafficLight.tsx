@@ -1,493 +1,373 @@
-import React, { useState, useMemo } from 'react';
-import {
-  Search,
-  ShieldAlert,
-  RotateCcw,
-  X,
-  ChevronDown,
-  AlertOctagon,
-  AlertTriangle,
-  CheckCircle2,
-} from 'lucide-react';
-import { usePets } from '../context/PetContext';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ChevronRight, MapPin, Phone, Search, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { getLocalizedFoods } from '../i18n/foodsEn';
-import { ToxicFood } from '../types';
+import type { PetProfile, ToxicFood } from '../types';
+import { formatWeight } from '../utils/units';
+import { FoodDrawing } from './FoodDrawing';
+import { PageSheet } from './PageSheet';
 
-const normalizeText = (text: string): string => {
-  return (text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+type Level = 'mortal' | 'danger' | 'superfood';
+
+const FOOD_PARAM = 'alimento';
+
+/** Cómo se nombra cada alimento dentro de la frase del veredicto: [español, inglés]. */
+const FOOD_PHRASES: Record<string, [string, string]> = {
+  chocolate: ['chocolate ni cacao', 'chocolate or cocoa'],
+  uvas: ['uvas ni pasas', 'grapes or raisins'],
+  xilitol: ['xilitol', 'xylitol'],
+  masa_cruda: ['masa cruda', 'raw dough'],
+  huesos_cocidos: ['huesos cocidos', 'cooked bones'],
+  nueces_macadamia: ['nueces de macadamia', 'macadamia nuts'],
+  cebolla: ['cebolla, ajo ni puerro', 'onion, garlic or leek'],
+  pan_blanco: ['pan blanco', 'white bread'],
+  queso_lacteos: ['queso o leche', 'cheese or milk'],
+  atun_enlatado: ['atún en lata', 'canned tuna'],
+  embutidos_salchichas: ['embutidos', 'processed meats'],
+  huevo_cocido: ['huevo cocido', 'cooked egg'],
+  pescado_salmon: ['salmón y pescado cocidos', 'cooked salmon and fish'],
+  arroz_blanco: ['arroz blanco cocido', 'cooked white rice'],
+  ahuyama_calabaza: ['ahuyama cocida', 'cooked pumpkin'],
+  manzana: ['manzana sin semillas', 'apple without seeds'],
+  zanahoria: ['zanahoria', 'carrot']
 };
 
-const INITIAL_ROW_LIMIT = 12;
-
-const FOOD_EMOJI_MAP: Record<string, string> = {
-  chocolate: '🍫',
-  uvas: '🍇',
-  xilitol: '🍬',
-  masa_cruda: '🥖',
-  huesos_cocidos: '🦴',
-  nueces_macadamia: '🌰',
-  cebolla: '🧅',
-  pan_blanco: '🍞',
-  queso_lacteos: '🧀',
-  atun_enlatado: '🥫',
-  embutidos_salchichas: '🌭',
-  huevo_cocido: '🥚',
-  pescado_salmon: '🐟',
-  arroz_blanco: '🍚',
-  ahuyama_calabaza: '🎃',
-  manzana: '🍎',
-  zanahoria: '🥕',
+const LEVEL_STYLE: Record<Level, { panel: string; title: string; tile: string }> = {
+  mortal: {
+    panel: 'bg-[#fdeae8] dark:bg-[#3a1a18]',
+    title: 'text-[#9b1c15] dark:text-[#ffb4ac]',
+    tile: 'bg-[#fdeae8] dark:bg-[#3a1a18]'
+  },
+  danger: {
+    panel: 'bg-[#fff1d6] dark:bg-[#35280f]',
+    title: 'text-[#7a4100] dark:text-[#ffd38a]',
+    tile: 'bg-[#fff1d6] dark:bg-[#35280f]'
+  },
+  superfood: {
+    panel: 'bg-[#e7f6ee] dark:bg-[#14301f]',
+    title: 'text-[#0a5f3c] dark:text-[#9be3bd]',
+    tile: 'bg-[#e7f6ee] dark:bg-[#14301f]'
+  }
 };
 
-const getFoodEmoji = (food: ToxicFood): string => {
-  if (FOOD_EMOJI_MAP[food.id]) return FOOD_EMOJI_MAP[food.id];
-  if (food.category === 'mortal') return '☠️';
-  if (food.category === 'danger') return '⚠️';
-  return '🥗';
+/** Palabras con las que se suele anotar la alergia a cada alimento apto. */
+const ALLERGY_WORDS: Record<string, string[]> = {
+  huevo_cocido: ['huevo', 'egg'],
+  pescado_salmon: ['pescado', 'salmon', 'fish'],
+  arroz_blanco: ['arroz', 'rice'],
+  ahuyama_calabaza: ['ahuyama', 'auyama', 'calabaza', 'zapallo', 'pumpkin', 'squash'],
+  manzana: ['manzana', 'apple'],
+  zanahoria: ['zanahoria', 'carrot']
 };
 
-export const FoodTrafficLight: React.FC = () => {
-  const { activePet } = usePets();
+const normalizeText = (text: string): string =>
+  text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Separa "a, b (c, d) y e" en frases cortas sin partir los paréntesis ni perder texto. */
+const splitSymptoms = (text: string): string[] =>
+  text
+    .replace(/\.\s*$/, '')
+    .split(/,\s*(?![^()]*\))/)
+    .map(part => part.replace(/^(y|and)\s+/i, '').trim())
+    .filter(Boolean)
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1));
+
+const hasAllergy = (food: ToxicFood, allergies?: string): boolean => {
+  const noted = normalizeText(allergies ?? '');
+  return (ALLERGY_WORDS[food.id] ?? []).some(word => noted.includes(word));
+};
+
+/** Un alimento apto deja de serlo si la mascota tiene esa alergia anotada en su ficha. */
+const levelOf = (food: ToxicFood, allergies?: string): Level =>
+  food.category === 'caution' || (food.category === 'superfood' && hasAllergy(food, allergies)) ? 'danger' : food.category;
+
+interface FoodTrafficLightProps {
+  profile: PetProfile;
+  isProfileEmpty: boolean;
+  isProOrTrial: boolean;
+}
+
+export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isProfileEmpty, isProOrTrial }) => {
   const { lang, isEn } = useLanguage();
+  const petName = profile.name.trim() || (isEn ? 'your pet' : 'tu mascota');
 
-  const petType = activePet?.type || 'dog';
-  const petName = activePet?.name || (isEn ? 'your pet' : 'tu mascota');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Level | 'all'>('all');
+  // El alimento abierto va en la dirección: así el botón "atrás" del celular vuelve a la lista
+  const [params, setParams] = useSearchParams();
 
-  const [foodFilter, setFoodFilter] = useState<'all' | 'mortal' | 'danger' | 'superfood'>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isExpandedList, setIsExpandedList] = useState<boolean>(false);
-  const [openFoodIds, setOpenFoodIds] = useState<Record<string, boolean>>({});
+  const foods = useMemo(
+    () => getLocalizedFoods(lang).filter(food => food.appliesTo === 'both' || food.appliesTo === profile.type),
+    [lang, profile.type]
+  );
+  const openFood = foods.find(food => food.id === params.get(FOOD_PARAM));
 
-  const localizedFoods = useMemo(() => getLocalizedFoods(lang), [lang]);
+  const topRef = useRef<HTMLDivElement>(null);
+  const openId = openFood?.id;
+  useEffect(() => {
+    if (openId) topRef.current?.scrollIntoView({ block: 'start' });
+  }, [openId]);
 
-  // Filtrado exclusivo para la especie de la mascota activa
-  const speciesMatchedFoods = useMemo(() => {
-    return localizedFoods.filter((food) => {
-      return food.appliesTo === 'both' || food.appliesTo === petType;
-    });
-  }, [localizedFoods, petType]);
+  const levels: Array<{ id: Level; title: string; short: string }> = [
+    { id: 'mortal', title: isEn ? 'Never give these' : 'Nunca se los des', short: isEn ? 'Lethal' : 'Mortales' },
+    { id: 'danger', title: isEn ? 'Better to avoid' : 'Mejor evitarlos', short: isEn ? 'Avoid' : 'Evitar' },
+    { id: 'superfood', title: isEn ? 'Safe to eat' : 'Sí puede comerlos', short: isEn ? 'Safe' : 'Seguros' }
+  ];
 
-  const counts = useMemo(() => {
-    return {
-      all: speciesMatchedFoods.length,
-      mortal: speciesMatchedFoods.filter((f) => f.category === 'mortal').length,
-      danger: speciesMatchedFoods.filter((f) => f.category === 'danger').length,
-      superfood: speciesMatchedFoods.filter((f) => f.category === 'superfood').length,
-    };
-  }, [speciesMatchedFoods]);
+  const needle = normalizeText(query.trim());
+  const byLevel = foods.filter(food => filter === 'all' || levelOf(food, profile.allergies) === filter);
+  const nameMatches = byLevel.filter(food => normalizeText(food.name).includes(needle));
+  const textMatches = byLevel.filter(
+    food => !nameMatches.includes(food) && normalizeText(`${food.why} ${food.symptoms}`).includes(needle)
+  );
+  const found = needle ? [...nameMatches, ...textMatches] : byLevel;
 
-  const filteredFoods = useMemo(() => {
-    const normalizedQuery = normalizeText(searchQuery.trim());
+  const open = (id: string) => setParams({ [FOOD_PARAM]: id }, { preventScrollReset: true });
+  const close = () => setParams({}, { replace: true });
 
-    return speciesMatchedFoods.filter((food) => {
-      const matchCategory = foodFilter === 'all' || food.category === foodFilter;
-      if (!matchCategory) return false;
+  if (openFood) {
+    return (
+      <div ref={topRef} className="scroll-mt-20">
+        <FoodVerdict food={openFood} profile={profile} petName={petName} isProfileEmpty={isProfileEmpty} canOpenSheet={isProOrTrial} onBack={close} />
+      </div>
+    );
+  }
 
-      if (!normalizedQuery) return true;
-
-      const nameMatch = normalizeText(food.name).includes(normalizedQuery);
-      const whyMatch = normalizeText(food.why).includes(normalizedQuery);
-      const symptomsMatch = normalizeText(food.symptoms).includes(normalizedQuery);
-
-      return nameMatch || whyMatch || symptomsMatch;
-    });
-  }, [speciesMatchedFoods, foodFilter, searchQuery]);
-
-  const visibleFoods = useMemo(() => {
-    if (isExpandedList || searchQuery.trim().length > 0) return filteredFoods;
-    return filteredFoods.slice(0, INITIAL_ROW_LIMIT);
-  }, [filteredFoods, isExpandedList, searchQuery]);
-
-  const remainingCount = Math.max(0, filteredFoods.length - visibleFoods.length);
-  const autoExpandMatch = searchQuery.trim().length > 0 && filteredFoods.length <= 3;
-
-  // Agrupación visual por nivel de riesgo para dar ritmo editorial
-  const groupedSections = useMemo(() => {
-    const order: Array<{
-      key: ToxicFood['category'];
-      title: string;
-      headerTint: string;
-      dot: string;
-    }> = [
-      {
-        key: 'mortal',
-        title: isEn ? 'Lethal · Avoid completely' : 'Mortales · Evitar siempre',
-        headerTint: 'text-red-700 dark:text-red-400',
-        dot: 'bg-red-600 dark:bg-red-500',
-      },
-      {
-        key: 'danger',
-        title: isEn ? 'Caution · Risky or dose-dependent' : 'Precaución · Riesgo o dosis controlada',
-        headerTint: 'text-amber-800 dark:text-amber-300',
-        dot: 'bg-amber-500 dark:bg-amber-400',
-      },
-      {
-        key: 'superfood',
-        title: isEn ? 'Safe & Superfoods · Healthy snacks' : 'Seguros & Superalimentos · Aptos',
-        headerTint: 'text-emerald-800 dark:text-emerald-400',
-        dot: 'bg-emerald-600 dark:bg-emerald-400',
-      },
-    ];
-
-    return order
-      .map((sec) => ({
-        ...sec,
-        items: visibleFoods.filter((f) => f.category === sec.key),
-      }))
-      .filter((sec) => sec.items.length > 0);
-  }, [visibleFoods, isEn]);
-
-  const toggleFoodRow = (id: string) => {
-    setOpenFoodIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const handleResetFilters = () => {
-    setSearchQuery('');
-    setFoodFilter('all');
-    setIsExpandedList(false);
-    setOpenFoodIds({});
-  };
-
-  const getCategoryMeta = (category: ToxicFood['category']) => {
-    if (category === 'mortal') {
-      return {
-        icon: <AlertOctagon className="w-3.5 h-3.5" />,
-        iconBox: 'bg-red-50/90 border-red-200/70 dark:bg-red-950/60 dark:border-red-900/60',
-        statusDot: 'bg-red-600 dark:bg-red-500',
-        badge: 'bg-red-50 text-red-700 border-red-200/80 dark:bg-red-950/60 dark:text-red-300 dark:border-red-900/60',
-        openRowBg: 'bg-red-50/45 dark:bg-red-950/20',
-        levelText: 'text-red-700 dark:text-red-400',
-        secondLabel: isEn ? 'Toxicity symptoms' : 'Síntomas de intoxicación',
-      };
-    }
-    if (category === 'danger') {
-      return {
-        icon: <AlertTriangle className="w-3.5 h-3.5" />,
-        iconBox: 'bg-amber-50/90 border-amber-200/70 dark:bg-amber-950/60 dark:border-amber-900/60',
-        statusDot: 'bg-amber-500 dark:bg-amber-400',
-        badge: 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900/60',
-        openRowBg: 'bg-amber-50/45 dark:bg-amber-950/20',
-        levelText: 'text-amber-800 dark:text-amber-300',
-        secondLabel: isEn ? 'Caution symptoms' : 'Síntomas de precaución',
-      };
-    }
-    return {
-      icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-      iconBox: 'bg-emerald-50/90 border-emerald-200/70 dark:bg-emerald-950/60 dark:border-emerald-900/60',
-      statusDot: 'bg-emerald-600 dark:bg-emerald-400',
-      badge: 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900/60',
-      openRowBg: 'bg-emerald-50/40 dark:bg-emerald-950/20',
-      levelText: 'text-emerald-700 dark:text-emerald-400',
-      secondLabel: isEn ? 'Nutritional benefits' : 'Beneficios nutricionales',
-    };
+  const row = (food: ToxicFood) => {
+    const style = LEVEL_STYLE[levelOf(food, profile.allergies)];
+    return (
+    <li key={food.id}>
+      <button
+        type="button"
+        onClick={() => open(food.id)}
+        className="flex w-full items-center gap-4 py-2.5 text-left cursor-pointer"
+      >
+        <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl ${style.tile}`}>
+          <FoodDrawing foodId={food.id} className="h-13 w-13" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words">{food.name}</span>
+          <span className={`block text-sm break-words ${style.title}`}>{hasAllergy(food, profile.allergies) ? (isEn ? 'Allergy on record' : 'Alergia registrada') : food.dangerLevel}</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-stone-500" />
+      </button>
+    </li>
+    );
   };
 
   return (
-    <div className="space-y-4">
-      {/* 1. BARRA DE BÚSQUEDA Y FILTROS CON CONTRAPESO VISUAL */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Buscador principal */}
-          <div className="relative flex-1 md:max-w-md">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setIsExpandedList(false);
-              }}
-              placeholder={
-                isEn
-                  ? 'Search food...'
-                  : 'Buscar alimento...'
-              }
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-stone-900/12 dark:border-white/12 bg-white dark:bg-[#161e19] text-stone-900 dark:text-stone-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 placeholder:text-stone-400 shadow-2xs transition-colors"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer"
-                title={isEn ? 'Clear search' : 'Limpiar búsqueda'}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Segmentador de categorías limpio */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+    <PageSheet
+      title={isEn ? `Can ${petName} eat…?` : `¿${petName} puede comer…?`}
+      band={
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-600 dark:text-stone-400" />
+          <input
+            type="text"
+            inputMode="search"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            aria-label={isEn ? 'Search a food' : 'Buscar un alimento'}
+            placeholder={isEn ? 'Type a food' : 'Escribe un alimento'}
+            className="w-full rounded-2xl border border-stone-400 dark:border-stone-600 bg-[#ffffff] dark:bg-[#161e19] py-3.5 pl-12 pr-12 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100"
+          />
+          {query && (
             <button
               type="button"
-              onClick={() => {
-                setFoodFilter('all');
-                setIsExpandedList(false);
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 border ${
-                foodFilter === 'all'
-                  ? 'bg-[#143826] text-white border-[#143826] dark:bg-emerald-700 dark:border-emerald-700 shadow-2xs'
-                  : 'bg-white dark:bg-[#161e19] text-stone-600 dark:text-stone-300 border-stone-900/10 dark:border-white/10 hover:border-stone-900/20'
-              }`}
+              onClick={() => setQuery('')}
+              aria-label={isEn ? 'Clear search' : 'Borrar búsqueda'}
+              className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-stone-700 dark:text-stone-300 cursor-pointer"
             >
-              <span>{isEn ? 'All' : 'Todos'}</span>
-              <span className="opacity-75 font-mono text-2xs font-tabular">{counts.all}</span>
+              <X className="h-5 w-5" />
             </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setFoodFilter('mortal');
-                setIsExpandedList(false);
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 border ${
-                foodFilter === 'mortal'
-                  ? 'bg-red-700 text-white border-red-700 shadow-2xs'
-                  : 'bg-white dark:bg-[#161e19] text-red-700 dark:text-red-300 border-red-200/80 dark:border-red-900/50 hover:bg-red-50/70 dark:hover:bg-red-950/40'
-              }`}
-            >
-              <AlertOctagon className="w-3.5 h-3.5 shrink-0" />
-              <span>{isEn ? 'Lethal' : 'Mortales'}</span>
-              <span className="opacity-75 font-mono text-2xs font-tabular">{counts.mortal}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setFoodFilter('danger');
-                setIsExpandedList(false);
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 border ${
-                foodFilter === 'danger'
-                  ? 'bg-amber-600 text-white border-amber-600 shadow-2xs'
-                  : 'bg-white dark:bg-[#161e19] text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-900/50 hover:bg-amber-50/70 dark:hover:bg-amber-950/40'
-              }`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>{isEn ? 'Caution' : 'Precaución'}</span>
-              <span className="opacity-75 font-mono text-2xs font-tabular">{counts.danger}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setFoodFilter('superfood');
-                setIsExpandedList(false);
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 border ${
-                foodFilter === 'superfood'
-                  ? 'bg-emerald-700 text-white border-emerald-700 shadow-2xs'
-                  : 'bg-white dark:bg-[#161e19] text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-900/50 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/40'
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{isEn ? 'Safe' : 'Seguros'}</span>
-              <span className="opacity-75 font-mono text-2xs font-tabular">{counts.superfood}</span>
-            </button>
-          </div>
+          )}
         </div>
-
-        <div className="flex items-center justify-between text-2xs text-stone-500 dark:text-stone-400">
-          <span>
-            {isEn
-              ? `Showing ${visibleFoods.length} of ${filteredFoods.length} items for ${petName} (${petType === 'dog' ? 'Dog' : 'Cat'})`
-              : `Mostrando ${visibleFoods.length} de ${filteredFoods.length} alimentos para ${petName} (${petType === 'dog' ? 'Perro' : 'Gato'})`}
-          </span>
-          <span className="hidden sm:inline">
-            {isEn ? 'Tap any item to expand symptoms & details' : 'Toca cualquier alimento para ver síntomas y detalle'}
-          </span>
-        </div>
+      }
+    >
+      <div className="flex flex-wrap gap-2" role="group" aria-label={isEn ? 'Filter' : 'Filtrar'}>
+        {[{ id: 'all' as const, short: isEn ? 'All' : 'Todos' }, ...levels].map(({ id, short }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={filter === id}
+            onClick={() => setFilter(id)}
+            className={`min-h-10 rounded-full border px-3.5 text-sm font-semibold cursor-pointer transition-colors ${
+              filter === id
+                ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-500'
+            }`}
+          >
+            {short}
+          </button>
+        ))}
       </div>
 
-      {/* 2. ÍNDICE EDITORIAL AGRUPADO CON EMBELEMA SEMÁNTICO Y PROFUNDIDAD SUTIL */}
-      {filteredFoods.length > 0 ? (
-        <div id="toxic-foods-preview-grid" className="space-y-5">
-          {groupedSections.map((section) => (
-            <section key={section.key} className="space-y-2">
-              {/* Subtítulo editorial de grupo con icono y línea de ritmo */}
-              <div className="flex items-center gap-2.5 px-1">
-                <div className={`inline-flex items-center gap-1.5 shrink-0 ${section.headerTint}`}>
-                  {getCategoryMeta(section.key).icon}
-                  <h2 className="text-2xs font-mono font-bold uppercase tracking-wider">
-                    {section.title}
-                  </h2>
-                </div>
-                <div className="h-px flex-1 bg-stone-900/8 dark:bg-white/10" aria-hidden="true" />
-                <span className="text-2xs font-mono font-bold text-stone-400 dark:text-stone-500 font-tabular shrink-0">
-                  {section.items.length}
-                </span>
-              </div>
-
-              {/* Hoja limpia con divisores y filas interactivas con ritmo visual */}
-              <div className="bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 rounded-2xl shadow-2xs divide-y divide-stone-900/8 dark:divide-white/10 overflow-hidden">
-                {section.items.map((food) => {
-                  const meta = getCategoryMeta(food.category);
-                  const isRowOpen = autoExpandMatch || Boolean(openFoodIds[food.id]);
-                  const speciesOnlyLabel =
-                    food.appliesTo === 'dog'
-                      ? (isEn ? 'Dogs only' : 'Solo perros')
-                      : food.appliesTo === 'cat'
-                        ? (isEn ? 'Cats only' : 'Solo gatos')
-                        : null;
-
-                  return (
-                    <div
-                      key={food.id}
-                      className={`transition-colors ${
-                        isRowOpen
-                          ? meta.openRowBg
-                          : 'hover:bg-stone-50/90 dark:hover:bg-white/[0.025]'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleFoodRow(food.id)}
-                        aria-expanded={isRowOpen}
-                        className="w-full text-left px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                          <div
-                            className={`relative w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${meta.iconBox}`}
-                            aria-hidden="true"
-                          >
-                            <span className="text-xl leading-none select-none">{getFoodEmoji(food)}</span>
-                            <span
-                              className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-white dark:border-[#161e19] ${meta.statusDot}`}
-                            />
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                              <span className="font-heading font-bold text-sm sm:text-[15px] text-stone-900 dark:text-stone-100 leading-snug">
-                                {food.name}
-                              </span>
-                              {speciesOnlyLabel && (
-                                <span className="text-2xs font-mono font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
-                                  · {speciesOnlyLabel}
-                                </span>
-                              )}
-                            </div>
-                            {!isRowOpen && (
-                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                                {food.why}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <span
-                            className={`hidden sm:inline-flex items-center text-2xs font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}`}
-                          >
-                            {food.dangerLevel}
-                          </span>
-                          <ChevronDown
-                            className={`w-4 h-4 text-stone-400 transition-transform ${
-                              isRowOpen ? 'rotate-180 text-stone-700 dark:text-stone-200' : ''
-                            }`}
-                          />
-                        </div>
-                      </button>
-
-                      {isRowOpen && (
-                        <div className="px-4 sm:px-5 pb-4 pt-1 sm:pl-[68px] space-y-3 animate-fade-in">
-                          {/* En móvil mostramos la píldora de nivel aquí */}
-                          <span
-                            className={`sm:hidden inline-flex items-center text-2xs font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}`}
-                          >
-                            {food.dangerLevel}
-                          </span>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                            <div className="space-y-1">
-                              <span className="block text-2xs font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                {isEn ? 'Clinical reason' : 'Motivo clínico'}
-                              </span>
-                              <p className="text-xs text-stone-800 dark:text-stone-200 leading-relaxed">
-                                {food.why}
-                              </p>
-                            </div>
-
-                            <div className="space-y-1 sm:border-l sm:border-stone-900/10 sm:dark:border-white/10 sm:pl-6">
-                              <span className={`block text-2xs font-mono font-bold uppercase tracking-wider ${meta.levelText}`}>
-                                {meta.secondLabel}
-                              </span>
-                              <p className="text-xs text-stone-800 dark:text-stone-200 leading-relaxed">
-                                {food.symptoms}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-
-          {remainingCount > 0 && (
-            <div className="text-center pt-1">
-              <button
-                type="button"
-                onClick={() => setIsExpandedList(true)}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white dark:bg-[#161e19] border border-stone-900/12 dark:border-white/12 text-xs font-bold text-[#143826] dark:text-emerald-300 hover:bg-stone-50 dark:hover:bg-stone-800 shadow-2xs transition-colors cursor-pointer"
-              >
-                <span>
-                  {isEn
-                    ? `Show all foods (+${remainingCount} more)`
-                    : `Ver todos los alimentos (+${remainingCount} más)`}
-                </span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          {isExpandedList && filteredFoods.length > INITIAL_ROW_LIMIT && !searchQuery.trim() && (
-            <div className="text-center pt-1">
-              <button
-                type="button"
-                onClick={() => setIsExpandedList(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition-colors cursor-pointer"
-              >
-                <span>{isEn ? 'Show fewer' : 'Mostrar menos'}</span>
-              </button>
-            </div>
+      {found.length > 0 ? (
+        <div id="toxic-foods-preview-grid" className="mt-6 space-y-7">
+          {needle ? (
+            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-10">{found.map(row)}</ul>
+          ) : (
+            levels
+              .map(level => ({ ...level, items: found.filter(food => levelOf(food, profile.allergies) === level.id) }))
+              .filter(level => level.items.length > 0)
+              .map(level => (
+                <section key={level.id}>
+                  <h2 className="font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100">{level.title}</h2>
+                  <ul className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-10">{level.items.map(row)}</ul>
+                </section>
+              ))
           )}
         </div>
       ) : (
-        <div className="text-center py-10 px-4 border-t border-stone-900/10 dark:border-white/10 space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center">
-            <ShieldAlert className="w-5 h-5" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-sm sm:text-base">
-              {isEn ? 'No foods found' : 'No se encontraron alimentos'}
-            </h3>
-            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
-              {searchQuery
-                ? (isEn
-                    ? `No results for "${searchQuery}" in the selected category.`
-                    : `No hay resultados para "${searchQuery}" en la categoría seleccionada.`)
-                : (isEn
-                    ? 'No foods available under this filter.'
-                    : 'No hay alimentos disponibles bajo este filtro.')}
-            </p>
-          </div>
+        <div className="py-10 text-center">
+          <h2 className="font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100">
+            {isEn ? `We have no information about “${query.trim()}”` : `No tenemos información sobre “${query.trim()}”`}
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-sm text-base text-stone-700 dark:text-stone-300">
+            {isEn
+              ? 'That doesn’t mean it is safe. Ask your veterinarian before giving it.'
+              : 'Eso no significa que sea seguro. Pregúntale a tu veterinario antes de dárselo.'}
+          </p>
           <button
             type="button"
-            onClick={handleResetFilters}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#143826] hover:bg-[#1a4a32] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+            onClick={() => {
+              setQuery('');
+              setFilter('all');
+            }}
+            className="mt-5 min-h-12 rounded-2xl bg-stone-900 dark:bg-stone-100 px-6 text-base font-bold text-white dark:text-stone-900 cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            {isEn ? 'Reset filters' : 'Restablecer filtros'}
+            {isEn ? 'See all foods' : 'Ver todos los alimentos'}
           </button>
         </div>
       )}
-    </div>
+    </PageSheet>
+  );
+};
+
+interface FoodVerdictProps {
+  food: ToxicFood;
+  profile: PetProfile;
+  petName: string;
+  isProfileEmpty: boolean;
+  canOpenSheet: boolean;
+  onBack: () => void;
+}
+
+const FoodVerdict: React.FC<FoodVerdictProps> = ({ food, profile, petName, isProfileEmpty, canOpenSheet, onBack }) => {
+  const { lang, isEn } = useLanguage();
+  const level = levelOf(food, profile.allergies);
+  const allergic = hasAllergy(food, profile.allergies);
+  const style = LEVEL_STYLE[level];
+  const phrase = FOOD_PHRASES[food.id]?.[isEn ? 1 : 0] ?? food.name.toLowerCase();
+  const verdict =
+    level === 'mortal'
+      ? (isEn ? `Don’t give ${petName} ${phrase}` : `No le des ${phrase} a ${petName}`)
+      : level === 'danger'
+        ? (isEn ? `Better not to give ${petName} ${phrase}` : `Mejor evita darle ${phrase} a ${petName}`)
+        : (isEn ? `${petName} can eat ${phrase}` : `${petName} sí puede comer ${phrase}`);
+
+  // El teléfono de la mascota de ejemplo no es real
+  const vetPhone = isProfileEmpty ? '' : (profile.veterinarianPhone ?? '').replace(/[^\d+]/g, '');
+  const weight = formatWeight(profile.weightKg, lang).replace(' ', '\u00a0');
+  const callLink = vetPhone
+    ? { href: `tel:${vetPhone}`, icon: Phone, text: isEn ? 'Call the vet' : 'Llamar al veterinario' }
+    : {
+        href: `https://www.google.com/maps/search/${encodeURIComponent(isEn ? 'emergency vet near me' : 'veterinario de urgencias cerca de mí')}`,
+        icon: MapPin,
+        text: isEn ? 'Find an emergency vet' : 'Buscar veterinario de urgencias'
+      };
+  const CallIcon = callLink.icon;
+  const heading = 'font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100';
+
+  return (
+    <article className="-mx-3 -mt-2 sm:-mx-5 sm:-mt-3 lg:mx-0 lg:mt-0 bg-[#ffffff] dark:bg-[#161e19] px-4 pt-2 pb-8 sm:px-8 lg:rounded-3xl lg:border lg:border-stone-900/10 lg:dark:border-white/10 lg:pt-4">
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex min-h-12 items-center gap-2 pr-4 text-base font-bold text-stone-900 dark:text-stone-100 cursor-pointer"
+      >
+        <ArrowLeft className="h-5 w-5" />
+        <span>{isEn ? 'Foods' : 'Alimentos'}</span>
+      </button>
+
+      <div className="mt-1 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+        <header className={`rounded-[2rem] px-5 pt-6 pb-7 text-center ${style.panel}`}>
+          <FoodDrawing foodId={food.id} className="mx-auto h-36 w-36 lg:h-52 lg:w-52" />
+          <h1 className={`mt-3 font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-balance break-words ${style.title}`}>{verdict}</h1>
+          <p className="mt-2 text-base text-stone-800 dark:text-stone-200 text-balance">
+            {allergic ? (isEn ? `Allergy on record: ${profile.allergies}` : `Alergia registrada: ${profile.allergies}`) : food.dangerLevel}
+          </p>
+        </header>
+
+        <div className="mt-6 space-y-6 px-1 lg:mt-2">
+          {level !== 'superfood' && (
+            <section className={level === 'mortal' ? 'border-b border-stone-200 dark:border-stone-800 pb-6' : ''}>
+              <h2 className={heading}>{isEn ? `Did ${petName} already eat it?` : '¿Ya lo comió?'}</h2>
+              <p className="mt-1 text-base text-stone-800 dark:text-stone-200">
+                {level === 'mortal'
+                  ? (isEn
+                      ? `Call now, even if ${petName} looks fine. Say how much was eaten and that ${petName} weighs ${weight}.`
+                      : `Llama ahora, aunque se vea bien. Di cuánto comió y que pesa ${weight}.`)
+                  : allergic
+                    ? (isEn
+                        ? 'Call the vet if you notice itching, swelling, vomiting or trouble breathing.'
+                        : 'Llama al veterinario si notas picazón, hinchazón, vómito o que le cuesta respirar.')
+                  : (isEn
+                      ? `Call the vet if you notice any of these symptoms. Say how much was eaten and that ${petName} weighs ${weight}.`
+                      : `Llama al veterinario si notas alguno de estos síntomas. Di cuánto comió y que pesa ${weight}.`)}
+              </p>
+              <a
+                href={callLink.href}
+                {...(vetPhone ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                className={`mt-4 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-base font-bold ${
+                  level === 'mortal'
+                    ? 'bg-[#b3201a] text-white hover:bg-[#961812]'
+                    : 'border border-stone-400 dark:border-stone-600 text-stone-900 dark:text-stone-100 hover:border-stone-900'
+                }`}
+              >
+                <CallIcon className="h-5 w-5" />
+                <span>{callLink.text}</span>
+              </a>
+              {!vetPhone && !isProfileEmpty && canOpenSheet && (
+                <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+                  {isEn
+                    ? 'Save your vet’s phone in the pet ID and you will be able to call from here.'
+                    : 'Guarda el teléfono de tu veterinario en la ficha y podrás llamarlo desde aquí.'}
+                </p>
+              )}
+            </section>
+          )}
+
+          {level !== 'superfood' && !allergic && (
+            <section>
+              <h2 className={heading}>{isEn ? 'Symptoms' : 'Síntomas'}</h2>
+              <ul className="mt-2.5 flex flex-wrap gap-2">
+                {splitSymptoms(food.symptoms).map(symptom => (
+                  <li key={symptom} className="rounded-xl border border-stone-300 dark:border-stone-700 px-3 py-2 text-sm font-semibold text-stone-800 dark:text-stone-200">
+                    {symptom}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {!allergic && <section>
+            <h2 className={heading}>
+              {level === 'superfood'
+                ? (isEn ? 'Why it is good' : 'Por qué le hace bien')
+                : (isEn ? 'Why it is dangerous' : 'Por qué hace daño')}
+            </h2>
+            <p className="mt-1 text-base leading-relaxed text-stone-800 dark:text-stone-200">{food.why}</p>
+          </section>}
+
+          {level === 'superfood' && (
+            <section>
+              <h2 className={heading}>{isEn ? 'Benefits' : 'Qué le aporta'}</h2>
+              <p className="mt-1 text-base leading-relaxed text-stone-800 dark:text-stone-200">{food.symptoms}</p>
+            </section>
+          )}
+        </div>
+      </div>
+    </article>
   );
 };
