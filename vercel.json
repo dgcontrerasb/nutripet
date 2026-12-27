@@ -60,7 +60,7 @@
       "destination": "/robots.txt"
     },
     {
-      "source": "/((?!api/|sitemap\\.xml|robots\\.txt|og-image\\.png|terms\\.html|privacy\\.html|tiktok-callback\\.html|tiktokhXnznJoqqitvbFaMVL4SgpCgUF4OVFUO\\.txt).*)",
+      "source": "/((?!api/|assets/|sitemap\\.xml|robots\\.txt|og-image\\.png|terms\\.html|privacy\\.html|tiktok-callback\\.html|tiktokhXnznJoqqitvbFaMVL4SgpCgUF4OVFUO\\.txt).*)",
       "destination": "/index.html"
     }
   ]
