@@ -1,0 +1,6 @@
+const src=require('fs').readFileSync(__dirname+'/m1.cjs','utf8').split('(async()=>{const b=await chromium')[0];eval(src.replace(/const /g,'var ').replace(/let /g,'var '));
+(async()=>{const b=await chromium.launch();const U=5101,day=h=>new Date(`2026-12-27T${h}:00-05:00`);const S=p=>p.locator('#home-today-summary');
+const T=async(n,f)=>{try{await f()}catch(e){bad++;console.log('ERROR',n,e.message.slice(0,500))}};
+await Promise.all(['pesada','enorme','falsa'].map(n=>T(n,async()=>{const old=require('fs').readFileSync(__dirname+'/foto/vieja.txt','utf8');const p=await open(b,U,[pet('Teo',{photoUrl:old})]);p.removeAllListeners('dialog');let msg='';p.on('dialog',d=>{msg=d.message();d.accept().catch(()=>{})});await p.setViewportSize({width:1366,height:800});await go(p,'inicio',U);
+const [c]=await Promise.all([p.waitForEvent('filechooser'),p.getByRole('button',{name:'Mejorar foto'}).click()]);await c.setFiles(__dirname+'/foto/'+n+'.jpg');await p.waitForTimeout(6000);
+const r=await p.locator('main img[alt="Teo"]').evaluate(i=>i.naturalWidth+'x'+i.naturalHeight+' '+Math.round(i.src.length/1024)+'KB');console.log(n,'|',r,'|',msg)})));await b.close()})()

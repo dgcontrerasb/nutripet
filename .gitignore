@@ -1,0 +1,14 @@
+node_modules/
+emu-src/
+dist-emu/
+foto/
+entrega/
+o_*.txt
+*.log
+*.png
+.fd.cjs
+out/
+v/
+__pycache__/
+pruebas/fb/firestore.rules
+pruebas/fb/package-lock.json
