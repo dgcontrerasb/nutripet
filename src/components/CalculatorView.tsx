@@ -167,15 +167,6 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">
-              {isProfileEmpty && (
-                <button
-                  type="button"
-                  onClick={() => onOpenQuickCreatePet()}
-                  className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#143826] text-xs font-extrabold transition-colors cursor-pointer"
-                >
-                  {isEn ? '+ Create my pet (10s)' : '+ Crear mi mascota (10 s)'}
-                </button>
-              )}
               <button
                 type="button"
                 onClick={onOpenShareModal}
@@ -416,8 +407,8 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           <div className="px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 no-print">
             <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 leading-snug">
               {isEn
-                ? 'Demo preview (Boby) · Create your pet in 10s to unlock weight, species, and personalized portions.'
-                : 'Vista de ejemplo (Boby) · Crea tu mascota en 10 s para editar especie, peso y raciones personalizadas.'}
+                ? 'Demo preview (Boby) · Create your pet in 30 seconds to unlock weight, species, and personalized portions.'
+                : 'Vista de ejemplo (Boby) · Crea tu mascota en 30 segundos para editar especie, peso y raciones personalizadas.'}
             </p>
             <button
               type="button"

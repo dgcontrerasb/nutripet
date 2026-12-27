@@ -15,6 +15,16 @@ export interface DemoRoutineItem {
 export const DEMO_PET_ID = 'demo_pet_otb';
 
 /**
+ * Fecha local (AAAA-MM-DD) a N días de hoy. Mantiene vigente el ejemplo de Boby:
+ * negativo = pasado, positivo = futuro.
+ */
+export function demoDate(daysFromToday: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromToday);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
  * Perfil oficial de demostración y tour para NutriPet OTB.
  * Basado en la raza certificada Cocker Spaniel (Inglés / Americano) de data.ts.
  */
@@ -54,28 +64,28 @@ export const DEMO_WEIGHT_LOGS: WeightLog[] = [
   {
     id: 'demo-w1',
     petId: DEMO_PET_ID,
-    date: '2026-08-10',
+    date: demoDate(-92),
     weightKg: 14.8,
     notes: 'Pesaje inicial. Diagnóstico de sobrepeso (+2.8 kg sobre meta ideal).'
   },
   {
     id: 'demo-w2',
     petId: DEMO_PET_ID,
-    date: '2026-09-05',
+    date: demoDate(-66),
     weightKg: 14.2,
     notes: 'Ajuste de ración a 178g/día. Reducción gradual favorable.'
   },
   {
     id: 'demo-w3',
     petId: DEMO_PET_ID,
-    date: '2026-10-02',
+    date: demoDate(-39),
     weightKg: 13.8,
     notes: 'Buena respuesta digestiva y mayor vitalidad en paseos.'
   },
   {
     id: 'demo-w4',
     petId: DEMO_PET_ID,
-    date: '2026-11-01',
+    date: demoDate(-9),
     weightKg: 13.5,
     notes: 'Pesaje actual. A solo 1.5 kg de la meta de peso óptimo.'
   }
@@ -129,7 +139,7 @@ export const DEMO_MEDICAL_RECORDS: MedicalRecord[] = [
   {
     id: 'demo-m1',
     petId: DEMO_PET_ID,
-    date: '2026-10-15',
+    date: demoDate(-26),
     type: 'consultation',
     title: 'Chequeo Preventivo y Esquema Vacunal',
     veterinarian: 'Dra. Camila Morales (Clínica VetCare)',
@@ -139,7 +149,7 @@ export const DEMO_MEDICAL_RECORDS: MedicalRecord[] = [
   {
     id: 'demo-m2',
     petId: DEMO_PET_ID,
-    date: '2026-09-10',
+    date: demoDate(-61),
     type: 'treatment',
     title: 'Control Otológico Preventivo',
     veterinarian: 'Dra. Camila Morales (Clínica VetCare)',
@@ -149,7 +159,7 @@ export const DEMO_MEDICAL_RECORDS: MedicalRecord[] = [
   {
     id: 'demo-m3',
     petId: DEMO_PET_ID,
-    date: '2026-07-20',
+    date: demoDate(-113),
     type: 'exam',
     title: 'Perfil Bioquímico & Coprológico Anual',
     veterinarian: 'Laboratorio Clínico VetCare',
@@ -167,7 +177,7 @@ export const DEMO_REMINDERS: Reminder[] = [
     petId: DEMO_PET_ID,
     type: 'deworming',
     name: 'Pipeta Antipulgas y Garrapatas',
-    dueDate: '2026-11-22',
+    dueDate: demoDate(12),
     dosage: '1 pipeta dorsal (10-20 kg)',
     completed: false,
     recurringDays: 30,
@@ -178,7 +188,7 @@ export const DEMO_REMINDERS: Reminder[] = [
     petId: DEMO_PET_ID,
     type: 'vaccine',
     name: 'Refuerzo Anual Vacuna Séxtuple (DHPPi+L)',
-    dueDate: '2026-12-10',
+    dueDate: demoDate(30),
     dosage: '1 dosis subcutánea en clínica',
     completed: false,
     recurringDays: 365,
@@ -189,7 +199,7 @@ export const DEMO_REMINDERS: Reminder[] = [
     petId: DEMO_PET_ID,
     type: 'deworming',
     name: 'Desparasitación Interna Oral Trimestral',
-    dueDate: '2026-10-25',
+    dueDate: demoDate(-16),
     dosage: '1 pastilla y media según peso (13.5 kg)',
     completed: true,
     recurringDays: 90,
@@ -200,7 +210,7 @@ export const DEMO_REMINDERS: Reminder[] = [
     petId: DEMO_PET_ID,
     type: 'bath',
     name: 'Baño de Mantenimiento & Secado de Oídos',
-    dueDate: '2026-11-20',
+    dueDate: demoDate(10),
     dosage: 'Champú hipoalergénico con avena',
     completed: false,
     recurringDays: 15,

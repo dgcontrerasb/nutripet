@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, X, LogOut, Check, ShieldCheck, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass, Settings, Sun, Moon } from 'lucide-react';
 import { PetProfile, PetType } from '../types';
 import { POPULAR_BREEDS } from '../data';
+import { DEMO_PET_PROFILE } from '../data/demoPet';
 import {
   formatWeight,
   displayWeightValue,
@@ -328,7 +329,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               <div className="text-left flex flex-col justify-center">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-black text-stone-900 dark:text-stone-100 truncate max-w-[110px] sm:max-w-[150px]">
-                    {activePet?.name || (isEn ? 'No pets' : 'Sin mascotas')}
+                    {activePet?.name || `${DEMO_PET_PROFILE.name} (${isEn ? 'sample' : 'ejemplo'})`}
                   </span>
                   {pets.length > 1 && (
                     <span className="px-1.5 py-0.2 rounded-full bg-stone-200/80 dark:bg-stone-700 text-stone-600 dark:text-stone-300 text-[10px] font-bold">

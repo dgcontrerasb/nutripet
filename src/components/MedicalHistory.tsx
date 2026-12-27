@@ -18,7 +18,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { MedicalRecord, WeightLog } from '../types';
-import { DEMO_PET_PROFILE, DEMO_WEIGHT_LOGS, DEMO_MEDICAL_RECORDS } from '../data/demoPet';
+import { DEMO_PET_PROFILE, DEMO_WEIGHT_LOGS, DEMO_MEDICAL_RECORDS, demoDate } from '../data/demoPet';
 
 export const MedicalHistory: React.FC = () => {
   const { activePet, medicalRecords, weightLogs, addMedicalRecord, deleteMedicalRecord, addWeightLog, deleteWeightLog } = usePets();
@@ -31,7 +31,7 @@ export const MedicalHistory: React.FC = () => {
     {
       id: 'demo-m1',
       petId: pet.id,
-      date: '2026-10-15',
+      date: demoDate(-26),
       type: 'consultation',
       title: 'Preventive Checkup & Vaccine Booster',
       veterinarian: 'Dr. Camila Morales (VetCare Clinic)',
@@ -41,7 +41,7 @@ export const MedicalHistory: React.FC = () => {
     {
       id: 'demo-m2',
       petId: pet.id,
-      date: '2026-09-10',
+      date: demoDate(-61),
       type: 'treatment',
       title: 'Preventive Ear Care Check',
       veterinarian: 'Dr. Camila Morales (VetCare Clinic)',
@@ -51,7 +51,7 @@ export const MedicalHistory: React.FC = () => {
     {
       id: 'demo-m3',
       petId: pet.id,
-      date: '2026-07-20',
+      date: demoDate(-113),
       type: 'exam',
       title: 'Annual Blood Chemistry & Fecal Panel',
       veterinarian: 'VetCare Clinical Lab',
@@ -61,10 +61,10 @@ export const MedicalHistory: React.FC = () => {
   ];
 
   const demoWeightLogsEn: WeightLog[] = [
-    { id: 'demo-w1', petId: pet.id, date: '2026-08-10', weightKg: 14.8, notes: 'Initial weigh-in. Overweight (+6.2 lb over ideal goal).' },
-    { id: 'demo-w2', petId: pet.id, date: '2026-09-05', weightKg: 14.2, notes: 'Ration adjusted to 6.3 oz/day. Steady healthy reduction.' },
-    { id: 'demo-w3', petId: pet.id, date: '2026-10-02', weightKg: 13.8, notes: 'Good digestive response and higher vitality on walks.' },
-    { id: 'demo-w4', petId: pet.id, date: '2026-11-01', weightKg: 13.5, notes: 'Current weigh-in. Just 3.3 lb from optimal weight goal.' }
+    { id: 'demo-w1', petId: pet.id, date: demoDate(-92), weightKg: 14.8, notes: 'Initial weigh-in. Overweight (+6.2 lb over ideal goal).' },
+    { id: 'demo-w2', petId: pet.id, date: demoDate(-66), weightKg: 14.2, notes: 'Ration adjusted to 6.3 oz/day. Steady healthy reduction.' },
+    { id: 'demo-w3', petId: pet.id, date: demoDate(-39), weightKg: 13.8, notes: 'Good digestive response and higher vitality on walks.' },
+    { id: 'demo-w4', petId: pet.id, date: demoDate(-9), weightKg: 13.5, notes: 'Current weigh-in. Just 3.3 lb from optimal weight goal.' }
   ];
 
   const effectiveMedicalRecords = isDemo ? (isEn ? demoMedicalRecordsEn : DEMO_MEDICAL_RECORDS) : medicalRecords;

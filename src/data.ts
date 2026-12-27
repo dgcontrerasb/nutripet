@@ -979,18 +979,18 @@ export const TOXIC_AND_SAFE_FOODS: ToxicFood[] = [
     symptoms: 'Ataxia pronunciada (incapacidad para mantenerse en pie), debilidad marcada en patas traseras, temblores musculares, vómitos, rigidez e hipertermia grave.',
     iconName: 'AlertTriangle',
   },
-
-  // --- CATEGORÍA PRECAUCIÓN / PELIGROSO (EVITAR CONSUMO HABITUAL) ---
   {
     id: 'cebolla',
     name: 'Cebolla, Ajo y Puerro',
-    category: 'danger',
+    category: 'mortal',
     appliesTo: 'both',
     dangerLevel: 'Muy Peligroso / Anemia Hemolítica',
     why: 'Contienen tiosulfatos y alilpropilos que destruyen los glóbulos rojos, provocando anemia hemolítica severa (tanto crudos como cocidos o en polvo).',
     symptoms: 'Encías pálidas o amarillentas, orina rojiza u oscura, fatiga extrema, taquicardia y falta de aire.',
     iconName: 'AlertTriangle',
   },
+
+  // --- CATEGORÍA PRECAUCIÓN / PELIGROSO (EVITAR CONSUMO HABITUAL) ---
   {
     id: 'pan_blanco',
     name: 'Pan Blanco y Productos Horneados',

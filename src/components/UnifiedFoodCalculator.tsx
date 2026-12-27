@@ -54,6 +54,11 @@ const CURRENCIES_EN: Record<string, CurrencyConfig> = {
   COP: { code: 'COP', symbol: '$', flagCode: 'CO', defaultKibblePrice: 180000, defaultFreshPricePerUnit: 5500 },
 };
 
+// Formato de números habitual de cada moneda (en inglés siempre se usa en-US)
+const CURRENCY_LOCALE_ES: Record<string, string> = {
+  COP: 'es-CO', MXN: 'es-MX', ARS: 'es-AR', CLP: 'es-CL', PEN: 'es-PE', PLN: 'pl-PL', EUR: 'es-ES', USD: 'en-US',
+};
+
 const CURRENCY_STORAGE_KEY = 'nutripet_preferred_currency_v1';
 
 const EUROZONE_TIMEZONES = new Set([
@@ -279,6 +284,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
   const bagSizes = isEn ? BAG_SIZES_EN : BAG_SIZES_ES;
   const batchSizes = isEn ? BATCH_SIZES_EN : BATCH_SIZES_ES;
   const costDecimals = ['USD', 'CAD', 'GBP', 'AUD', 'EUR', 'PLN'].includes(curr.code) ? 2 : 0;
+  const priceLocale = isEn ? 'en-US' : (CURRENCY_LOCALE_ES[curr.code] || 'es-CO');
 
   return (
     <div
@@ -561,7 +567,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
               </span>
               <div className="text-right sm:text-left">
                 <span className={`${distilled ? 'text-xl sm:text-2xl text-emerald-700 dark:text-emerald-400' : 'text-base text-stone-900 dark:text-stone-100'} font-extrabold font-tabular block leading-tight`}>
-                  {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? costPerDay : Math.round(costPerDay)} decimals={costDecimals} />
+                  {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? costPerDay : Math.round(costPerDay)} decimals={costDecimals} locale={priceLocale} />
                 </span>
                 <span className="text-[11px] text-stone-500 dark:text-stone-400">{isEn ? 'Est. spend' : 'Gasto diario'}</span>
               </div>
@@ -579,7 +585,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
               </span>
               <div className="text-right sm:text-left">
                 <span className={`${distilled ? 'text-xl sm:text-2xl' : 'text-base'} font-extrabold text-stone-900 dark:text-stone-100 font-tabular block leading-tight`}>
-                  {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? monthlyBudget : Math.round(monthlyBudget)} decimals={costDecimals} />
+                  {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? monthlyBudget : Math.round(monthlyBudget)} decimals={costDecimals} locale={priceLocale} />
                 </span>
                 <span className="text-[11px] text-stone-500 dark:text-stone-400">{isEn ? '30.4 days' : '30.4 días'}</span>
               </div>

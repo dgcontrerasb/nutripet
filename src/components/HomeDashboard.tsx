@@ -454,7 +454,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 {isEn ? 'Ready to calculate for your own pet?' : '¿Calculamos el plan real de tu mascota?'}
               </p>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                {isEn ? 'Takes 10 seconds: species, name, and weight.' : 'Toma 10 segundos: especie, nombre y peso.'}
+                {isEn ? 'Takes 30 seconds: species, name, and weight.' : 'Toma 30 segundos: especie, nombre y peso.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">

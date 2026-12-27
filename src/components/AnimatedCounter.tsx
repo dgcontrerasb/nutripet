@@ -7,6 +7,8 @@ interface AnimatedCounterProps {
   prefix?: string;
   suffix?: string;
   className?: string;
+  /** Si se indica, aplica separadores de miles y decimales de ese idioma/país. */
+  locale?: string;
 }
 
 export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
@@ -16,6 +18,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   prefix = '',
   suffix = '',
   className = '',
+  locale,
 }) => {
   const [displayValue, setDisplayValue] = useState<number>(value);
 
@@ -44,9 +47,11 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
     return () => window.cancelAnimationFrame(animationFrame);
   }, [value, duration]);
 
-  const formattedValue = decimals > 0 
-    ? displayValue.toFixed(decimals) 
-    : Math.round(displayValue).toString();
+  const formattedValue = locale
+    ? displayValue.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+    : decimals > 0
+      ? displayValue.toFixed(decimals)
+      : Math.round(displayValue).toString();
 
   return (
     <span className={className}>

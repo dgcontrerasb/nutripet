@@ -4,7 +4,7 @@ import { usePets } from '../context/PetContext';
 import { useLanguage, Language } from '../context/LanguageContext';
 import { RadialHealthGauge } from './RadialHealthGauge';
 import { getSuggestedIdealWeight } from '../data';
-import { DEMO_WEIGHT_LOGS } from '../data/demoPet';
+import { DEMO_WEIGHT_LOGS, demoDate } from '../data/demoPet';
 import { displayWeightValue, formatWeight, weightUnit } from '../utils/units';
 import {
   Activity,
@@ -136,8 +136,8 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
     if (isDemo) {
       events.push({
         id: 'demo-med-1',
-        date: '2026-10-15',
-        timestamp: new Date('2026-10-15').getTime(),
+        date: demoDate(-26),
+        timestamp: new Date(demoDate(-26)).getTime(),
         category: 'medical',
         title: isEn ? 'Nutrition & Ear Checkup' : 'Evaluación Nutricional & Oídos',
         subtitle: isEn
@@ -149,8 +149,8 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
       });
       events.push({
         id: 'demo-rem-1',
-        date: '2026-11-20',
-        timestamp: new Date('2026-11-20').getTime(),
+        date: demoDate(-26),
+        timestamp: new Date(demoDate(-26)).getTime(),
         category: 'reminder',
         title: isEn ? 'Annual Core DHPP Booster' : 'Refuerzo Anual Polivalente Canina',
         subtitle: isEn
