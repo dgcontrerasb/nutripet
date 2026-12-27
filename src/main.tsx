@@ -5,7 +5,21 @@ import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { PetProvider } from './context/PetContext.tsx';
 import { LanguageProvider, getPreferredLanguage, getSignInPath, getTabPath } from './context/LanguageContext.tsx';
 import { CookieConsentBanner } from './components/CookieConsentBanner.tsx';
+import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import './index.css';
+
+// Tras publicar una versión nueva, una pestaña abierta puede pedir archivos que ya no existen.
+// Se recarga una vez para traer la versión actual; si vuelve a fallar enseguida, responde AppErrorBoundary.
+window.addEventListener('vite:preloadError', () => {
+  const KEY = 'nutripet_chunk_reload_at';
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(KEY) || 0) < 30_000) return;
+    sessionStorage.setItem(KEY, String(Date.now()));
+  } catch {
+    return; // sin almacenamiento no se puede evitar un bucle de recargas
+  }
+  window.location.reload();
+});
 
 const App = lazy(() => import('./App.tsx'));
 const PublicPetProfile = lazy(() =>
@@ -41,6 +55,7 @@ const RootRedirect = () => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <AppErrorBoundary>
     <BrowserRouter>
       <LanguageProvider>
         <Suspense fallback={<RouteFallback />}>
@@ -86,5 +101,6 @@ createRoot(document.getElementById('root')!).render(
         <CookieConsentBanner />
       </LanguageProvider>
     </BrowserRouter>
+    </AppErrorBoundary>
   </StrictMode>,
 );
