@@ -51,8 +51,9 @@ export const PetEditForm: React.FC<PetEditFormProps> = ({ draft, setDraft, isSav
   };
 
   const months = monthsSince(draft.birthDate);
-  const text = (key: 'microchip' | 'veterinarian' | 'ownerName' | 'emergencyContact' | 'allergies' | 'knownDiseases', label: string, placeholder?: string) => (
-    <Field label={label}>
+  const qrHint = isEn ? 'You can show it on the QR code.' : 'Puedes mostrarlo en el código QR.';
+  const text = (key: 'microchip' | 'veterinarian' | 'ownerName' | 'emergencyContact' | 'allergies' | 'knownDiseases', label: string, placeholder?: string, hint?: string) => (
+    <Field label={label} hint={hint}>
       <input type="text" value={draft[key] || ''} onChange={e => set({ [key]: e.target.value })} placeholder={placeholder} className={INPUT} />
     </Field>
   );
@@ -64,58 +65,58 @@ export const PetEditForm: React.FC<PetEditFormProps> = ({ draft, setDraft, isSav
 
   return (
     <form onSubmit={onSubmit}>
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Group title={isEn ? 'Your pet' : 'Tu mascota'}>
-          <div className="flex items-center gap-4">
-            <img
-              src={draft.photoUrl || '/silueta-mascota.webp'}
-              alt=""
-              className={`h-24 w-24 shrink-0 ${draft.photoUrl ? 'rounded-2xl object-cover shadow-[0_6px_14px_rgba(68,48,20,0.25)]' : 'object-contain'}`}
-            />
-            <div className="flex min-w-0 flex-col items-start gap-1">
-              <label className={`${BTN_LINE} focus-within:outline-2 focus-within:outline-offset-2`}>
-                <Camera className="h-4 w-4" aria-hidden="true" />
-                {draft.photoUrl ? (isEn ? 'Change photo' : 'Cambiar foto') : (isEn ? 'Add photo' : 'Poner foto')}
-                <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
-              </label>
-              {draft.photoUrl && (
-                <button type="button" onClick={() => set({ photoUrl: undefined })} className="min-h-11 text-sm font-bold text-[#c0281f] dark:text-[#ffb4ac] underline underline-offset-4 cursor-pointer">
-                  {isEn ? 'Remove photo' : 'Quitar foto'}
-                </button>
-              )}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5 [&>:last-child]:grow">
+          <Group title={isEn ? 'Your pet' : 'Tu mascota'}>
+            <div className="flex items-center gap-4">
+              <img
+                src={draft.photoUrl || '/silueta-mascota.webp'}
+                alt=""
+                className={`h-24 w-24 shrink-0 ${draft.photoUrl ? 'rounded-2xl object-cover shadow-[0_6px_14px_rgba(68,48,20,0.25)]' : 'object-contain'}`}
+              />
+              <div className="flex min-w-0 flex-col items-start gap-1">
+                <label className={`${BTN_LINE} focus-within:outline-2 focus-within:outline-offset-2`}>
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  {draft.photoUrl ? (isEn ? 'Change photo' : 'Cambiar foto') : (isEn ? 'Add photo' : 'Poner foto')}
+                  <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
+                </label>
+                {draft.photoUrl && (
+                  <button type="button" onClick={() => set({ photoUrl: undefined })} className="min-h-11 text-sm font-bold text-[#c0281f] dark:text-[#ffb4ac] underline underline-offset-4 cursor-pointer">
+                    {isEn ? 'Remove photo' : 'Quitar foto'}
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-          {photoError && <p role="alert" className="text-sm font-bold text-[#c0281f] dark:text-[#ffb4ac]">{photoError}</p>}
+            {photoError && <p role="alert" className="text-sm font-bold text-[#c0281f] dark:text-[#ffb4ac]">{photoError}</p>}
 
-          <Field label={isEn ? 'Name' : 'Nombre'}>
-            <input type="text" required value={draft.name ?? ''} onChange={e => set({ name: e.target.value })} className={INPUT} />
-          </Field>
-          <Segmented<PetType>
-            value={draft.type}
-            onChange={type => type !== draft.type && set({ type, breedId: '', breedCustom: undefined })}
-            label={isEn ? 'Species' : 'Especie'}
-            options={[['dog', isEn ? 'Dog' : 'Perro'], ['cat', isEn ? 'Cat' : 'Gato']]}
-          />
-          <Segmented<Gender>
-            value={draft.gender || 'male'}
-            onChange={gender => set({ gender })}
-            label={isEn ? 'Sex' : 'Sexo'}
-            options={[['male', isEn ? 'Male' : 'Macho'], ['female', isEn ? 'Female' : 'Hembra']]}
-          />
-          <Field label={isEn ? 'Breed' : 'Raza'}>
-            <select value={draft.breedId} onChange={e => set({ breedId: e.target.value })} className={INPUT}>
-              <option value="">{draft.breedCustom || (isEn ? 'Other or mixed breed' : 'Otra, mestizo o criollo')}</option>
-              {POPULAR_BREEDS.filter(b => b.type === draft.type).map(b => (
-                <option key={b.id} value={b.id}>{getLocalizedBreedName(b.id, POPULAR_BREEDS, lang, draft.type)}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label={isEn ? 'Birth date' : 'Fecha de nacimiento'} hint={months !== null ? `${isEn ? 'Age' : 'Edad'}: ${formatPetAge(months, isEn)}` : undefined}>
-            <input type="date" max={getLocalDateString()} value={draft.birthDate || ''} onChange={e => set({ birthDate: e.target.value })} className={INPUT} />
-          </Field>
-        </Group>
+            <Field label={isEn ? 'Name' : 'Nombre'}>
+              <input type="text" required value={draft.name ?? ''} onChange={e => set({ name: e.target.value })} className={INPUT} />
+            </Field>
+            <Segmented<PetType>
+              value={draft.type}
+              onChange={type => type !== draft.type && set({ type, breedId: '', breedCustom: undefined })}
+              label={isEn ? 'Species' : 'Especie'}
+              options={[['dog', isEn ? 'Dog' : 'Perro'], ['cat', isEn ? 'Cat' : 'Gato']]}
+            />
+            <Segmented<Gender>
+              value={draft.gender || 'male'}
+              onChange={gender => set({ gender })}
+              label={isEn ? 'Sex' : 'Sexo'}
+              options={[['male', isEn ? 'Male' : 'Macho'], ['female', isEn ? 'Female' : 'Hembra']]}
+            />
+            <Field label={isEn ? 'Breed' : 'Raza'}>
+              <select value={draft.breedId} onChange={e => set({ breedId: e.target.value })} className={INPUT}>
+                <option value="">{draft.breedCustom || (isEn ? 'Other or mixed breed' : 'Otra, mestizo o criollo')}</option>
+                {POPULAR_BREEDS.filter(b => b.type === draft.type).map(b => (
+                  <option key={b.id} value={b.id}>{getLocalizedBreedName(b.id, POPULAR_BREEDS, lang, draft.type)}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label={isEn ? 'Birth date' : 'Fecha de nacimiento'} hint={months !== null ? `${isEn ? 'Age' : 'Edad'}: ${formatPetAge(months, isEn)}` : undefined}>
+              <input type="date" max={getLocalDateString()} value={draft.birthDate || ''} onChange={e => set({ birthDate: e.target.value })} className={INPUT} />
+            </Field>
+          </Group>
 
-        <div className="min-w-0 space-y-5">
           <Group title={isEn ? 'Weight and activity' : 'Peso y actividad'}>
             <Field label={isEn ? 'Weight in pounds (lb)' : 'Peso en kilos (kg)'}>
               <input
@@ -155,27 +156,33 @@ export const PetEditForm: React.FC<PetEditFormProps> = ({ draft, setDraft, isSav
               {isEn ? 'Spayed or neutered' : 'Está esterilizado o castrado'}
             </label>
           </Group>
+        </div>
 
+        <div className="flex min-w-0 flex-col gap-5 [&>:last-child]:grow">
           <Group title={isEn ? 'Health' : 'Salud'}>
             {text('allergies', isEn ? 'Allergies' : 'Alergias', isEn ? 'e.g. Chicken' : 'Ej. Pollo')}
             {text('knownDiseases', isEn ? 'Known conditions' : 'Enfermedades')}
             {text('microchip', isEn ? 'Microchip number' : 'Número de microchip')}
-            <Field label={isEn ? 'Notes' : 'Notas'}>
+            <Field label={isEn ? 'Care notes' : 'Notas de cuidado'} hint={qrHint}>
               <textarea rows={3} value={draft.notes || ''} onChange={e => set({ notes: e.target.value })} placeholder={isEn ? 'Habits or special care' : 'Hábitos o cuidados especiales'} className={`${INPUT} py-3 leading-relaxed`} />
             </Field>
           </Group>
+
+          <Group title={isEn ? 'Owner' : 'Responsable'}>
+            {text('ownerName', isEn ? 'Name' : 'Nombre')}
+            {phone('ownerPhone', isEn ? 'Phone' : 'Teléfono')}
+            {text('emergencyContact', isEn ? 'Backup contact' : 'Otro contacto', isEn ? 'Name and phone' : 'Nombre y teléfono', qrHint)}
+          </Group>
         </div>
 
-        <Group title={isEn ? 'Owner' : 'Responsable'}>
-          {text('ownerName', isEn ? 'Name' : 'Nombre')}
-          {phone('ownerPhone', isEn ? 'Phone' : 'Teléfono')}
-          {text('emergencyContact', isEn ? 'Backup contact' : 'Otro contacto', isEn ? 'Name and phone' : 'Nombre y teléfono')}
-        </Group>
-
-        <Group title={isEn ? 'Veterinarian' : 'Veterinario'}>
-          {text('veterinarian', isEn ? 'Name or clinic' : 'Nombre o clínica')}
-          {phone('veterinarianPhone', isEn ? 'Phone' : 'Teléfono')}
-        </Group>
+        <div className="lg:col-span-2">
+          <Group title={isEn ? 'Veterinarian' : 'Veterinario'}>
+            <div className="grid gap-5 lg:grid-cols-2">
+              {text('veterinarian', isEn ? 'Name or clinic' : 'Nombre o clínica')}
+              {phone('veterinarianPhone', isEn ? 'Phone' : 'Teléfono')}
+            </div>
+          </Group>
+        </div>
       </div>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row-reverse sm:justify-start">

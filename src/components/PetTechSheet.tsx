@@ -95,7 +95,7 @@ export const PetTechSheet: React.FC<Props> = ({ onSelectTab, onOpenSubscriptionM
 
   const details: Array<[string, string | undefined]> = [
     [isEn ? 'Known conditions' : 'Enfermedades', pet.knownDiseases?.trim()],
-    [isEn ? 'Notes' : 'Notas', pet.notes?.trim()]
+    [isEn ? 'Care notes' : 'Notas de cuidado', pet.notes?.trim()]
   ];
 
   return (
