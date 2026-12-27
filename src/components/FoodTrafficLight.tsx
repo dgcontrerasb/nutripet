@@ -205,7 +205,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
       {found.length > 0 ? (
         <div id="toxic-foods-preview-grid" className="mt-6 space-y-7">
           {needle ? (
-            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-10">{found.map(row)}</ul>
+            <ul className="lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-x-10">{found.map(row)}</ul>
           ) : (
             levels
               .map(level => ({ ...level, items: found.filter(food => levelOf(food, profile.allergies) === level.id) }))
@@ -213,7 +213,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
               .map(level => (
                 <section key={level.id}>
                   <h2 className="font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100">{level.title}</h2>
-                  <ul className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-10">{level.items.map(row)}</ul>
+                  <ul className="mt-2 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-x-10">{level.items.map(row)}</ul>
                 </section>
               ))
           )}

@@ -717,9 +717,8 @@ export default function App() {
           )}
 
           {activeTab === 'recipes' && (
-            <div className="w-full max-w-6xl mx-auto space-y-4">
-              <PetProfileHUD profile={profile} result={result} onSelectTab={handleSelectTab} onEditBiometrics={handleOpenBiometricsEditor} />
-              <div id="barf-recipe-generator-container" className="w-full space-y-4">
+            <div className="w-full max-w-7xl mx-auto">
+              <div id="barf-recipe-generator-container" className="w-full">
                 {isProOrTrial ? (
                   <BarfRecipeGenerator onOpenSubscriptionModal={() => setShowSubscriptionModal(true)} />
                 ) : (
@@ -751,11 +750,8 @@ export default function App() {
           )}
 
           {activeTab === 'advisor' && (
-            <div className="w-full max-w-6xl mx-auto space-y-4">
-              <PetProfileHUD profile={profile} result={result} onSelectTab={handleSelectTab} onEditBiometrics={handleOpenBiometricsEditor} />
-              <div className="w-full space-y-4">
-                <CountryFoodAdvisor onOpenSubscriptionModal={() => setShowSubscriptionModal(true)} />
-              </div>
+            <div className="w-full max-w-7xl mx-auto">
+              <CountryFoodAdvisor onOpenSubscriptionModal={() => setShowSubscriptionModal(true)} />
             </div>
           )}
 
@@ -769,7 +765,7 @@ export default function App() {
 
           {/* VISTA 3: SEMÁFORO DE ALIMENTOS TÓXICOS Y SEGUROS */}
           {activeTab === 'foods' && (
-            <div className="w-full max-w-6xl mx-auto">
+            <div className="w-full max-w-7xl mx-auto">
               <div id="food-traffic-light-container" className="w-full">
                 <FoodTrafficLight profile={profile} isProfileEmpty={isProfileEmpty} isProOrTrial={isProOrTrial} />
               </div>

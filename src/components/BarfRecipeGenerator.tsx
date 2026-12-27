@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { usePets } from '../context/PetContext';
 import { useLanguage, Language } from '../context/LanguageContext';
 import {
@@ -16,48 +17,21 @@ import {
   SafeIngredientDef,
 } from '../utils/ingredientSafety';
 import { DEMO_PET_PROFILE } from '../data/demoPet';
-import { ProFeatureLock } from './ProFeatureLock';
-import {
-  Utensils,
-  AlertCircle,
-  ChefHat,
-  Copy,
-  Share2,
-  ShieldCheck,
-  ShieldAlert,
-  AlertTriangle,
-  Ban,
-  Check,
-  Plus,
-  Trash2,
-  RefreshCw,
-  Scale,
-  Droplets,
-} from 'lucide-react';
+import { FoodPicture } from './FoodPicture';
+import { PageSheet } from './PageSheet';
+import { AlertTriangle, ArrowLeft, Ban, Check, ChevronRight, Copy, Plus, RefreshCw, Share2, ShieldAlert, Trash2 } from 'lucide-react';
 import { calculatePetNutrition } from '../data';
 
-const RECIPE_MEDALLION: Record<string, { emoji: string; classes: string }> = {
-  'chicken-pumpkin-cooked': {
-    emoji: '🍗',
-    classes: 'bg-amber-50 dark:bg-amber-950/50 border-amber-200/70 dark:border-amber-800/60',
-  },
-  'turkey-zucchini-cooked': {
-    emoji: '🦃',
-    classes: 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/70 dark:border-emerald-800/60',
-  },
-  'beef-veggies-cooked': {
-    emoji: '🥩',
-    classes: 'bg-rose-50 dark:bg-rose-950/50 border-rose-200/70 dark:border-rose-800/60',
-  },
-  'barf-classic-dog': {
-    emoji: '🦴',
-    classes: 'bg-red-50 dark:bg-red-950/50 border-red-200/70 dark:border-red-800/60',
-  },
-  'mixed-topper-kibble': {
-    emoji: '🥣',
-    classes: 'bg-sky-50 dark:bg-sky-950/50 border-sky-200/70 dark:border-sky-800/60',
-  },
+/** Imagen de cada receta en /public/alimentos. */
+const RECIPE_PICTURE: Record<string, string> = {
+  'chicken-pumpkin-cooked': 'receta_pollo',
+  'turkey-zucchini-cooked': 'receta_pavo',
+  'beef-veggies-cooked': 'receta_res',
+  'barf-classic-dog': 'receta_barf',
+  'mixed-topper-kibble': 'receta_mixta',
 };
+
+const RECIPE_PARAM = 'receta';
 
 interface Props {
   onOpenSubscriptionModal: () => void;
@@ -302,14 +276,24 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
   const pet = activePet || DEMO_PET_PROFILE;
   const presetRecipes = isEn ? PRESET_RECIPES_EN : PRESET_RECIPES_ES;
 
-  const [selectedRecipeId, setSelectedRecipeId] = useState<string>(PRESET_RECIPES_ES[0].id);
+  // La receta abierta va en la dirección: así el botón "atrás" del celular vuelve a la lista
+  const [params, setParams] = useSearchParams();
+  const topRef = useRef<HTMLDivElement>(null);
   const [customIngredients, setCustomIngredients] = useState<string>('');
   const [aiGenerating, setAiGenerating] = useState<boolean>(false);
   const [generatedReport, setGeneratedReport] = useState<IngredientSafetyReport | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
 
   const isPro = isProOrTrial;
-  const currentRecipe = presetRecipes.find((r) => r.id === selectedRecipeId) || presetRecipes[0];
+  // Recetas válidas para el tipo de mascota (perro o gato)
+  const availableRecipes = presetRecipes.filter((r) => r.petType === 'both' || r.petType === pet.type);
+  const openRecipe = availableRecipes.find((r) => r.id === params.get(RECIPE_PARAM));
+  const currentRecipe = openRecipe || availableRecipes[0];
+
+  const detailKey = generatedReport ? 'custom' : openRecipe?.id;
+  useEffect(() => {
+    if (detailKey) topRef.current?.scrollIntoView({ block: 'start' });
+  }, [detailKey]);
 
   // Misma ración natural que muestra "Porciones y dieta", para que las dos pantallas coincidan
   const nutrition = calculatePetNutrition(pet);
@@ -324,9 +308,6 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
   const recipeDailyGrams = !generatedReport && currentRecipe.category === 'Mixta'
     ? currentRecipe.ingredientBreakdown.reduce((sum, _ing, i) => sum + getIngredientGrams(currentRecipe, i), 0)
     : naturalDailyGrams;
-
-  // Filtrar recetas válidas para el tipo de mascota (dog/cat)
-  const availableRecipes = presetRecipes.filter((r) => r.petType === 'both' || r.petType === pet.type);
 
   // Detectar coincidencias de alergias clínicas de la mascota en recetas preestablecidas
   const recipeAllergyMap = useMemo(() => {
@@ -560,678 +541,196 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
     }, 200);
   };
 
-  const currentMedallion = RECIPE_MEDALLION[currentRecipe.id] || {
-    emoji: '🍲',
-    classes: 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/70 dark:border-emerald-800/60',
-  };
+  const heading = 'font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100';
+  const naturalPerDay = formatPortion(naturalDailyGrams, lang);
+  const speciesLabel = (recipe: PresetRecipe) =>
+    recipe.petType === 'both'
+      ? (isEn ? 'Dogs and cats' : 'Perros y gatos')
+      : recipe.petType === 'dog'
+        ? (isEn ? 'Dogs only' : 'Solo perros')
+        : (isEn ? 'Cats only' : 'Solo gatos');
 
-  return (
-    <div className="space-y-6 animate-fade-in pb-10" data-weight-unit={wUnit}>
+  if (generatedReport?.canGenerate || openRecipe) {
+    const isCustom = Boolean(generatedReport?.canGenerate);
+    const title = isCustom ? (isEn ? `${pet.name}’s own recipe` : `La receta de ${pet.name}`) : currentRecipe.name;
+    const rows = isCustom
+      ? [
+          {
+            name: customPrimaryProtein,
+            note: isEn
+              ? 'Gently steam or boil in plain water with no salt or seasonings.'
+              : 'Cocción suave al vapor o en agua hirviendo sin sal ni condimentos.',
+            grams: customProteinGrams,
+            pct: proteinPct,
+          },
+          {
+            name: customVeggies,
+            note: isEn
+              ? 'Steam and mash into a fine puree for optimal intestinal absorption.'
+              : 'Hervir al vapor y triturar en puré fino para máxima absorción intestinal.',
+            grams: customVeggieGrams,
+            pct: vegPct,
+          },
+          {
+            name: customFatsLabel,
+            note: isEn
+              ? 'Always add raw at room temperature right before serving.'
+              : 'Añadir siempre en crudo y a temperatura ambiente justo antes de servir.',
+            grams: customFatsGrams,
+            pct: fatPct,
+          },
+        ]
+      : currentRecipe.ingredientBreakdown.map((ing, idx) => ({
+          name: ing.name,
+          note: ing.note,
+          grams: getIngredientGrams(currentRecipe, idx),
+          pct: ing.percentage,
+        }));
+    const actionClass =
+      'inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-stone-400 dark:border-stone-600 px-4 text-base font-bold text-stone-900 dark:text-stone-100 cursor-pointer hover:border-stone-900 dark:hover:border-stone-300';
 
-      {/* 1. CABECERA EDITORIAL LIMPIA */}
-      <header className="space-y-1 no-print">
-        <h1 className="font-editorial text-xl sm:text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-100 leading-tight">
-          {isEn ? (
-            <>
-              BARF Diets &amp;{' '}
-              <span className="italic font-normal text-emerald-700 dark:text-emerald-400">
-                Homemade Recipes
-              </span>
-            </>
-          ) : (
-            <>
-              Dietas BARF &amp;{' '}
-              <span className="italic font-normal text-emerald-700 dark:text-emerald-400">
-                Recetas Caseras
-              </span>
-            </>
-          )}
-        </h1>
-        <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400">
-          {isEn
-            ? `Balanced formulations calculated ounce by ounce for ${pet.name} (${formattedPetWeight}).`
-            : `Formulaciones balanceadas calculadas gramo a gramo para ${pet.name} (${formattedPetWeight}).`}
-        </p>
-      </header>
+    return (
+      <div ref={topRef} className="scroll-mt-20" data-weight-unit={wUnit}>
+        <article className="-mx-3 -mt-2 sm:-mx-5 sm:-mt-3 lg:mx-0 lg:mt-0 bg-[#ffffff] dark:bg-[#161e19] px-4 pt-2 pb-8 sm:px-8 lg:rounded-3xl lg:border lg:border-stone-900/10 lg:dark:border-white/10 lg:pt-4">
+          <button
+            type="button"
+            onClick={() => (isCustom ? setGeneratedReport(null) : setParams({}, { replace: true }))}
+            className="inline-flex min-h-12 items-center gap-2 pr-4 text-base font-bold text-stone-900 dark:text-stone-100 cursor-pointer"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            <span>{isEn ? 'Recipes' : 'Recetas'}</span>
+          </button>
 
-      {/* 2. NOTA DE HUMEDAD BIOLÓGICA (FRANJA EDITORIAL ABIERTA) */}
-      <div className="border-l-2 border-emerald-500 pl-3.5 py-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-start sm:items-center gap-2 text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-          <Droplets className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
-          <p>
-            {isEn ? (
-              <>
-                <strong className="text-stone-900 dark:text-stone-100 font-bold">
-                  Biological Moisture (~{formattedDailyTotal}/day):
-                </strong>{' '}
-                Dry kibble concentrates calories with only <strong>8–10% moisture</strong>, whereas fresh/BARF food provides <strong>70–75% natural water</strong>, giving greater volume and portion weight for the same calorie intake for {pet.name}.
-              </>
-            ) : (
-              <>
-                <strong className="text-stone-900 dark:text-stone-100 font-bold">
-                  Humedad Biológica (~{formattedDailyTotal}/día):
-                </strong>{' '}
-                La croqueta seca concentra calorías con solo <strong>8-10% de humedad</strong>, mientras la comida fresca/BARF aporta un <strong>70-75% de agua natural</strong>, dando mayor volumen y gramos con el mismo aporte calórico para {pet.name}.
-              </>
-            )}
-          </p>
-        </div>
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-2xs font-mono font-bold text-emerald-800 dark:text-emerald-300 shrink-0 self-start sm:self-center font-tabular">
-          <Scale className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-          <span>
-            {isEn
-              ? `~${formattedDailyTotal}/day`
-              : `~${formattedDailyTotal}/día`}
-          </span>
-        </div>
-      </div>
-
-      {!isPro ? (
-        <ProFeatureLock
-          featureName={
-            isEn
-              ? 'BARF Diet & Homemade Recipe Generator'
-              : 'Generador de Dietas BARF & Recetas Caseras'
-          }
-          description={
-            isEn
-              ? `Design balanced raw (BARF) and cooked menus with exact proportions of raw meaty bones, lean meat, organs, and supplements tailored to ${pet.name}.`
-              : `Diseña menús crudos (BARF) y cocinados balanceados con proporciones exactas de hueso carnoso, carne magra, vísceras y suplementos adaptados a ${pet.name}.`
-          }
-          benefits={
-            isEn
-              ? [
-                  'Exact ounce breakdown of muscle meat, bones, and organs',
-                  'Support for Raw BARF, Cooked Homemade, and Mixed diets',
-                  'Custom recipe generator using ingredients you have at home',
-                ]
-              : [
-                  'Desglose exacto en gramos de músculo, huesos y vísceras',
-                  'Soporte para dietas crudas BARF, cocidas y mixtas',
-                  'Generador de recetas con los ingredientes que tienes en casa',
-                ]
-          }
-          onOpenSubscriptionModal={onOpenSubscriptionModal}
-        />
-      ) : (
-        /* Grid Principal Abierto para Usuarios Pro */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start pt-1 border-t border-stone-900/8 dark:border-white/10">
-
-          {/* COLUMNA IZQUIERDA: ÍNDICE DE RECETAS + FORMULADOR PERSONALIZADO */}
-          <div className="lg:col-span-5 space-y-6 pt-3">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-stone-800 dark:text-stone-200 text-xs font-black tracking-wider uppercase flex items-center gap-1.5">
-                  <ChefHat className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>
-                    {isEn
-                      ? `Recipe Catalog (${availableRecipes.length})`
-                      : `Catálogo de Recetas (${availableRecipes.length})`}
-                  </span>
-                </h2>
-              </div>
-
-              {/* Índice editorial divide-y (sin tarjetas blancas) */}
-              <div className="divide-y divide-stone-900/8 dark:divide-white/10 border-t border-stone-900/8 dark:border-white/10">
-                {availableRecipes.map((recipe) => {
-                  const isSelected = selectedRecipeId === recipe.id && !generatedReport;
-                  const medallion = RECIPE_MEDALLION[recipe.id] || {
-                    emoji: '🍲',
-                    classes: 'bg-stone-100 dark:bg-stone-800 border-stone-200/80 dark:border-stone-700',
-                  };
-                  const allergyHits = recipeAllergyMap[recipe.id] || [];
-
-                  return (
-                    <button
-                      type="button"
-                      key={recipe.id}
-                      id={recipe.id === availableRecipes[0]?.id ? 'barf-first-recipe-card' : undefined}
-                      onClick={() => {
-                        setSelectedRecipeId(recipe.id);
-                        setGeneratedReport(null);
-                      }}
-                      className={`w-full text-left py-3 px-2.5 -mx-2.5 rounded-xl transition-colors cursor-pointer flex items-start gap-3 ${
-                        isSelected
-                          ? 'bg-emerald-50/75 dark:bg-emerald-950/30 border-l-2 border-emerald-600 rounded-l-none pl-3'
-                          : 'hover:bg-stone-100/70 dark:hover:bg-stone-800/40'
-                      }`}
-                    >
-                      <div
-                        className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg shrink-0 mt-0.5 ${medallion.classes}`}
-                        aria-hidden="true"
-                      >
-                        {medallion.emoji}
-                      </div>
-
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center flex-wrap gap-1.5">
-                          <span className={`text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${
-                            recipe.category === 'BARF'
-                              ? 'bg-rose-50 text-rose-800 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60'
-                              : recipe.category === 'Cocida'
-                              ? 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
-                              : 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
-                          }`}>
-                            {getCategoryLabel(recipe.category, lang)}
-                          </span>
-                          <span className="text-2xs font-medium text-stone-500 dark:text-stone-400">
-                            {recipe.petType === 'both'
-                              ? isEn
-                                ? '🐶 & 🐱'
-                                : '🐶 y 🐱'
-                              : recipe.petType === 'dog'
-                              ? isEn
-                                ? '🐶 Dogs'
-                                : '🐶 Caninos'
-                              : isEn
-                              ? '🐱 Cats'
-                              : '🐱 Felinos'}
-                          </span>
-                          {allergyHits.length > 0 && (
-                            <span className="inline-flex items-center gap-0.5 text-2xs font-bold px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60">
-                              ⚠️ {isEn ? 'Allergy' : 'Alergia'}
-                            </span>
-                          )}
-                        </div>
-
-                        <h3 className={`font-heading font-extrabold text-xs sm:text-sm leading-snug ${
-                          isSelected
-                            ? 'text-emerald-950 dark:text-emerald-200'
-                            : 'text-stone-900 dark:text-stone-100'
-                        }`}>
-                          {recipe.name}
-                        </h3>
-                        <p className="text-2xs text-stone-500 dark:text-stone-400 leading-relaxed">
-                          {recipe.description}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
+          <div className="mt-1 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
+            <div>
+              <header className="rounded-[2rem] bg-[#f4efe6] dark:bg-[#1c241f] px-5 pt-5 pb-7 text-center">
+                <FoodPicture foodId={isCustom ? 'plato_natural' : RECIPE_PICTURE[currentRecipe.id]} className="mx-auto h-48 w-48 lg:h-72 lg:w-72" />
+                <h1 className="mt-1 font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-balance break-words text-stone-900 dark:text-stone-100">
+                  {title}
+                </h1>
+                <p className="mt-2 text-base text-stone-800 dark:text-stone-200 text-balance">
+                  {isCustom
+                    ? <>{isEn ? 'Verified safe ingredients:' : 'Ingredientes seguros verificados:'} {activeSafeSummary}</>
+                    : `${getCategoryLabel(currentRecipe.category, lang)} · ${speciesLabel(currentRecipe)}`}
+                </p>
+              </header>
+              {!isCustom && (
+                <p className="mt-4 px-1 text-base leading-relaxed text-stone-800 dark:text-stone-200">{currentRecipe.description}</p>
+              )}
+              <div className="mt-4 flex gap-2">
+                <button type="button" onClick={handleCopyRecipe} className={actionClass}>
+                  <Copy className="h-5 w-5" />
+                  <span>{copied ? (isEn ? 'Copied!' : '¡Copiado!') : isEn ? 'Copy' : 'Copiar'}</span>
+                </button>
+                <button type="button" onClick={handleShareWhatsApp} className={actionClass}>
+                  <Share2 className="h-5 w-5" />
+                  <span>WhatsApp</span>
+                </button>
               </div>
             </div>
 
-            {/* Formulario Generador con tus Ingredientes (Sección abierta, sin tarjeta exterior) */}
-            <div className="pt-5 border-t border-stone-900/10 dark:border-white/12 space-y-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center text-sm shrink-0">
-                    🧪
-                  </span>
-                  <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs uppercase tracking-wider break-words">
-                    {isEn ? 'Customize with Your Ingredients' : 'Personalizar con tus Ingredientes'}
-                  </h3>
+            <div className="mt-7 space-y-7 px-1 lg:mt-1">
+              {!isCustom && currentRecipeAllergies.length > 0 && (
+                <div role="alert" className="flex items-start gap-3 rounded-2xl bg-[#fde8e6] dark:bg-[#3d1916] px-4 py-3.5 text-base leading-snug text-[#7f1610] dark:text-[#ffc9c2]">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
+                  <p>
+                    {isEn ? (
+                      <>
+                        <strong>Allergy alert for {pet.name}:</strong> This menu contains ingredients matching registered allergy{' '}
+                        <strong>“{currentRecipeAllergies.join(', ')}”</strong>. Choose an alternative protein menu (such as Turkey or Beef) or customize your own safe ingredients.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Aviso de alergia para {pet.name}:</strong> Este menú contiene ingredientes que coinciden con la alergia registrada{' '}
+                        <strong>“{currentRecipeAllergies.join(', ')}”</strong>. Te sugerimos elegir otra proteína (como Pavo o Ternera) o formular con tus ingredientes seguros.
+                      </>
+                    )}
+                  </p>
                 </div>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-2xs font-bold text-emerald-800 dark:text-emerald-300 shrink-0">
-                  <ShieldCheck className="w-3 h-3 shrink-0" />
-                  <span>{isEn ? 'Toxic Guard' : 'Filtro Tóxico'}</span>
-                </span>
-              </div>
+              )}
 
-              <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-                {isEn
-                  ? `Select verified safe ingredients or type what you have at home. Toxic foods and ${pet.name}’s allergies are automatically blocked:`
-                  : `Selecciona ingredientes seguros verificados o escribe los que tienes en casa. Los alimentos tóxicos y alergias de ${pet.name} se bloquean automáticamente:`}
-              </p>
+              {isCustom && generatedReport && generatedReport.unknown.length > 0 && (
+                <p className="border-l-2 border-amber-500 pl-3.5 text-base leading-snug text-stone-800 dark:text-stone-200">
+                  <strong>{isEn ? 'Excluded from formula (unverified):' : 'Excluidos de la fórmula (no verificados):'}</strong>{' '}
+                  {generatedReport.unknown.join(', ')}.
+                </p>
+              )}
 
-              {/* Chips rápidos de ingredientes seguros verificados */}
-              <div className="space-y-2.5">
-                <div className="space-y-1.5">
-                  <span className="text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
-                    {isEn ? 'Safe Proteins' : 'Proteínas seguras'}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {quickChips.proteins.map((chip) => {
-                      const active = safetyReport.safe.some((s) => s.ingredient.id === chip.id);
-                      return (
-                        <button
-                          key={chip.id}
-                          type="button"
-                          onClick={() => handleToggleQuickChip(chip)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold border transition-all cursor-pointer ${
-                            active
-                              ? 'bg-stone-900 text-white border-stone-900 dark:bg-emerald-700 dark:border-emerald-600'
-                              : 'bg-transparent hover:bg-stone-100/80 dark:hover:bg-stone-800/60 text-stone-700 dark:text-stone-300 border-stone-200/90 dark:border-stone-700'
-                          }`}
-                        >
-                          {active ? <Check className="w-3 h-3 shrink-0" /> : <Plus className="w-3 h-3 shrink-0 opacity-70" />}
-                          <span>{getSafeIngredientLabel(chip, lang)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+              {isCustom && generatedReport?.missingProtein && (
+                <p className="border-l-2 border-amber-500 pl-3.5 text-base leading-snug text-stone-800 dark:text-stone-200">
+                  {isEn
+                    ? `You did not enter an animal protein source. We kept your vegetables in the fiber slot (${vegPct}%) and included a suggested lean protein base (${proteinPct}%) required for ${pet.name}.`
+                    : `No ingresaste una fuente de proteína animal. Ubicamos tus vegetales en el bloque de fibra (${vegPct}%) e incluimos una proteína magra sugerida (${proteinPct}%) indispensable para ${pet.name}.`}
+                </p>
+              )}
+
+              <section>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h2 className={heading}>{isEn ? `For ${pet.name}, per day` : `Para ${pet.name}, al día`}</h2>
+                  <p className="tabular-nums text-base font-extrabold text-stone-900 dark:text-stone-100">
+                    {formattedDailyTotal} {isEn ? 'total' : 'en total'}
+                  </p>
                 </div>
-
-                <div className="space-y-1.5">
-                  <span className="text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
-                    {isEn ? 'Safe Veggies, Carbs & Fats' : 'Vegetales, Fibra y Grasas seguras'}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[...quickChips.vegCarbs, ...quickChips.fatAddons].map((chip) => {
-                      const active = safetyReport.safe.some((s) => s.ingredient.id === chip.id);
-                      return (
-                        <button
-                          key={chip.id}
-                          type="button"
-                          onClick={() => handleToggleQuickChip(chip)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold border transition-all cursor-pointer ${
-                            active
-                              ? 'bg-stone-900 text-white border-stone-900 dark:bg-emerald-700 dark:border-emerald-600'
-                              : 'bg-transparent hover:bg-stone-100/80 dark:hover:bg-stone-800/60 text-stone-700 dark:text-stone-300 border-stone-200/90 dark:border-stone-700'
-                          }`}
-                        >
-                          {active ? <Check className="w-3 h-3 shrink-0" /> : <Plus className="w-3 h-3 shrink-0 opacity-70" />}
-                          <span>{getSafeIngredientLabel(chip, lang)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <form onSubmit={handleGenerateCustomRecipe} className="space-y-2.5">
-                <input
-                  type="text"
-                  value={customIngredients}
-                  onChange={(e) => {
-                    setCustomIngredients(e.target.value);
-                    setGeneratedReport(null);
-                  }}
-                  placeholder={
-                    isEn
-                      ? 'e.g., Chicken breast, carrot, sweet potato...'
-                      : 'Ej: Pechuga de pollo, zanahoria, camote...'
-                  }
-                  className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none focus:ring-2 bg-white/80 dark:bg-stone-900/70 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 transition-colors ${
-                    safetyReport.hasCriticalRisk
-                      ? 'border-red-500 dark:border-red-500 focus:ring-red-500 bg-red-50/40 dark:bg-red-950/20'
-                      : 'border-stone-200/90 dark:border-stone-700 focus:ring-emerald-500'
-                  }`}
-                />
-
-                {/* ALERTA ROJA CRÍTICA: Tóxicos o Alergias (Bloqueo Duro) */}
-                {safetyReport.hasCriticalRisk && (
-                  <div
-                    role="alert"
-                    className="border-l-2 border-red-600 bg-red-50/60 dark:bg-red-950/30 rounded-r-xl pl-3.5 pr-3 py-3 space-y-2.5 animate-fade-in"
-                  >
-                    <div className="flex items-start gap-2">
-                      <ShieldAlert className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-                      <div className="space-y-0.5 flex-1 min-w-0">
-                        <p className="text-xs font-black text-red-900 dark:text-red-200 leading-tight">
-                          {isEn
-                            ? `Recipe Blocked: Unsafe Ingredients for ${pet.name}`
-                            : `Receta Bloqueada: Ingredientes Peligrosos para ${pet.name}`}
-                        </p>
-                        <p className="text-2xs text-red-800/90 dark:text-red-300/90 leading-snug">
-                          {isEn
-                            ? 'NutriPet will never calculate portions for toxic foods or registered allergens.'
-                            : 'NutriPet nunca calcula gramajes para alimentos tóxicos ni alérgenos registrados.'}
-                        </p>
+                <ul className="mt-2 divide-y divide-stone-200 dark:divide-stone-800 border-y border-stone-200 dark:border-stone-800">
+                  {rows.map((row, idx) => (
+                    <li key={idx} className="flex items-center justify-between gap-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words">{row.name}</p>
+                        {row.note && <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-400">{row.note}</p>}
                       </div>
-                    </div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        <p className="text-xl font-extrabold leading-none text-stone-900 dark:text-stone-100">
+                          {displayPortionValue(row.grams, lang)} {pUnit}
+                        </p>
+                        <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{row.pct}%</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
-                    <ul className="divide-y divide-red-200/70 dark:divide-red-900/40 text-2xs">
-                      {safetyReport.blocked.map((item, idx) => (
-                        <li key={`${item.rule.id}-${idx}`} className="py-1.5 first:pt-0 last:pb-0 space-y-0.5">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="font-extrabold text-red-900 dark:text-red-100">
-                              ⛔ {item.raw}{' '}
-                              <span className="font-semibold text-red-700 dark:text-red-300">
-                                ({isEn ? item.rule.labelEn : item.rule.labelEs})
-                              </span>
-                            </span>
-                            <span className="text-2xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-600 text-white shrink-0">
-                              {item.rule.severity === 'mortal'
-                                ? isEn
-                                  ? 'Lethal / Toxic'
-                                  : 'Tóxico / Mortal'
-                                : isEn
-                                ? 'Prohibited'
-                                : 'Prohibido'}
-                            </span>
-                          </div>
-                          <p className="text-red-800 dark:text-red-200/90 leading-snug">
-                            {isEn ? item.rule.reasonEn : item.rule.reasonEs}
-                          </p>
+              {!isCustom && (
+                <>
+                  <section>
+                    <h2 className={heading}>{isEn ? 'How to prepare it' : 'Cómo se prepara'}</h2>
+                    <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{currentRecipe.cookingMethod}</p>
+                    <ol className="mt-3 space-y-3.5">
+                      {currentRecipe.instructions.map((step, idx) => (
+                        <li key={idx} className="flex items-start gap-3 text-base leading-relaxed text-stone-800 dark:text-stone-200">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-900 dark:bg-stone-100 text-sm font-extrabold text-white dark:text-stone-900">
+                            {idx + 1}
+                          </span>
+                          <span className="min-w-0">{step}</span>
                         </li>
                       ))}
+                    </ol>
+                  </section>
 
-                      {safetyReport.allergies.map((item, idx) => (
-                        <li key={`allergy-${idx}`} className="py-1.5 first:pt-0 last:pb-0 space-y-0.5">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="font-extrabold text-red-900 dark:text-red-100">
-                              ⚠️ {item.raw}
-                            </span>
-                            <span className="text-2xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-600 text-white shrink-0">
-                              {isEn ? 'Pet Allergy' : 'Alergia Registrada'}
-                            </span>
-                          </div>
-                          <p className="text-red-800 dark:text-red-200/90 leading-snug">
-                            {isEn
-                              ? `Matches "${item.matchedAllergy}" listed in ${pet.name}’s clinical allergies.`
-                              : `Coincide con "${item.matchedAllergy}" registrado en las alergias clínicas de ${pet.name}.`}
-                          </p>
+                  <section>
+                    <h2 className={heading}>{isEn ? 'What it provides' : 'Qué le aporta'}</h2>
+                    <ul className="mt-2 space-y-1.5 text-base text-stone-800 dark:text-stone-200">
+                      {currentRecipe.benefits.map((benefit) => (
+                        <li key={benefit} className="flex items-start gap-2.5">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                          <span>{benefit}</span>
                         </li>
                       ))}
                     </ul>
+                  </section>
+                </>
+              )}
 
-                    <button
-                      type="button"
-                      onClick={handleRemoveUnsafeIngredients}
-                      className="w-full py-1.5 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-2xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        {safetyReport.safe.length > 0
-                          ? isEn
-                            ? 'Remove unsafe items & keep safe ones'
-                            : 'Quitar ingredientes peligrosos y dejar los seguros'
-                          : isEn
-                          ? 'Clear unsafe ingredients'
-                          : 'Limpiar ingredientes peligrosos'}
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                {/* AVISO FAIL-CLOSED: Ingredientes no verificados */}
-                {!safetyReport.hasCriticalRisk && safetyReport.unknown.length > 0 && (
-                  <div className="border-l-2 border-amber-500 pl-3 py-1 text-2xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <p className="leading-snug">
-                      {isEn ? (
-                        <>
-                          <strong>Unverified items excluded for safety:</strong>{' '}
-                          {safetyReport.unknown.join(', ')}. Use verified pet-safe ingredients or consult your veterinarian before adding them.
-                        </>
-                      ) : (
-                        <>
-                          <strong>No verificados (excluidos por seguridad):</strong>{' '}
-                          {safetyReport.unknown.join(', ')}. Usa ingredientes seguros verificados o consulta con tu veterinario antes de incluirlos.
-                        </>
-                      )}
-                    </p>
-                  </div>
-                )}
-
-                {/* RESUMEN POSITIVO: Ingredientes seguros verificados */}
-                {safetyReport.canGenerate && (
-                  <div className="border-l-2 border-emerald-500 pl-3 py-1 text-2xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                    <div className="leading-snug space-y-0.5">
-                      <p className="font-semibold">
-                        {isEn
-                          ? `${safetyReport.safe.length} verified safe ingredient${safetyReport.safe.length > 1 ? 's' : ''} ready to formulate.`
-                          : `${safetyReport.safe.length} ingrediente${safetyReport.safe.length > 1 ? 's seguros verificados listos' : ' seguro verificado listo'} para formular.`}
-                      </p>
-                      {safetyReport.missingProtein && (
-                        <p className="text-amber-800 dark:text-amber-300">
-                          {isEn
-                            ? 'Tip: Add a lean animal protein (chicken, turkey, beef, fish) as the main base.'
-                            : 'Consejo: Añade una proteína animal magra (pollo, pavo, res, pescado) como base principal.'}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={aiGenerating || !safetyReport.canGenerate}
-                  className={`w-full py-2 font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 ${
-                    safetyReport.hasCriticalRisk
-                      ? 'bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800 cursor-not-allowed'
-                      : 'bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                  }`}
-                >
-                  {safetyReport.hasCriticalRisk ? (
-                    <>
-                      <Ban className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        {isEn
-                          ? 'Blocked — Remove Toxic Ingredients'
-                          : 'Bloqueado — Quita Ingredientes Tóxicos'}
-                      </span>
-                    </>
-                  ) : aiGenerating ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
-                      <span>{isEn ? 'Calculating ration...' : 'Calculando ración...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Utensils className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        {isEn ? 'Formulate with My Ingredients' : 'Formular con mis Ingredientes'}
-                      </span>
-                    </>
-                  )}
-                </button>
-              </form>
-            </div>
-          </div>
-
-          {/* COLUMNA DERECHA: DETALLE EDITORIAL ABIERTO (SIN TARJETA GIGANTE) */}
-          <section className="lg:col-span-7 lg:border-l lg:border-stone-900/8 dark:lg:border-white/10 lg:pl-7 pt-3 space-y-6">
-
-            {generatedReport && generatedReport.canGenerate ? (
-              /* Vista de Receta Personalizada Verificada — Lienzo abierto */
-              <div className="space-y-6 animate-fade-in">
-
-                {/* Barra Superior de Navegación y Acciones */}
-                <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-stone-900/8 dark:border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => setGeneratedReport(null)}
-                    className="px-3 py-1.5 rounded-full border border-emerald-600/30 text-emerald-700 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 font-bold text-xs transition-all cursor-pointer shrink-0"
-                  >
-                    {isEn ? '← Back to Catalog' : '← Volver al Catálogo'}
-                  </button>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={handleCopyRecipe}
-                      className="shrink-0 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 border border-stone-200/70 dark:border-stone-700"
-                      title={isEn ? 'Copy custom recipe' : 'Copiar receta personalizada'}
-                    >
-                      <Copy className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        {copied ? (isEn ? 'Copied!' : '¡Copiado!') : isEn ? 'Copy' : 'Copiar'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleShareWhatsApp}
-                      className="shrink-0 px-3 py-1.5 bg-[#25D366] hover:bg-[#20ba59] text-[#062b17] rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
-                      title={isEn ? 'Share via WhatsApp' : 'Enviar por WhatsApp'}
-                    >
-                      <Share2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>WhatsApp</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Hero Editorial de Receta Personalizada */}
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center text-2xl shrink-0">
-                      👨‍🍳
-                    </div>
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center flex-wrap gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-2xs font-bold text-stone-700 dark:text-stone-200">
-                          <span>{pet.type === 'dog' ? '🐶' : '🐱'}</span>
-                          <span>{pet.name} • {formattedPetWeight}</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 text-2xs font-mono font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                          <ShieldCheck className="w-3 h-3 shrink-0" />
-                          <span>FEDIAF &amp; NRC</span>
-                        </span>
-                      </div>
-
-                      <h2 className="font-heading font-black text-base sm:text-lg text-stone-900 dark:text-stone-100 leading-snug">
-                        {isEn
-                          ? 'Balanced Custom Homemade Formula'
-                          : 'Fórmula Casera Personalizada Balanceada'}
-                      </h2>
-                      <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-                        {isEn ? 'Verified safe ingredients:' : 'Ingredientes seguros verificados:'}{' '}
-                        <strong className="text-stone-800 dark:text-stone-200">{activeSafeSummary}</strong>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="sm:text-right shrink-0 pl-15 sm:pl-0">
-                    <span className="text-2xs font-mono uppercase tracking-wider text-stone-400 block font-bold">
-                      {isEn ? 'Total Ration' : 'Ración Total'}
-                    </span>
-                    <span className="font-heading font-black text-lg sm:text-xl text-emerald-700 dark:text-emerald-400 block leading-tight font-tabular">
-                      ~{formattedDailyTotal} / {isEn ? 'day' : 'día'}
-                    </span>
-                  </div>
-                </div>
-
-                {generatedReport.unknown.length > 0 && (
-                  <div className="border-l-2 border-amber-500 pl-3.5 py-1 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <p className="leading-snug">
-                      {isEn ? (
-                        <>
-                          <strong>Excluded from formula (unverified):</strong>{' '}
-                          {generatedReport.unknown.join(', ')}.
-                        </>
-                      ) : (
-                        <>
-                          <strong>Excluidos de la fórmula (no verificados):</strong>{' '}
-                          {generatedReport.unknown.join(', ')}.
-                        </>
-                      )}
-                    </p>
-                  </div>
-                )}
-
-                {generatedReport.missingProtein && (
-                  <div className="border-l-2 border-amber-500 pl-3.5 py-1 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <p className="leading-snug">
-                      {isEn
-                        ? `You did not enter an animal protein source. We kept your vegetables in the fiber slot (${vegPct}%) and included a suggested lean protein base (${proteinPct}%) required for ${pet.name}.`
-                        : `No ingresaste una fuente de proteína animal. Ubicamos tus vegetales en el bloque de fibra (${vegPct}%) e incluimos una proteína magra sugerida (${proteinPct}%) indispensable para ${pet.name}.`}
-                    </p>
-                  </div>
-                )}
-
-                {/* Tabla Editorial Abierta del Desglose Diario */}
-                <div className="space-y-2">
-                  <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs uppercase tracking-wider flex items-center gap-1.5">
-                    <Scale className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span>
-                      {isEn
-                        ? 'Exact Daily Nutritional Breakdown'
-                        : 'Desglose Nutricional Exacto por Día'}
-                    </span>
-                  </h3>
-
-                  <div className="divide-y divide-stone-900/8 dark:divide-white/10 border-y border-stone-900/8 dark:border-white/10">
-                    {/* 1. Proteína Base */}
-                    <div className="py-3 flex items-center justify-between gap-3">
-                      <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-800/60 flex items-center justify-center text-base shrink-0 mt-0.5">
-                          🥩
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 leading-snug block">
-                            {isEn ? 'Primary Lean Protein:' : 'Proteína Magra Principal:'} {customPrimaryProtein}
-                          </span>
-                          <span className="text-2xs text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
-                            {isEn
-                              ? 'Gently steam or boil in plain water with no salt or seasonings.'
-                              : 'Cocción suave al vapor o en agua hirviendo sin sal ni condimentos.'}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <span className="text-emerald-700 dark:text-emerald-400 font-black text-base block leading-none font-tabular">
-                          {displayPortionValue(customProteinGrams, lang)} {pUnit}
-                        </span>
-                        <span className="text-2xs font-semibold text-stone-400 block mt-0.5 font-tabular">
-                          {proteinPct}%
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* 2. Vegetales y Fibra */}
-                    <div className="py-3 flex items-center justify-between gap-3">
-                      <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 flex items-center justify-center text-base shrink-0 mt-0.5">
-                          🥕
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 leading-snug block">
-                            {isEn ? 'Vegetables & Digestive Fiber:' : 'Vegetales y Fibra Digestiva:'} {customVeggies}
-                          </span>
-                          <span className="text-2xs text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
-                            {isEn
-                              ? 'Steam and mash into a fine puree for optimal intestinal absorption.'
-                              : 'Hervir al vapor y triturar en puré fino para máxima absorción intestinal.'}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <span className="text-emerald-700 dark:text-emerald-400 font-black text-base block leading-none font-tabular">
-                          {displayPortionValue(customVeggieGrams, lang)} {pUnit}
-                        </span>
-                        <span className="text-2xs font-semibold text-stone-400 block mt-0.5 font-tabular">
-                          {vegPct}%
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* 3. Ácidos Grasos */}
-                    <div className="py-3 flex items-center justify-between gap-3">
-                      <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center text-base shrink-0 mt-0.5">
-                          🫒
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 leading-snug block">
-                            {isEn
-                              ? `Healthy Fatty Acids (${customFatsLabel})`
-                              : `Ácidos Grasos y Salud (${customFatsLabel})`}
-                          </span>
-                          <span className="text-2xs text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
-                            {isEn
-                              ? 'Always add raw at room temperature right before serving.'
-                              : 'Añadir siempre en crudo y a temperatura ambiente justo antes de servir.'}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <span className="text-emerald-700 dark:text-emerald-400 font-black text-base block leading-none font-tabular">
-                          {displayPortionValue(customFatsGrams, lang)} {pUnit}
-                        </span>
-                        <span className="text-2xs font-semibold text-stone-400 block mt-0.5 font-tabular">
-                          {fatPct}%
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Seguridad Nutricional con borde izquierdo */}
-                <div className="border-l-2 border-amber-500 pl-3.5 py-1 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                  <div className="space-y-1 leading-relaxed">
+              <div className="space-y-2 rounded-2xl bg-[#fff1d6] dark:bg-[#33270f] px-4 py-3.5 text-sm leading-relaxed text-[#5c3a05] dark:text-[#f6dca6]">
+                {isCustom ? (
+                  <>
                     {activePrepNotes.length > 0 && (
-                      <p className="font-semibold text-amber-950 dark:text-amber-100">
+                      <p className="font-semibold">
                         {isEn ? 'Preparation Precautions: ' : 'Precauciones de preparación: '}
                         {activePrepNotes.join(' ')}
                       </p>
                     )}
                     {pet.type === 'cat' && (
-                      <p className="font-semibold text-amber-950 dark:text-amber-100">
+                      <p className="font-semibold">
                         {isEn
                           ? 'Feline Essential Notice: Cats are obligate carnivores. Long-term homemade diets require veterinary taurine and calcium supplementation.'
                           : 'Aviso Felino Indispensable: Los gatos son carnívoros estrictos. Las dietas caseras a largo plazo requieren suplementación veterinaria de taurina y calcio.'}
@@ -1248,189 +747,14 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                         </>
                       )}
                     </p>
-                    <p className="text-2xs text-amber-900/80 dark:text-amber-300/80">
+                    <p>
                       {isEn
                         ? 'These FEDIAF/NRC guidelines are for reference and do not replace a board-certified veterinary nutritionist’s formulation.'
                         : 'Estas pautas FEDIAF/NRC son orientativas y no reemplazan la formulación de un médico veterinario nutricionista.'}
                     </p>
-                  </div>
-                </div>
-
-              </div>
-            ) : (
-              /* Vista de Receta del Catálogo — Lienzo editorial abierto */
-              <div className="space-y-6 animate-fade-in">
-
-                {/* Hero de la Receta */}
-                <div className="space-y-3 pb-4 border-b border-stone-900/8 dark:border-white/10">
-                  <div className="flex items-start justify-between flex-wrap gap-3">
-                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                      <div
-                        className={`w-12 h-12 rounded-2xl border flex items-center justify-center text-2xl shrink-0 ${currentMedallion.classes}`}
-                        aria-hidden="true"
-                      >
-                        {currentMedallion.emoji}
-                      </div>
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center flex-wrap gap-2">
-                          <span className={`text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md border shrink-0 ${
-                            currentRecipe.category === 'BARF'
-                              ? 'bg-rose-50 text-rose-800 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60'
-                              : currentRecipe.category === 'Cocida'
-                              ? 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
-                              : 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
-                          }`}>
-                            {getCategoryLabel(currentRecipe.category, lang)}
-                          </span>
-                          <span className="text-2xs text-stone-500 dark:text-stone-400 font-medium leading-snug">
-                            {currentRecipe.cookingMethod}
-                          </span>
-                        </div>
-
-                        <h2 className="font-heading font-black text-base sm:text-lg text-stone-900 dark:text-stone-100 leading-snug">
-                          {currentRecipe.name}
-                        </h2>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={handleCopyRecipe}
-                        className="shrink-0 px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-xl text-2xs font-bold transition-all cursor-pointer flex items-center gap-1 border border-stone-200/70 dark:border-stone-700"
-                        title={isEn ? 'Copy recipe text' : 'Copiar texto de la receta'}
-                      >
-                        <Copy className="w-3.5 h-3.5 shrink-0" />
-                        <span>
-                          {copied ? (isEn ? 'Copied!' : '¡Copiado!') : isEn ? 'Copy' : 'Copiar'}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleShareWhatsApp}
-                        className="shrink-0 px-2.5 py-1.5 bg-[#25D366] hover:bg-[#20ba59] text-[#062b17] rounded-xl text-2xs font-bold transition-all cursor-pointer flex items-center gap-1"
-                        title={isEn ? 'Share via WhatsApp' : 'Enviar por WhatsApp'}
-                      >
-                        <Share2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>WhatsApp</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-                    {currentRecipe.description}
-                  </p>
-                </div>
-
-                {/* Alerta proactiva si la receta coincide con una alergia registrada del perfil */}
-                {currentRecipeAllergies.length > 0 && (
-                  <div
-                    role="alert"
-                    className="border-l-2 border-rose-500 bg-rose-50/50 dark:bg-rose-950/25 rounded-r-xl pl-3.5 pr-3 py-2.5 flex items-start gap-2.5 text-xs text-rose-950 dark:text-rose-200"
-                  >
-                    <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                    <p className="leading-snug">
-                      {isEn ? (
-                        <>
-                          <strong>Allergy alert for {pet.name}:</strong> This menu contains ingredients matching registered allergy{' '}
-                          <strong>“{currentRecipeAllergies.join(', ')}”</strong>. Choose an alternative protein menu (such as Turkey or Beef) or customize your own safe ingredients.
-                        </>
-                      ) : (
-                        <>
-                          <strong>Aviso de alergia para {pet.name}:</strong> Este menú contiene ingredientes que coinciden con la alergia registrada{' '}
-                          <strong>“{currentRecipeAllergies.join(', ')}”</strong>. Te sugerimos elegir otra proteína (como Pavo o Ternera) o formular con tus ingredientes seguros.
-                        </>
-                      )}
-                    </p>
-                  </div>
-                )}
-
-                {/* Tabla abierta de Ingredientes Exactos por Peso */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs uppercase tracking-wider flex items-center gap-1.5">
-                      <Scale className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <span>
-                        {isEn
-                          ? `Exact Ingredients for ${pet.name}`
-                          : `Ingredientes Exactos para ${pet.name}`}
-                      </span>
-                    </h3>
-                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 font-tabular">
-                      {formattedDailyTotal} / {isEn ? 'day' : 'día'}
-                    </span>
-                  </div>
-
-                  <div className="divide-y divide-stone-900/8 dark:divide-white/10 border-y border-stone-900/8 dark:border-white/10">
-                    {currentRecipe.ingredientBreakdown.map((ing, idx) => {
-                      const exactGrams = getIngredientGrams(currentRecipe, idx);
-                      return (
-                        <div
-                          key={idx}
-                          className="py-2.5 flex items-center justify-between gap-3"
-                        >
-                          <div className="flex-1 min-w-0 pr-2">
-                            <span className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-snug block">
-                              {ing.name}
-                            </span>
-                            {ing.note && (
-                              <span className="text-2xs text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
-                                {ing.note}
-                              </span>
-                            )}
-                          </div>
-                          <div className="shrink-0 text-right font-tabular">
-                            <span className="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-400 block leading-none">
-                              {displayPortionValue(exactGrams, lang)} {pUnit}
-                            </span>
-                            <span className="text-2xs font-medium text-stone-400 block mt-0.5">
-                              {ing.percentage}%
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Beneficios Clínicos (franja abierta con borde esmeralda) */}
-                <div className="border-l-2 border-emerald-500 pl-3.5 py-0.5 space-y-1.5">
-                  <span className="text-2xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block">
-                    {isEn ? 'Clinical Menu Benefits' : 'Beneficios Clínicos del Menú'}
-                  </span>
-                  <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700 dark:text-stone-300">
-                    {currentRecipe.benefits.map((b, i) => (
-                      <li key={i} className="inline-flex items-center gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Paso a Paso de Preparación (lista numerada abierta) */}
-                <div className="space-y-2.5">
-                  <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs uppercase tracking-wider flex items-center gap-1.5">
-                    <ChefHat className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span>{isEn ? 'Step-by-Step Instructions' : 'Instrucciones Paso a Paso'}</span>
-                  </h3>
-
-                  <ol className="divide-y divide-stone-900/6 dark:divide-white/8 text-xs text-stone-700 dark:text-stone-300">
-                    {currentRecipe.instructions.map((step, idx) => (
-                      <li key={idx} className="py-2.5 first:pt-1 last:pb-0 flex items-start gap-3">
-                        <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-black text-2xs flex items-center justify-center shrink-0 mt-0.5">
-                          {idx + 1}
-                        </span>
-                        <span className="leading-relaxed">{step}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-
-                {/* Aviso de Salud NutriPet (callout editorial al pie) */}
-                <div className="border-l-2 border-amber-500 pl-3.5 py-1 text-2xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                  <p className="leading-relaxed">
+                  </>
+                ) : (
+                  <p>
                     {isEn ? (
                       <>
                         <strong>NutriPet Health Notice:</strong> These recipes are complementary homemade reference guides. If you plan to feed {pet.name} 100% homemade food long-term, consult a veterinary nutritionist to add balanced calcium, taurine (essential for cats), or multivitamin supplementation.
@@ -1441,15 +765,221 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                       </>
                     )}
                   </p>
-                </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    );
+  }
 
+  const chipGroups = [
+    { title: isEn ? 'Protein' : 'Proteína', chips: quickChips.proteins },
+    { title: isEn ? 'Vegetables, carbs and fats' : 'Verduras, harinas y grasas', chips: [...quickChips.vegCarbs, ...quickChips.fatAddons] },
+  ];
+
+  return (
+    <div data-weight-unit={wUnit}>
+      <PageSheet
+        title={isEn ? `Recipes for ${pet.name}` : `Recetas para ${pet.name}`}
+        subtitle={
+          <p className="max-w-3xl text-base leading-relaxed">
+            {isEn ? (
+              <>
+                <strong>{naturalPerDay} of fresh food per day</strong> at {formattedPetWeight}. It weighs more than kibble because fresh food is 70–75% water and kibble only 8–10%.
+              </>
+            ) : (
+              <>
+                <strong>{naturalPerDay} de comida natural al día</strong>, con {formattedPetWeight}. Pesa más que las croquetas porque la comida fresca tiene 70-75% de agua y la croqueta solo 8-10%.
+              </>
+            )}
+          </p>
+        }
+      >
+        <ul className="divide-y divide-stone-200 dark:divide-stone-800 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:divide-y-0">
+          {availableRecipes.map((recipe, index) => (
+            <li key={recipe.id}>
+              <button
+                type="button"
+                id={index === 0 ? 'barf-first-recipe-card' : undefined}
+                onClick={() => setParams({ [RECIPE_PARAM]: recipe.id }, { preventScrollReset: true })}
+                className="flex h-full w-full items-center gap-4 py-3.5 text-left cursor-pointer lg:flex-col lg:items-stretch lg:gap-0 lg:rounded-3xl lg:border lg:border-stone-200 lg:dark:border-stone-800 lg:p-3 lg:hover:border-stone-400 lg:dark:hover:border-stone-600"
+              >
+                <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[#f4efe6] dark:bg-[#1c241f] lg:h-44 lg:w-full">
+                  <FoodPicture foodId={RECIPE_PICTURE[recipe.id]} className="h-19 w-19 lg:h-44 lg:w-44" />
+                </span>
+                <span className="min-w-0 flex-1 lg:px-2 lg:pt-3.5 lg:pb-2">
+                  <span className="block text-sm text-stone-600 dark:text-stone-400">
+                    {getCategoryLabel(recipe.category, lang)} · {speciesLabel(recipe)}
+                  </span>
+                  <span className="mt-0.5 block text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words lg:text-lg">{recipe.name}</span>
+                  {recipeAllergyMap[recipe.id]?.length > 0 && (
+                    <span className="mt-1 flex items-center gap-1.5 text-sm font-bold text-red-700 dark:text-red-400">
+                      <ShieldAlert className="h-4 w-4 shrink-0" />
+                      {isEn ? 'Allergy on record' : 'Alergia registrada'}: {recipeAllergyMap[recipe.id].join(', ')}
+                    </span>
+                  )}
+                  <span className="mt-1 hidden text-sm leading-relaxed text-stone-600 dark:text-stone-400 lg:block">{recipe.description}</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-stone-500 lg:hidden" />
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <section className="mt-6 border-t border-stone-200 dark:border-stone-800 pt-6 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:pt-8">
+          <div>
+            <h2 className="font-heading text-2xl font-extrabold text-stone-900 dark:text-stone-100">
+              {isEn ? 'With what you have at home' : 'Con lo que tienes en casa'}
+            </h2>
+            <p className="mt-1 text-base leading-relaxed text-stone-700 dark:text-stone-300">
+              {isEn
+                ? `Choose or type ingredients and we calculate the amounts. Toxic foods and ${pet.name}’s allergies are blocked automatically.`
+                : `Elige o escribe ingredientes y calculamos las cantidades. Los alimentos tóxicos y las alergias de ${pet.name} se bloquean automáticamente.`}
+            </p>
+            {chipGroups.map((group) => (
+              <div key={group.title} className="mt-4">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">{group.title}</h3>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {group.chips.map((chip) => {
+                    const active = safetyReport.safe.some((s) => s.ingredient.id === chip.id);
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => handleToggleQuickChip(chip)}
+                        className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-left text-sm font-semibold cursor-pointer transition-colors ${
+                          active
+                            ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                            : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-500'
+                        }`}
+                      >
+                        {active ? <Check className="h-4 w-4 shrink-0" /> : <Plus className="h-4 w-4 shrink-0" />}
+                        <span>{getSafeIngredientLabel(chip, lang)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={handleGenerateCustomRecipe} className="mt-5 space-y-4 lg:mt-0">
+            <label className="block">
+              <span className="text-sm font-bold text-stone-900 dark:text-stone-100">{isEn ? 'Your ingredients' : 'Tus ingredientes'}</span>
+              <textarea
+                rows={3}
+                value={customIngredients}
+                onChange={(e) => {
+                  setCustomIngredients(e.target.value.replace(/\n/g, ', '));
+                  setGeneratedReport(null);
+                }}
+                placeholder={isEn ? 'e.g., Chicken breast, carrot, sweet potato...' : 'Ej: Pechuga de pollo, zanahoria, camote...'}
+                className={`mt-2 w-full resize-none rounded-2xl border bg-[#ffffff] dark:bg-[#161e19] px-4 py-3 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 ${
+                  safetyReport.hasCriticalRisk
+                    ? 'border-red-600 focus:ring-red-600'
+                    : 'border-stone-400 dark:border-stone-600 focus:ring-stone-900 dark:focus:ring-stone-100'
+                }`}
+              />
+            </label>
+
+            {/* Bloqueo duro: tóxicos o alergias */}
+            {safetyReport.hasCriticalRisk && (
+              <div role="alert" className="rounded-2xl bg-[#fde8e6] dark:bg-[#3d1916] p-4 text-[#7f1610] dark:text-[#ffc9c2]">
+                <p className="flex items-start gap-2.5 text-base font-extrabold leading-snug">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
+                  <span>{isEn ? `Recipe Blocked: Unsafe Ingredients for ${pet.name}` : `Receta Bloqueada: Ingredientes Peligrosos para ${pet.name}`}</span>
+                </p>
+                <p className="mt-1 text-sm">
+                  {isEn
+                    ? 'NutriPet will never calculate portions for toxic foods or registered allergens.'
+                    : 'NutriPet nunca calcula gramajes para alimentos tóxicos ni alérgenos registrados.'}
+                </p>
+                <ul className="mt-3 space-y-3 text-sm">
+                  {safetyReport.blocked.map((item, idx) => (
+                    <li key={`${item.rule.id}-${idx}`}>
+                      <p className="text-base font-bold">
+                        {item.raw} ({isEn ? item.rule.labelEn : item.rule.labelEs}) ·{' '}
+                        {item.rule.severity === 'mortal'
+                          ? (isEn ? 'Lethal / Toxic' : 'Tóxico / Mortal')
+                          : (isEn ? 'Prohibited' : 'Prohibido')}
+                      </p>
+                      <p>{isEn ? item.rule.reasonEn : item.rule.reasonEs}</p>
+                    </li>
+                  ))}
+                  {safetyReport.allergies.map((item, idx) => (
+                    <li key={`allergy-${idx}`}>
+                      <p className="text-base font-bold">{item.raw} · {isEn ? 'Pet Allergy' : 'Alergia Registrada'}</p>
+                      <p>
+                        {isEn
+                          ? `Matches "${item.matchedAllergy}" listed in ${pet.name}’s clinical allergies.`
+                          : `Coincide con "${item.matchedAllergy}" registrado en las alergias clínicas de ${pet.name}.`}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={handleRemoveUnsafeIngredients}
+                  className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#b3201a] px-4 text-base font-bold text-white cursor-pointer hover:bg-[#961812]"
+                >
+                  <Trash2 className="h-5 w-5 shrink-0" />
+                  <span>
+                    {safetyReport.safe.length > 0
+                      ? (isEn ? 'Remove them and keep the safe ones' : 'Quitarlos y dejar los seguros')
+                      : (isEn ? 'Clear unsafe ingredients' : 'Limpiar ingredientes peligrosos')}
+                  </span>
+                </button>
               </div>
             )}
 
-          </section>
-        </div>
-      )}
+            {/* No verificados: se excluyen */}
+            {!safetyReport.hasCriticalRisk && safetyReport.unknown.length > 0 && (
+              <p className="flex items-start gap-2.5 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" />
+                <span>
+                  {isEn ? (
+                    <>
+                      <strong>Unverified items excluded for safety:</strong> {safetyReport.unknown.join(', ')}. Use verified pet-safe ingredients or consult your veterinarian before adding them.
+                    </>
+                  ) : (
+                    <>
+                      <strong>No verificados (excluidos por seguridad):</strong> {safetyReport.unknown.join(', ')}. Usa ingredientes seguros verificados o consulta con tu veterinario antes de incluirlos.
+                    </>
+                  )}
+                </span>
+              </p>
+            )}
 
+            {safetyReport.canGenerate && safetyReport.missingProtein && (
+              <p className="text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+                {isEn
+                  ? 'Tip: Add a lean animal protein (chicken, turkey, beef, fish) as the main base.'
+                  : 'Consejo: Añade una proteína animal magra (pollo, pavo, res, pescado) como base principal.'}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={aiGenerating || !safetyReport.canGenerate}
+              className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-stone-900 dark:bg-stone-100 px-5 text-base font-bold text-white dark:text-stone-900 cursor-pointer hover:bg-stone-800 dark:hover:bg-white disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-600 dark:disabled:bg-stone-800 dark:disabled:text-stone-400"
+            >
+              {safetyReport.hasCriticalRisk ? <Ban className="h-5 w-5" /> : aiGenerating ? <RefreshCw className="h-5 w-5 animate-spin" /> : null}
+              <span>
+                {safetyReport.hasCriticalRisk
+                  ? (isEn ? 'Blocked: remove unsafe ingredients' : 'Bloqueado: quita los peligrosos')
+                  : aiGenerating
+                    ? (isEn ? 'Calculating...' : 'Calculando...')
+                    : safetyReport.canGenerate
+                      ? (isEn ? 'See the amounts' : 'Ver las cantidades')
+                      : (isEn ? 'Choose at least one ingredient' : 'Elige al menos un ingrediente')}
+              </span>
+            </button>
+          </form>
+        </section>
+      </PageSheet>
     </div>
   );
 };

@@ -110,7 +110,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     ? waterRange.text
     : `${Math.round(result.waterDailyMl.min / 10) * 10} a ${Math.round(result.waterDailyMl.max / 10) * 10}`;
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
-  const [showMobileTimeline, setShowMobileTimeline] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(false);
 
   const currentAgeMonths = profile.ageMonths ?? 24;
   const [birthDateOpenFor, setBirthDateOpenFor] = useState<string | null>(null);
@@ -120,9 +120,9 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     : [...AGE_OPTIONS_MONTHS, currentAgeMonths].sort((a, b) => a - b);
 
   return (
-    <div className="w-full animate-fade-in flex flex-col xl:flex-row items-start gap-5">
-      {/* COLUMNA PRINCIPAL FLUIDA (Móvil 100% · Desktop equilibrado junto al rail derecho) */}
-      <div className="flex-1 min-w-0 w-full space-y-4">
+    <div className="w-full max-w-7xl mx-auto animate-fade-in space-y-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start xl:gap-4 xl:space-y-0">
+      {/* En pantallas anchas: la cantidad a la izquierda y el resto a la derecha */}
+      <div className="min-w-0 space-y-4">
         {/* 1. RACIÓN: franja clara con el nombre y hoja blanca con la cantidad */}
         <PageSheet
           id="print-pet-sheet"
@@ -251,31 +251,6 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
               )}
             </div>
           </div>
-
-          <div className="mt-6 grid grid-cols-3 gap-1 rounded-2xl bg-[#f4efe6] dark:bg-stone-800 p-1 no-print" role="group" aria-label={isEn ? 'Calculator sections' : 'Secciones de calculadora'}>
-            {([
-              ['budget', isEn ? 'Bag & cost' : 'Saco y gasto'],
-              ['biometrics', isEn ? 'Pet details' : 'Sus datos'],
-              ['breed', isEn ? 'Breed & switch' : 'Raza y cambio']
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={calculatorSubTab === id}
-                onClick={() => setCalculatorSubTab(id)}
-                className={`min-h-11 rounded-xl px-1.5 text-sm font-bold leading-tight cursor-pointer transition-colors ${
-                  calculatorSubTab === id
-                    ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-2xs'
-                    : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
-                }`}
-              >
-                {label}
-                {id === 'biometrics' && profile.isEstimatedProfile && !isProfileEmpty && (
-                  <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
-                )}
-              </button>
-            ))}
-          </div>
         </PageSheet>
 
         {/* Banner claro de modo ejemplo fuera del hero para máxima visibilidad */}
@@ -296,6 +271,33 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           </div>
         )}
 
+      </div>
+
+      <div className="min-w-0 space-y-4">
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-[#e6dfd2] dark:bg-stone-800 p-1 no-print" role="group" aria-label={isEn ? 'Calculator sections' : 'Secciones de calculadora'}>
+          {([
+            ['budget', isEn ? 'Bag & cost' : 'Saco y gasto'],
+            ['biometrics', isEn ? 'Pet details' : 'Sus datos'],
+            ['breed', isEn ? 'Breed & switch' : 'Raza y cambio']
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={calculatorSubTab === id}
+              onClick={() => setCalculatorSubTab(id)}
+              className={`min-h-11 rounded-xl px-1.5 text-sm font-bold leading-tight cursor-pointer transition-colors ${
+                calculatorSubTab === id
+                  ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-2xs'
+                  : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
+              }`}
+            >
+              {label}
+              {id === 'biometrics' && profile.isEstimatedProfile && !isProfileEmpty && (
+                <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
+              )}
+            </button>
+          ))}
+        </div>
         {/* 2. CONTENIDO DE LA PESTAÑA ACTIVA */}
         <div id="calculator-biometrics-box" className="no-print">
           {/* SUB-VISTA 1: PRESUPUESTO Y SACO (DISTILLED, CERO CARD-IN-CARD) */}
@@ -807,32 +809,26 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
             </div>
           )}
         </div>
-        {/* Revelación progresiva de Salud & Actividad en móvil/tablet (< xl) */}
-        <div className="xl:hidden no-print">
+        <div className="no-print">
           <button
             type="button"
-            onClick={() => setShowMobileTimeline((prev) => !prev)}
-            aria-expanded={showMobileTimeline}
+            onClick={() => setShowTimeline((prev) => !prev)}
+            aria-expanded={showTimeline}
             className="w-full px-4 py-3 rounded-2xl bg-white/95 dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 flex items-center justify-between text-xs font-bold text-stone-800 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-900/80 transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-2">
               <Activity className="w-4 h-4 text-stone-900 dark:text-emerald-400" />
               <span>{isEn ? 'Health & Recent Activity' : 'Salud & Actividad reciente'}</span>
             </span>
-            <ChevronDown className={`w-4 h-4 text-stone-500 transition-transform ${showMobileTimeline ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-4 h-4 text-stone-500 transition-transform ${showTimeline ? 'rotate-180' : ''}`} />
           </button>
-          {showMobileTimeline && (
+          {showTimeline && (
             <div className="mt-2 animate-fade-in">
               <PetHealthTimeline profile={profile} onSelectTab={onSelectTab} />
             </div>
           )}
         </div>
       </div>
-
-      {/* RAIL DERECHO EN PANTALLAS GRANDES: MEDIDOR RADIAL + TIMELINE COMPACTO */}
-      <aside className="hidden xl:block w-72 shrink-0 xl:sticky xl:top-0">
-        <PetHealthTimeline profile={profile} onSelectTab={onSelectTab} />
-      </aside>
     </div>
   );
 };
