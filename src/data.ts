@@ -1,6 +1,18 @@
 import { PetProfile, CalculationResult, ToxicFood, HealthGuide, BreedInfo } from './types';
 
 /**
+ * Gatos esterilizados: equivale a unas 66-75 kcal/kg^0.67 (rango FEDIAF para esterilizados o de interior: 52-75).
+ * Los muy activos conservan el factor anterior. Pendiente de validación veterinaria.
+ */
+const NEUTERED_CAT_FACTOR: Partial<Record<PetProfile['activity'], number>> = { low: 0.85, moderate: 0.95, high: 1.2, working: 1.2 };
+
+/**
+ * Energía media supuesta para la comida natural (kcal por 100 g).
+ * Es una estimación: varía mucho con la grasa. Pendiente de validación veterinaria.
+ */
+export const NATURAL_FOOD_KCAL_PER_100G = 170;
+
+/**
  * Fórmulas nutricionales basadas en FEDIAF y National Research Council (NRC)
  * RER = 70 * (peso_kg)^0.75
  * MER = RER * Factor según estado biológico
@@ -44,14 +56,11 @@ export function calculatePetNutrition(profile: PetProfile): CalculationResult {
     if (profile.stage === 'puppy_kitten') {
       multiplier = 2.5;
     } else if (profile.stage === 'senior') {
-      multiplier = profile.neutered ? 1.1 : 1.3;
+      multiplier = profile.neutered ? NEUTERED_CAT_FACTOR[profile.activity] ?? 0.95 : 1.3;
+    } else if (profile.neutered) {
+      multiplier = NEUTERED_CAT_FACTOR[profile.activity] ?? 0.95;
     } else {
-      // Gato adulto
-      if (profile.neutered) {
-        multiplier = profile.activity === 'low' ? 1.1 : 1.2;
-      } else {
-        multiplier = profile.activity === 'low' ? 1.3 : 1.5;
-      }
+      multiplier = profile.activity === 'low' ? 1.3 : 1.5;
     }
 
     if (profile.condition === 'overweight') {
@@ -84,17 +93,9 @@ export function calculatePetNutrition(profile: PetProfile): CalculationResult {
     max: Math.round(weight * mlPerKgMax),
   };
 
-  // Cálculo Dieta Natural / BARF
-  let barfPercentage = 2.5;
-  if (profile.stage === 'puppy_kitten') {
-    barfPercentage = profile.ageMonths <= 4 ? 8.0 : 6.0;
-  } else if (profile.activity === 'high' || profile.activity === 'working') {
-    barfPercentage = 3.5;
-  } else if (profile.activity === 'low' || profile.condition === 'overweight') {
-    barfPercentage = 2.0;
-  }
-
-  const barfTotalGrams = Math.round((weight * 1000 * barfPercentage) / 100);
+  // Dieta natural: cubre las mismas calorías diarias (MER) que las croquetas
+  const barfTotalGrams = Math.round((mer / NATURAL_FOOD_KCAL_PER_100G) * 100);
+  const barfPercentage = Number((barfTotalGrams / (weight * 10)).toFixed(1));
 
   const meatyBonesGrams = Math.round(barfTotalGrams * (profile.type === 'dog' ? 0.50 : 0.45));
   const muscleMeatGrams = Math.round(barfTotalGrams * (profile.type === 'dog' ? 0.30 : 0.35));

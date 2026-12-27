@@ -5,13 +5,12 @@ import {
 } from 'lucide-react';
 import { PetProfile, CalculationResult } from '../types';
 import { DEMO_ROUTINES } from '../data/demoPet';
+import { getMealPlan } from '../utils/mealPlan';
 import { useLanguage } from '../context/LanguageContext';
 import {
-  displayPortionValue,
   formatPortion,
   formatWaterRange,
   formatWeight,
-  portionUnit
 } from '../utils/units';
 
 interface RoutineScheduleProps {
@@ -48,12 +47,30 @@ const toMinutes = (time: string): number | null => {
 const sortByTime = (items: RoutineItem[]): RoutineItem[] =>
   [...items].sort((a, b) => (toMinutes(a.time) ?? 1440) - (toMinutes(b.time) ?? 1440));
 
+/** Cantidad entre paréntesis: "(101 g)", "(3.6 oz)", "(212 g natural)" */
+const FOOD_PORTION = /\(\d+(?:\.\d+)?\s*(?:g|oz)(?:\s+(?:natural|croquetas|kibble))?\)/i;
+
+const withPortion = (activity: string, portion: string): string =>
+  FOOD_PORTION.test(activity) ? activity.replace(FOOD_PORTION, `(${portion})`) : `${activity} (${portion})`.trim();
+
 export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, result }) => {
   const { lang, isEn } = useLanguage();
   const petName = profile.name.trim() || (isEn ? 'Your Pet' : 'Tu Mascota');
-  const mealPortionStr = formatPortion(result.gramsPerMeal, lang);
-  const mealPortionVal = displayPortionValue(result.gramsPerMeal, lang);
-  const pUnit = portionUnit(lang);
+  const diet = profile.diet || 'kibble';
+  // Texto de cada comida del día según la dieta: "101 g", "212 g natural"...
+  const mealPortions = useMemo(
+    () => getMealPlan(result, diet).map(meal => {
+      const portion = formatPortion(meal.grams, lang);
+      if (diet === 'kibble') return portion;
+      return `${portion} ${meal.food === 'natural' ? 'natural' : (isEn ? 'kibble' : 'croquetas')}`;
+    }),
+    [result, diet, lang, isEn]
+  );
+  const portionAt = useCallback(
+    (index: number) => mealPortions[Math.min(Math.max(index, 0), mealPortions.length - 1)],
+    [mealPortions]
+  );
+  const mealPortionStr = Array.from(new Set(mealPortions)).join(' / ');
   const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
   const waterTargetStr = `${waterRange.text} ${waterRange.unit}/${isEn ? 'day' : 'día'}`;
 
@@ -67,14 +84,14 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
       : result.mealsPerDay === 3
         ? [{ id: 'meal-2', time: '02:00 PM', es: 'Almuerzo', en: 'Lunch' }]
         : [];
-    return slots.map(slot => ({
+    return slots.map((slot, i) => ({
       id: slot.id,
       time: slot.time,
-      activity: `${isEn ? slot.en : slot.es} (${mealPortionStr})`,
+      activity: `${isEn ? slot.en : slot.es} (${portionAt(i + 1)})`,
       notes: isEn ? `One of ${result.mealsPerDay} daily meals` : `Una de las ${result.mealsPerDay} comidas del día`,
       type: 'food'
     }));
-  }, [result.mealsPerDay, isEn, mealPortionStr]);
+  }, [result.mealsPerDay, isEn, portionAt]);
 
   const getBaseRoutines = useCallback((): RoutineItem[] => {
     if (isEn) {
@@ -90,7 +107,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
             {
               id: '2',
               time: '08:00 AM',
-              activity: `Breakfast (${mealPortionStr})`,
+              activity: `Breakfast (${portionAt(0)})`,
               notes: 'Serve with fresh, clean water',
               type: 'food',
             },
@@ -106,7 +123,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   {
                     id: '4',
                     time: '07:30 PM',
-                    activity: `Dinner (${mealPortionStr})`,
+                    activity: `Dinner (${portionAt(result.mealsPerDay - 1)})`,
                     notes: 'Avoid vigorous play right after eating',
                     type: 'food' as const,
                   },
@@ -124,7 +141,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
             {
               id: '1',
               time: '08:00 AM',
-              activity: `Breakfast (${mealPortionStr})`,
+              activity: `Breakfast (${portionAt(0)})`,
               notes: 'Clean bowl kept away from the litter box',
               type: 'food',
             },
@@ -145,7 +162,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
             {
               id: '4',
               time: '08:30 PM',
-              activity: `Dinner (${mealPortionStr})`,
+              activity: `Dinner (${portionAt(result.mealsPerDay - 1)})`,
               notes: 'Helps prevent nighttime zoomies',
               type: 'food',
             },
@@ -164,7 +181,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
           {
             id: '2',
             time: '08:00 AM',
-            activity: `Desayuno (${mealPortionStr})`,
+            activity: `Desayuno (${portionAt(0)})`,
             notes: 'Servir con agua fresca renovada',
             type: 'food',
           },
@@ -180,7 +197,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                 {
                   id: '4',
                   time: '07:30 PM',
-                  activity: `Cena (${mealPortionStr})`,
+                  activity: `Cena (${portionAt(result.mealsPerDay - 1)})`,
                   notes: 'Evitar juegos bruscos justo después de comer',
                   type: 'food' as const,
                 },
@@ -198,7 +215,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
           {
             id: '1',
             time: '08:00 AM',
-            activity: `Desayuno (${mealPortionStr})`,
+            activity: `Desayuno (${portionAt(0)})`,
             notes: 'Plato limpio lejos de su caja de arena',
             type: 'food',
           },
@@ -219,12 +236,12 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
           {
             id: '4',
             time: '08:30 PM',
-            activity: `Cena (${mealPortionStr})`,
+            activity: `Cena (${portionAt(result.mealsPerDay - 1)})`,
             notes: 'Evita hiperactividad nocturna',
             type: 'food',
           },
         ];
-  }, [profile.type, result.mealsPerDay, isEn, mealPortionStr, waterTargetStr]);
+  }, [profile.type, result.mealsPerDay, isEn, portionAt, waterTargetStr]);
 
   const getInitialRoutines = useCallback(
     (): RoutineItem[] => sortByTime([...getBaseRoutines(), ...getExtraMeals()]),
@@ -246,7 +263,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
         {
           id: 'demo-r2',
           time: '07:45 AM',
-          activity: `Breakfast (${mealPortionStr})`,
+          activity: `Breakfast (${portionAt(0)})`,
           notes: 'Dry kibble served in a slow-feeder bowl with fresh water.',
           type: 'food',
         },
@@ -260,7 +277,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
         {
           id: 'demo-r4',
           time: '07:00 PM',
-          activity: `Dinner (${mealPortionStr})`,
+          activity: `Dinner (${portionAt(result.mealsPerDay - 1)})`,
           notes: 'Second daily meal. Keep 40-60 min calm rest after eating.',
           type: 'food',
         },
@@ -275,10 +292,10 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
     }
     return DEMO_ROUTINES.map(r => ({
       ...r,
-      activity: r.type === 'food' ? (r.time.includes('07:45') ? `Desayuno (${mealPortionStr})` : `Cena (${mealPortionStr})`) : r.activity,
+      activity: r.type === 'food' ? (r.time.includes('07:45') ? `Desayuno (${portionAt(0)})` : `Cena (${portionAt(result.mealsPerDay - 1)})`) : r.activity,
       notes: r.type === 'water' ? `Meta de hidratación: ${waterTargetStr}` : r.notes
     }));
-  }, [isEn, mealPortionStr, waterTargetStr]);
+  }, [isEn, portionAt, waterTargetStr]);
 
   const [routines, setRoutines] = useState<RoutineItem[]>(() => {
     if (isDemo) return getDemoRoutines();
@@ -325,20 +342,18 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<RoutineItem | null>(null);
 
-  const hasOutdatedFoodGrams = useMemo(() => {
-    return routines.some(r => {
-      if (r.type !== 'food') return false;
-      const match = r.activity.match(/\((\d+(?:\.\d+)?)\s*(g|oz)\)/i);
-      if (match) {
-        const val = parseFloat(match[1]);
-        const unit = match[2].toLowerCase();
-        return unit !== pUnit || val !== mealPortionVal;
-      }
-      return false;
-    });
-  }, [routines, mealPortionVal, pUnit]);
+  // Posición de cada comida en el día, para darle la cantidad que le toca
+  const portionById = useMemo(
+    () => new Map(sortByTime(routines.filter(r => r.type === 'food')).map((r, i) => [r.id, portionAt(i)])),
+    [routines, portionAt]
+  );
+  const hasOutdatedFoodGrams = routines.some(r => {
+    const match = r.type === 'food' ? FOOD_PORTION.exec(r.activity) : null;
+    return match !== null && match[0] !== `(${portionById.get(r.id)})`;
+  });
 
   const scheduledMeals = routines.filter(r => r.type === 'food').length;
+  const editingPortion = (editingItem && portionById.get(editingItem.id)) ?? portionAt(scheduledMeals);
   const missingMeals = getExtraMeals()
     .filter(meal => !routines.some(r => r.id === meal.id))
     .slice(0, Math.max(0, result.mealsPerDay - scheduledMeals));
@@ -346,13 +361,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
   const handleUpdateAllFoodGrams = () => {
     const updated = routines.map(r => {
       if (r.type === 'food') {
-        let updatedActivity = r.activity;
-        if (/\(\d+(?:\.\d+)?\s*(?:g|oz)\)/i.test(updatedActivity)) {
-          updatedActivity = updatedActivity.replace(/\(\d+(?:\.\d+)?\s*(?:g|oz)\)/gi, `(${mealPortionStr})`);
-        } else if (!updatedActivity.includes(mealPortionStr)) {
-          updatedActivity = `${updatedActivity} (${mealPortionStr})`;
-        }
-        return { ...r, activity: updatedActivity };
+        return { ...r, activity: withPortion(r.activity, portionById.get(r.id) ?? portionAt(0)) };
       }
       if (r.type === 'water') {
         let updatedNotes = r.notes;
@@ -375,10 +384,8 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
   const handleStartEdit = (item: RoutineItem) => {
     setConfirmDeleteId(null);
     let preparedItem = { ...item };
-    if (preparedItem.type === 'food') {
-      if (/\(\d+(?:\.\d+)?\s*(?:g|oz)\)/i.test(preparedItem.activity)) {
-        preparedItem.activity = preparedItem.activity.replace(/\(\d+(?:\.\d+)?\s*(?:g|oz)\)/gi, `(${mealPortionStr})`);
-      }
+    if (preparedItem.type === 'food' && FOOD_PORTION.test(preparedItem.activity)) {
+      preparedItem.activity = withPortion(preparedItem.activity, portionById.get(item.id) ?? portionAt(0));
     }
     setEditingItem(preparedItem);
   };
@@ -559,8 +566,8 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
           </h3>
           <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">
             {isEn
-              ? `Meals (${mealPortionStr} × ${result.mealsPerDay}/day), walks, hydration & care.`
-              : `Tomas de comida (${mealPortionStr} × ${result.mealsPerDay}/día), paseos, agua y cuidados.`}
+              ? `Meals (${mealPortionStr}, ${result.mealsPerDay} a day), walks, hydration & care.`
+              : `Tomas de comida (${mealPortionStr}, ${result.mealsPerDay} al día), paseos, agua y cuidados.`}
           </p>
         </div>
 
@@ -651,20 +658,12 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                       <button
                         type="button"
                         onClick={() => {
-                          let cur = newActivity.trim();
-                          if (/\((\d+(?:\.\d+)?)\s*(?:g|oz)\)/i.test(cur)) {
-                            cur = cur.replace(/\((\d+(?:\.\d+)?)\s*(?:g|oz)\)/i, `(${mealPortionStr})`);
-                          } else if (!cur.includes(mealPortionStr)) {
-                            cur = cur
-                              ? `${cur} (${mealPortionStr})`
-                              : `${isEn ? 'Meal' : 'Comida'} (${mealPortionStr})`;
-                          }
-                          setNewActivity(cur);
+                          setNewActivity(withPortion(newActivity.trim() || (isEn ? 'Meal' : 'Comida'), portionAt(scheduledMeals)));
                         }}
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-2xs font-bold cursor-pointer"
                       >
                         <Sparkles className="w-3 h-3 text-emerald-600" />
-                        <span>{isEn ? `Insert ${mealPortionStr}` : `Insertar ${mealPortionStr}`}</span>
+                        <span>{isEn ? `Insert ${portionAt(scheduledMeals)}` : `Insertar ${portionAt(scheduledMeals)}`}</span>
                       </button>
                     </div>
                   )}
@@ -754,7 +753,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                     type="text"
                     value={editingItem.activity}
                     onChange={(e) => setEditingItem({ ...editingItem, activity: e.target.value })}
-                    placeholder={isEn ? `e.g. Breakfast (${mealPortionStr})` : `ej. Desayuno (${mealPortionStr})`}
+                    placeholder={isEn ? `e.g. Breakfast (${portionAt(0)})` : `ej. Desayuno (${portionAt(0)})`}
                     className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold focus:outline-hidden focus:ring-1 focus:ring-emerald-500 placeholder:text-stone-400"
                     required
                   />
@@ -763,20 +762,15 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                       <button
                         type="button"
                         onClick={() => {
-                          let cur = editingItem.activity.trim();
-                          if (/\((\d+(?:\.\d+)?)\s*(?:g|oz)\)/i.test(cur)) {
-                            cur = cur.replace(/\((\d+(?:\.\d+)?)\s*(?:g|oz)\)/i, `(${mealPortionStr})`);
-                          } else if (!cur.includes(mealPortionStr)) {
-                            cur = cur
-                              ? `${cur} (${mealPortionStr})`
-                              : `${isEn ? 'Meal' : 'Comida'} (${mealPortionStr})`;
-                          }
-                          setEditingItem({ ...editingItem, activity: cur });
+                          setEditingItem({
+                            ...editingItem,
+                            activity: withPortion(editingItem.activity.trim() || (isEn ? 'Meal' : 'Comida'), editingPortion)
+                          });
                         }}
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-2xs font-bold cursor-pointer"
                       >
                         <Sparkles className="w-3 h-3 text-emerald-600" />
-                        <span>{isEn ? `Insert ${mealPortionStr}` : `Insertar ${mealPortionStr}`}</span>
+                        <span>{isEn ? `Insert ${editingPortion}` : `Insertar ${editingPortion}`}</span>
                       </button>
                     </div>
                   )}
@@ -1010,7 +1004,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                     {isEn ? 'Per Meal' : 'Por Toma'}
                   </span>
                   <div className="text-lg font-black text-stone-900 dark:text-stone-100 font-tabular leading-tight mt-0.5">
-                    {mealPortionVal} <span className="text-xs font-semibold text-stone-400">{pUnit}</span>
+                    {mealPortionStr}
                   </div>
                   <span className="text-2xs text-emerald-700 dark:text-emerald-400 font-semibold block">
                     {isEn ? `${result.mealsPerDay} meals/day` : `${result.mealsPerDay} tomas/día`}

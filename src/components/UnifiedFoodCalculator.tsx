@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Sparkles,
-  Activity,
   Calendar,
   CheckCircle2,
   Droplets,
@@ -174,7 +173,6 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
   }, [selectedDiet]);
 
   // Factor de actividad clínica que sí altera el cálculo calórico
-  const [activityFactor, setActivityFactor] = useState<'calm' | 'moderate' | 'active'>('moderate');
 
   // Parámetros de compra editables en la unidad del idioma activo (kg en ES, lb en EN)
   const [bagWeightUnitVal, setBagWeightUnitVal] = useState<number>(isEn ? 30 : 15);
@@ -210,18 +208,11 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
     }
   };
 
-  // Cálculo reactivo según la actividad física seleccionada (FEDIAF Factor)
-  const multiplier = useMemo(() => {
-    if (activityFactor === 'calm') return 0.88;
-    if (activityFactor === 'active') return 1.15;
-    return 1.0;
-  }, [activityFactor]);
-
   const baseKibble = Math.max(1, Number(kibbleDailyGrams || dailyGrams || 178));
   const baseBarf = Math.max(1, Number(barfDailyGrams || Math.round(baseKibble * 2.1)));
 
-  const calculatedKibbleGrams = Math.round(baseKibble * multiplier);
-  const calculatedBarfGrams = Math.round(baseBarf * multiplier);
+  const calculatedKibbleGrams = Math.round(baseKibble);
+  const calculatedBarfGrams = Math.round(baseBarf);
 
   const mixedKibbleGrams = Math.round(calculatedKibbleGrams * 0.5);
   const mixedFreshGrams = Math.round(calculatedBarfGrams * 0.5);
@@ -615,64 +606,13 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
             className="w-full py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>{isEn ? 'Adjust Activity Level & Food Prices' : 'Ajustar Actividad Física y Precios de Compra'}</span>
+            <span>{isEn ? 'Adjust Food Prices' : 'Ajustar precios de compra'}</span>
           </button>
         </div>
       ) : (
 
         /* VISTA 2: PANEL DE AJUSTES CLÍNICOS Y PRECIOS */
         <div className="space-y-4 animate-fade-in">
-          {/* Actividad Física que sí cambia los gramos */}
-          <div className="space-y-1.5">
-            <label className="text-2xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              {isEn ? `${petName}’s Daily Activity Level` : `Nivel de Actividad Diaria de ${petName}`}
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => setActivityFactor('calm')}
-                className={`p-2.5 rounded-xl border text-center transition-colors cursor-pointer ${
-                  activityFactor === 'calm'
-                    ? 'border-[#143826] dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold'
-                    : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-300 dark:hover:border-stone-600'
-                }`}
-              >
-                <div className="text-sm mb-0.5">🛋️</div>
-                <div className="text-xs font-bold">{isEn ? 'Low / Calm' : 'Sedentario'}</div>
-                <div className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? '-12% calories' : '-12% calorías'}</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActivityFactor('moderate')}
-                className={`p-2.5 rounded-xl border text-center transition-colors cursor-pointer ${
-                  activityFactor === 'moderate'
-                    ? 'border-[#143826] dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold'
-                    : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-300 dark:hover:border-stone-600'
-                }`}
-              >
-                <div className="text-sm mb-0.5">🐕</div>
-                <div className="text-xs font-bold">{isEn ? 'Moderate' : 'Moderado'}</div>
-                <div className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? 'Standard ration' : 'Ración normal'}</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActivityFactor('active')}
-                className={`p-2.5 rounded-xl border text-center transition-colors cursor-pointer ${
-                  activityFactor === 'active'
-                    ? 'border-[#143826] dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold'
-                    : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-300 dark:hover:border-stone-600'
-                }`}
-              >
-                <div className="text-sm mb-0.5">⚡</div>
-                <div className="text-xs font-bold">{isEn ? 'Very Active' : 'Muy Activo'}</div>
-                <div className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? '+15% calories' : '+15% calorías'}</div>
-              </button>
-            </div>
-          </div>
-
           {/* Precios de Compra */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="space-y-1">

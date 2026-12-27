@@ -3,7 +3,6 @@ import {
   Camera,
   Trash2,
   MessageCircle,
-  Award,
   ChevronRight,
   ChevronDown,
   Droplets,
@@ -15,16 +14,15 @@ import { FoodTransitionGuide } from './FoodTransitionGuide';
 import { PetHealthTimeline } from './PetHealthTimeline';
 import {
   displayWeightValue,
-  displayPortionValue,
   formatWeight,
   formatWaterRange,
   lbToKg,
-  portionUnit,
   weightUnit,
   sanitizeDecimalInput,
   parseDecimalInput,
   validateWeightBySpecies
 } from '../utils/units';
+import { RationSummary } from './RationSummary';
 import { BirthDateField } from './BirthDateField';
 import { AGE_OPTIONS_MONTHS, ageFieldsFromMonths, formatPetAge, hasExactBirthDate, isGrowingPet } from '../utils/petAge';
 
@@ -103,11 +101,8 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
   onOpenShareModal,
   onSelectTab
 }) => {
-  const pUnit = portionUnit(lang);
   const kibbleDaily = result.kibbleDailyGrams;
   const barfDaily = result.barfBreakdown?.totalGrams || Math.round(kibbleDaily * 2.1);
-  const mixedKibble = Math.round(kibbleDaily * 0.5);
-  const mixedFresh = Math.round(barfDaily * 0.5);
   const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [showMobileTimeline, setShowMobileTimeline] = useState(false);
@@ -189,107 +184,15 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
 
           {/* Cuerpo blanco compacto: Protagonista único + calorías y agua en línea */}
           <div className="px-4 sm:px-6 pt-4 pb-4 space-y-4">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
-              <div className="space-y-1 min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-2xs font-mono font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
-                  <Award className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  <span>
-                    {isEn ? 'Official Daily Ration · FEDIAF / NRC' : 'Ración Diaria Oficial · FEDIAF / NRC'}
-                  </span>
-                </div>
-
-                {activeDiet === 'kibble' && (
-                  <div>
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="font-tabular text-4xl sm:text-[44px] font-black tracking-tight text-[#143826] dark:text-emerald-300 leading-none">
-                        {displayPortionValue(kibbleDaily, lang)}
-                      </span>
-                      <span className="text-base font-bold text-stone-600 dark:text-stone-300">
-                        {pUnit} / {isEn ? 'day' : 'día'}
-                      </span>
-                      <span className="font-editorial italic text-sm sm:text-base text-stone-500 dark:text-stone-400">
-                        {isEn ? 'dry kibble' : 'de croquetas'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                      {isEn
-                        ? `Split into ${result.mealsPerDay} meals of ${displayPortionValue(result.gramsPerMeal, lang)} ${pUnit}`
-                        : `Dividido en ${result.mealsPerDay} tomas de ${result.gramsPerMeal} ${pUnit}`}
-                    </p>
-                  </div>
-                )}
-
-                {activeDiet === 'mixed' && (
-                  <div>
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                      <span className="font-tabular text-3xl sm:text-4xl font-black tracking-tight text-[#143826] dark:text-emerald-300 leading-none">
-                        {displayPortionValue(mixedKibble, lang)} {pUnit}
-                      </span>
-                      <span className="text-xs sm:text-sm font-semibold text-stone-500 dark:text-stone-400">
-                        {isEn ? 'kibble +' : 'croquetas +'}
-                      </span>
-                      <span className="font-tabular text-3xl sm:text-4xl font-black tracking-tight text-emerald-700 dark:text-amber-300 leading-none">
-                        {displayPortionValue(mixedFresh, lang)} {pUnit}
-                      </span>
-                      <span className="text-xs sm:text-sm font-semibold text-stone-500 dark:text-stone-400">
-                        {isEn ? 'fresh / day' : 'natural / día'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                      {isEn ? 'Balanced 50 / 50 mixed ration' : 'Combinación balanceada 50 / 50 diaria'}
-                    </p>
-                  </div>
-                )}
-
-                {activeDiet === 'barf' && (
-                  <div>
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="font-tabular text-4xl sm:text-[44px] font-black tracking-tight text-[#143826] dark:text-emerald-300 leading-none">
-                        {displayPortionValue(barfDaily, lang)}
-                      </span>
-                      <span className="text-base font-bold text-stone-600 dark:text-stone-300">
-                        {pUnit} / {isEn ? 'day' : 'día'}
-                      </span>
-                      <span className="font-editorial italic text-sm sm:text-base text-stone-500 dark:text-stone-400">
-                        {isEn ? '100% raw / BARF' : 'dieta natural BARF'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                      {isEn
-                        ? `Split into ${result.mealsPerDay} meals of ${displayPortionValue(Math.round(barfDaily / result.mealsPerDay), lang)} ${pUnit}`
-                        : `Dividido en ${result.mealsPerDay} tomas de ${Math.round(barfDaily / result.mealsPerDay)} ${pUnit}`}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Selector de dieta limpio sobre superficie clara */}
-              <div className="inline-grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100 dark:bg-stone-800/90 border border-stone-900/8 dark:border-white/10 self-start md:self-auto shrink-0 no-print">
-                {(['kibble', 'mixed', 'barf'] as const).map((dietOpt) => {
-                  const isSelected = activeDiet === dietOpt;
-                  const label =
-                    dietOpt === 'kibble'
-                      ? (isEn ? 'Kibble' : 'Croquetas')
-                      : dietOpt === 'mixed'
-                        ? (isEn ? 'Mixed' : 'Mixta')
-                        : 'BARF';
-                  return (
-                    <button
-                      key={dietOpt}
-                      type="button"
-                      onClick={() => onDietSelectGlobal(dietOpt)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                        isSelected
-                          ? 'bg-[#143826] text-white shadow-2xs'
-                          : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <RationSummary
+              profile={profile}
+              result={result}
+              diet={activeDiet}
+              onDietChange={onDietSelectGlobal}
+              onKibbleKcalChange={isProfileEmpty
+                ? undefined
+                : kibbleKcalPer100g => setProfile(prev => ({ ...prev, kibbleKcalPer100g }))}
+            />
 
             {profile.stage === 'puppy_kitten' && (
               <p className="text-xs text-stone-700 dark:text-stone-300 border-l-2 border-amber-500 pl-3">
