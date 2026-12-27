@@ -44,8 +44,8 @@ export const RationSummary: React.FC<RationSummaryProps> = ({ profile, result, d
         <div className="space-y-2 text-xs leading-relaxed text-stone-700 dark:text-stone-300">
           <p>
             {isEn
-              ? 'Natural food weighs more because it holds more water, but it gives the same energy.'
-              : 'La comida natural pesa más porque tiene más agua, pero aporta la misma energía.'}
+              ? 'Natural food usually weighs more than kibble because it holds more water.'
+              : 'La comida natural suele pesar más que las croquetas porque tiene más agua.'}
           </p>
           <p className="border-l-2 border-amber-500 pl-3">
             {isEn
