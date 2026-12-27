@@ -27,6 +27,12 @@ service cloud.firestore {
       ]);
     }
 
+    // La app guarda fotos de hasta 140.000 caracteres (unos 100 KB)
+    function hasSmallPhoto() {
+      let photo = request.resource.data.get('photoUrl', null);
+      return photo == null || (photo is string && photo.size() <= 150000);
+    }
+
     // Perfiles y subcolecciones de usuarios
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
@@ -45,7 +51,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
 
       match /pets/{petId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create: if isAdmin() || (isOwner(userId) && hasSmallPhoto());
+        // Una foto guardada antes de este límite no bloquea los demás cambios de la mascota
+        allow update: if isAdmin() || (isOwner(userId) && (
+          hasSmallPhoto()
+          || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoUrl'])
+        ));
 
         match /{subcollection}/{docId} {
           allow read, write: if isOwner(userId) || isAdmin();
