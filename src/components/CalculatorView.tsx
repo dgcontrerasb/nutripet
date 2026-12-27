@@ -25,6 +25,7 @@ import {
   parseDecimalInput,
   validateWeightBySpecies
 } from '../utils/units';
+import { BirthDateField } from './BirthDateField';
 import { AGE_OPTIONS_MONTHS, ageFieldsFromMonths, formatPetAge, hasExactBirthDate, isGrowingPet } from '../utils/petAge';
 
 export interface CalculatorViewProps {
@@ -112,6 +113,8 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
   const [showMobileTimeline, setShowMobileTimeline] = useState(false);
 
   const currentAgeMonths = profile.ageMonths ?? 24;
+  const [birthDateOpenFor, setBirthDateOpenFor] = useState<string | null>(null);
+  const showBirthDate = hasExactBirthDate(profile) || birthDateOpenFor === profile.id;
   const ageOptions = AGE_OPTIONS_MONTHS.includes(currentAgeMonths)
     ? AGE_OPTIONS_MONTHS
     : [...AGE_OPTIONS_MONTHS, currentAgeMonths].sort((a, b) => a - b);
@@ -165,7 +168,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                   )}
                 </div>
                 <p className="text-2xs sm:text-xs text-emerald-100/85 leading-snug">
-                  {selectedBreedInfo ? selectedBreedInfo.name : (profile.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino'))}
+                  {selectedBreedInfo ? selectedBreedInfo.name : (isEn ? 'Mixed Breed' : 'Mestizo / Criollo')}
                   {' · '}
                   <strong className="font-tabular text-white font-semibold whitespace-nowrap">{formatWeight(profile.weightKg, lang)}</strong>
                 </p>
@@ -585,6 +588,9 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                     }}
                     className="w-full px-3 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-stone-800 dark:text-stone-100 text-xs cursor-pointer"
                   >
+                    {!selectedBreedInfo && (
+                      <option value={profile.breedId}>{isEn ? 'Mixed Breed' : 'Mestizo / Criollo'}</option>
+                    )}
                     {availableBreeds.map(b => (
                       <option key={b.id} value={b.id}>
                         {b.name} ({b.typicalWeight})
@@ -664,22 +670,28 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                         {isEn ? 'Age & Activity' : 'Edad y Actividad'}
                       </span>
                       <div className="grid grid-cols-2 gap-2 text-xs">
-                        <select
-                          value={profile.ageMonths ?? 24}
-                          disabled={hasExactBirthDate(profile)}
+                        {showBirthDate ? (
+                          <BirthDateField
+                            key={profile.id}
+                            birthDate={profile.birthDate}
+                            isEn={isEn}
+                            onCommit={birthDate => setProfile(prev => ({ ...prev, birthDate, isEstimatedProfile: false }))}
+                          />
+                        ) : <select
+                          value={currentAgeMonths}
                           onChange={e => {
                             const months = Number(e.target.value);
                             setProfile(prev => ({ ...prev, ...ageFieldsFromMonths(months), isEstimatedProfile: false }));
                           }}
                           aria-label={isEn ? 'Age' : 'Edad'}
-                          className="px-2.5 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+                          className="px-2.5 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer"
                         >
                           {ageOptions.map(months => (
                             <option key={months} value={months}>
                               {formatPetAge(months, isEn)}
                             </option>
                           ))}
-                        </select>
+                        </select>}
 
                         <select
                           value={profile.activity || 'moderate'}
@@ -692,11 +704,31 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           <option value="high">{isEn ? 'Very Active' : 'Muy Activo'}</option>
                         </select>
                       </div>
-                      {hasExactBirthDate(profile) && (
-                        <p className="text-2xs text-stone-500 dark:text-stone-400">
-                          {isEn ? 'Age comes from the birth date in the Health ID.' : 'La edad sale de la fecha de nacimiento de la ficha.'}
-                        </p>
-                      )}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-stone-600 dark:text-stone-300">
+                        {hasExactBirthDate(profile) && (
+                          <span>
+                            {isEn ? `Current age: ${formatPetAge(currentAgeMonths, isEn)}` : `Edad actual: ${formatPetAge(currentAgeMonths, isEn)}`}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!showBirthDate) {
+                              setBirthDateOpenFor(profile.id);
+                              return;
+                            }
+                            setBirthDateOpenFor(null);
+                            if (profile.birthDate) {
+                              setProfile(prev => ({ ...prev, birthDate: '', ...ageFieldsFromMonths(currentAgeMonths) }));
+                            }
+                          }}
+                          className="py-1 font-bold text-[#143826] dark:text-emerald-400 underline cursor-pointer"
+                        >
+                          {showBirthDate
+                            ? (isEn ? 'I don’t know the date' : 'No sé la fecha')
+                            : (isEn ? 'Use birth date' : 'Poner fecha de nacimiento')}
+                        </button>
+                      </div>
                     </div>
                   )}
 

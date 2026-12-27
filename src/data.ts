@@ -1181,6 +1181,17 @@ export function parseBreedWeightRange(typicalWeightStr?: string): { min: number;
 /**
  * Calcula o estima el peso ideal basado en estándares de raza o condición corporal (FEDIAF/NRC)
  */
+/**
+ * Raza "mestizo" según el peso de la mascota.
+ * En un perro cachorro queda vacía: todavía no se sabe qué tamaño tendrá.
+ */
+export function getMixedBreedId(type: PetProfile['type'], weightKg: number, isPuppy = false): string {
+  if (type === 'cat') return 'cat_european_mixed';
+  if (isPuppy) return '';
+  if (weightKg < 10) return 'dog_mixed_small';
+  return weightKg <= 25 ? 'dog_mixed_standard' : 'dog_mixed_large';
+}
+
 export function getSuggestedIdealWeight(profile: PetProfile): number {
   // Si el usuario/veterinario fijó explícitamente un peso ideal positivo, priorizarlo
   if (profile.idealWeightKg && profile.idealWeightKg > 0) {
@@ -1193,7 +1204,10 @@ export function getSuggestedIdealWeight(profile: PetProfile): number {
   }
 
   // 1. Estándar morfométrico de la raza
-  const breedInfo = POPULAR_BREEDS.find(b => b.id === profile.breedId);
+  // (los perros mestizos no tienen peso estándar: el rango de su grupo solo indica el tamaño)
+  const breedInfo = profile.breedId?.startsWith('dog_mixed_')
+    ? undefined
+    : POPULAR_BREEDS.find(b => b.id === profile.breedId);
   const breedWeight = parseBreedWeightRange(breedInfo?.typicalWeight);
 
   if (breedWeight) {

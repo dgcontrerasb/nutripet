@@ -50,7 +50,7 @@ export const PetProfileHUD: React.FC<Props> = ({
   );
   const breedDisplayName = selectedBreedInfo
     ? selectedBreedInfo.name
-    : (profile.breedCustom || (isEn ? 'Registered Breed' : 'Raza registrada'));
+    : (profile.breedCustom || (isEn ? 'Mixed Breed' : 'Mestizo / Criollo'));
 
   const suggestedIdeal = getSuggestedIdealWeight(profile);
   const targetWeightKg = Number((profile.idealWeightKg || suggestedIdeal || profile.weightKg || 1).toFixed(1));

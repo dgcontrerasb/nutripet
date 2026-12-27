@@ -36,6 +36,18 @@ const escapeHtml = (str: string) => {
     .replace(/'/g, '&#039;');
 };
 
+/** Minutos desde medianoche; null si la hora es libre ("Hora libre"). */
+const toMinutes = (time: string): number | null => {
+  const match = /^\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(time);
+  if (!match) return null;
+  const meridiem = match[3]?.toUpperCase();
+  const hour = meridiem ? (Number(match[1]) % 12) + (meridiem === 'PM' ? 12 : 0) : Number(match[1]);
+  return hour * 60 + Number(match[2]);
+};
+
+const sortByTime = (items: RoutineItem[]): RoutineItem[] =>
+  [...items].sort((a, b) => (toMinutes(a.time) ?? 1440) - (toMinutes(b.time) ?? 1440));
+
 export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, result }) => {
   const { lang, isEn } = useLanguage();
   const petName = profile.name.trim() || (isEn ? 'Your Pet' : 'Tu Mascota');
@@ -45,7 +57,26 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
   const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
   const waterTargetStr = `${waterRange.text} ${waterRange.unit}/${isEn ? 'day' : 'día'}`;
 
-  const getInitialRoutines = useCallback((): RoutineItem[] => {
+  // Comidas extra cuando la ración se divide en 3 o 4 tomas (gatos adultos y cachorros)
+  const getExtraMeals = useCallback((): RoutineItem[] => {
+    const slots = result.mealsPerDay >= 4
+      ? [
+          { id: 'meal-2', time: '12:00 PM', es: 'Almuerzo', en: 'Lunch' },
+          { id: 'meal-3', time: '04:00 PM', es: 'Merienda', en: 'Afternoon meal' }
+        ]
+      : result.mealsPerDay === 3
+        ? [{ id: 'meal-2', time: '02:00 PM', es: 'Almuerzo', en: 'Lunch' }]
+        : [];
+    return slots.map(slot => ({
+      id: slot.id,
+      time: slot.time,
+      activity: `${isEn ? slot.en : slot.es} (${mealPortionStr})`,
+      notes: isEn ? `One of ${result.mealsPerDay} daily meals` : `Una de las ${result.mealsPerDay} comidas del día`,
+      type: 'food'
+    }));
+  }, [result.mealsPerDay, isEn, mealPortionStr]);
+
+  const getBaseRoutines = useCallback((): RoutineItem[] => {
     if (isEn) {
       return profile.type === 'dog'
         ? [
@@ -195,6 +226,11 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
         ];
   }, [profile.type, result.mealsPerDay, isEn, mealPortionStr, waterTargetStr]);
 
+  const getInitialRoutines = useCallback(
+    (): RoutineItem[] => sortByTime([...getBaseRoutines(), ...getExtraMeals()]),
+    [getBaseRoutines, getExtraMeals]
+  );
+
   const isDemo = profile.id === 'demo_pet_otb';
 
   const getDemoRoutines = useCallback((): RoutineItem[] => {
@@ -301,6 +337,11 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
       return false;
     });
   }, [routines, mealPortionVal, pUnit]);
+
+  const scheduledMeals = routines.filter(r => r.type === 'food').length;
+  const missingMeals = getExtraMeals()
+    .filter(meal => !routines.some(r => r.id === meal.id))
+    .slice(0, Math.max(0, result.mealsPerDay - scheduledMeals));
 
   const handleUpdateAllFoodGrams = () => {
     const updated = routines.map(r => {
@@ -771,6 +812,28 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                 </button>
               </div>
             </form>
+          )}
+
+          {/* La ración por toma supone un número de comidas: avisar si el horario tiene otro */}
+          {!isDemo && scheduledMeals !== result.mealsPerDay && (
+            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 rounded-xl p-3 text-xs print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <p className="text-amber-900 dark:text-amber-200 leading-snug font-medium">
+                {isEn
+                  ? `This schedule has ${scheduledMeals} ${scheduledMeals === 1 ? 'meal' : 'meals'}, but ${petName}’s portion is split into ${result.mealsPerDay} meals of ${mealPortionStr}.`
+                  : `Este horario tiene ${scheduledMeals} ${scheduledMeals === 1 ? 'comida' : 'comidas'}, pero la ración de ${petName} se divide en ${result.mealsPerDay} de ${mealPortionStr}.`}
+                {scheduledMeals > result.mealsPerDay && (isEn ? ' Remove the extra ones.' : ' Quita las que sobran.')}
+              </p>
+              {missingMeals.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setRoutines(prev => sortByTime([...prev, ...missingMeals]))}
+                  className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 font-bold text-xs active:scale-95 transition-all cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Add missing meals' : 'Agregar las que faltan'}</span>
+                </button>
+              )}
+            </div>
           )}
 
           {/* Banner de alerta de gramaje desactualizado */}

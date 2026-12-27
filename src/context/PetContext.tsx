@@ -14,6 +14,7 @@ import { auth, googleProvider, db } from '../lib/firebase';
 import { PetProfile, MedicalRecord, Reminder, WeightLog, BathLog, UserSubscription, SubscriptionTier } from '../types';
 import { DEMO_PET_PROFILE } from '../data/demoPet';
 import { withCurrentAge } from '../utils/petAge';
+import { clearGuestData, GuestClaim, rememberGuestPets, saveGuestClaim, takeGuestClaim } from '../utils/guestPets';
 import { syncPublicPetCardIfExists, deletePublicPetCard } from '../services/publicPetService';
 
 interface PetContextType {
@@ -457,10 +458,73 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => unsubscribe();
   }, [syncTrialFromBackend]);
 
+  // Recordar qué mascotas se crearon sin cuenta, para llevarlas a la cuenta al iniciar sesión
+  useEffect(() => {
+    if (loading || user) return;
+    rememberGuestPets(pets);
+  }, [loading, user, pets]);
+
+  // Sube una sola vez las mascotas creadas sin cuenta. Nunca re-sube mascotas que vinieron de la nube.
+  const uploadGuestClaim = async (claim: GuestClaim) => {
+    const petsPath = collection(db, 'users', claim.uid, 'pets');
+    try {
+      const cloudIds = new Set((await getDocs(petsPath)).docs.map(d => d.id));
+      let freeSlots = MAX_PETS_PER_USER - cloudIds.size;
+      let remaining = claim;
+
+      for (const guestPet of claim.pets) {
+        const isNew = !cloudIds.has(guestPet.id);
+        if (deletedPetIdsRef.current.has(guestPet.id) || !isValidPersistablePet(guestPet)) {
+          remaining = { ...remaining, pets: remaining.pets.filter(p => p.id !== guestPet.id) };
+          continue;
+        }
+        if (isNew && freeSlots <= 0) continue;
+
+        const [pet] = sanitizePets([guestPet]);
+        if (pet.photoUrl && pet.photoUrl.length > 150_000) pet.photoUrl = undefined;
+        const owned = { userId: claim.uid };
+        const petRef = doc(petsPath, pet.id);
+        const writes = [setDoc(petRef, cleanFirestoreData({ ...pet, ...owned }), { merge: true })];
+        const subcollections = {
+          medicalRecords: claim.medicalRecords,
+          reminders: claim.reminders,
+          weightLogs: claim.weightLogs,
+          bathLogs: claim.bathLogs
+        };
+        for (const [name, items] of Object.entries(subcollections)) {
+          for (const item of items.filter(i => i.petId === pet.id)) {
+            writes.push(setDoc(doc(petRef, name, item.id), cleanFirestoreData({ ...item, ...owned })));
+          }
+        }
+
+        const mine = <T extends { petId: string }>(items: T[]) => items.filter(i => i.petId === pet.id);
+        const mergeOwn = <T extends { petId: string }>(items: T[]) => (prev: T[]) =>
+          [...prev.filter(i => i.petId !== pet.id), ...mine(items)];
+        setMedicalRecords(mergeOwn(claim.medicalRecords));
+        setReminders(mergeOwn(claim.reminders));
+        setWeightLogs(mergeOwn(claim.weightLogs));
+        setBathLogs(mergeOwn(claim.bathLogs));
+
+        await Promise.all(writes);
+        if (isNew) freeSlots -= 1;
+        remaining = { ...remaining, pets: remaining.pets.filter(p => p.id !== guestPet.id) };
+        saveGuestClaim(remaining);
+      }
+      saveGuestClaim(remaining);
+    } catch (err: any) {
+      // La copia queda guardada en el dispositivo y se reintenta en la próxima entrada
+      console.error('Error llevando mascotas a la cuenta:', err);
+      setSyncError(`Error llevando mascotas a la cuenta: ${err?.message || err}`);
+    }
+  };
+
   useEffect(() => {
     if (!user) return;
 
     const currentUserId = auth.currentUser?.uid || user.uid;
+    const guestClaim = takeGuestClaim(currentUserId);
+    if (guestClaim) void uploadGuestClaim(guestClaim);
+
     const petsQuery = collection(db, 'users', currentUserId, 'pets');
 
     const unsubscribePets = onSnapshot(petsQuery, (snapshot) => {
@@ -470,6 +534,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const rawPet: PetProfile = {
           ...(data as PetProfile),
           id: docSnap.id,
+          userId: currentUserId,
           photoUrl: data.photoUrl || data.photoURL || undefined
         };
 
@@ -1180,6 +1245,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       LOCAL_STORAGE_SUBSCRIPTION_KEY,
       LOCAL_STORAGE_TRIAL_KEY
     ];
+    clearGuestData(currentUser.uid);
     keys.forEach((key) => localStorage.removeItem(key));
     setPets([]);
     setActivePetIdState('');

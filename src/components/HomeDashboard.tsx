@@ -171,9 +171,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const breedLabel = selectedBreedInfo
     ? selectedBreedInfo.name
-    : profile.type === 'dog'
-      ? (isEn ? 'Dog' : 'Perro')
-      : (isEn ? 'Cat' : 'Gato');
+    : (isEn ? 'Mixed Breed' : 'Mestizo / Criollo');
 
   const checklistItems: Array<{
     id: ChecklistStepId;

@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { auth } from './lib/firebase';
 import { PetProfile, CalculationResult, BreedInfo, AppTab } from './types';
-import { calculatePetNutrition, POPULAR_BREEDS, getSuggestedIdealWeight } from './data';
+import { GUEST_PET_IDS_KEY } from './utils/guestPets';
+import { calculatePetNutrition, getMixedBreedId, POPULAR_BREEDS, getSuggestedIdealWeight } from './data';
 import { DEMO_PET_PROFILE, DEMO_REMINDERS } from './data/demoPet';
 import { HomeDashboard } from './components/HomeDashboard';
 import { CalculatorView } from './components/CalculatorView';
@@ -327,6 +328,7 @@ export default function App() {
     if (prevUserRef.current && !user) {
       setIsLoggingOut(true);
       try {
+        localStorage.removeItem(GUEST_PET_IDS_KEY);
         localStorage.removeItem('nutripet_local_pets_v2');
         localStorage.removeItem('nutripet_active_pet_v2');
         localStorage.removeItem('nutripet_local_records_v2');
@@ -447,12 +449,11 @@ export default function App() {
       openQuickCreatePet(newType);
       return;
     }
-    const defaultBreed = POPULAR_BREEDS.find(b => b.type === newType);
     const nextKg = newType === 'dog' ? 15 : 4.5;
     setProfile(prev => ({
       ...prev,
       type: newType,
-      breedId: defaultBreed ? defaultBreed.id : '',
+      breedId: getMixedBreedId(newType, nextKg, profile.stage === 'puppy_kitten'),
       weightKg: nextKg
     }));
     setWeightInputText(String(displayWeightValue(nextKg, lang)));

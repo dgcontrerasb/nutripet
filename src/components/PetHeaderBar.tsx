@@ -4,7 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { Plus, X, LogOut, Check, ShieldCheck, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass, Settings, Sun, Moon } from 'lucide-react';
 import { PetProfile, PetType } from '../types';
-import { POPULAR_BREEDS } from '../data';
+import { POPULAR_BREEDS, getMixedBreedId } from '../data';
 import { DEMO_PET_PROFILE } from '../data/demoPet';
 import {
   formatWeight,
@@ -51,6 +51,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   } = usePets();
 
   const isPro = subscription.tier !== 'free' && subscription.status === 'active';
+  // Con plan pago no se muestra la palabra "PRO" ni una cuenta regresiva de prueba
+  const isPaidPlan = isPro && subscription.tier !== 'trial';
   const isAdminUser = user?.email?.toLowerCase() === 'dgcontrerasb@gmail.com';
 
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
@@ -250,7 +252,6 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
     setCreateError(null);
 
     try {
-      const defaultBreed = POPULAR_BREEDS.find(b => b.type === newPetType);
       const newId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : 'pet_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
@@ -259,7 +260,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
         id: newId,
         name: newPetName.trim(),
         type: newPetType,
-        breedId: newPetBreed || (defaultBreed ? defaultBreed.id : ''),
+        breedId: newPetBreed || getMixedBreedId(newPetType, resolvedWeightKg, ageFields.stage === 'puppy_kitten'),
         weightKg: resolvedWeightKg,
         ...ageFields,
         neutered: ageFields.stage !== 'puppy_kitten',
@@ -473,7 +474,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 onClick={onOpenSubscriptionModal}
                 title={isEn ? 'Manage subscription plan' : 'Gestionar plan de suscripción'}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
-                  isPro && trialDaysRemaining > 30
+                  isPaidPlan
                     ? 'bg-amber-50/90 dark:bg-amber-950/50 hover:bg-amber-100/90 dark:hover:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'
                     : trialDaysRemaining > 0
                     ? 'bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-300/80 dark:border-amber-700/70'
@@ -482,15 +483,15 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               >
                 <Crown className={`w-3.5 h-3.5 shrink-0 ${isPro || trialDaysRemaining > 0 ? 'text-amber-500' : 'text-amber-300'}`} />
                 <span className="hidden sm:inline font-tabular">
-                  {isPro && trialDaysRemaining > 30
-                    ? 'PRO'
+                  {isPaidPlan
+                    ? (isEn ? 'My plan' : 'Mi plan')
                     : trialDaysRemaining > 0
                     ? (isEn ? `Trial · ${trialDaysRemaining}d` : `Prueba · ${trialDaysRemaining}d`)
                     : (isEn ? 'Upgrade to Pro' : 'Activar Pro')}
                 </span>
                 <span className="sm:hidden font-tabular">
-                  {isPro && trialDaysRemaining > 30
-                    ? 'PRO'
+                  {isPaidPlan
+                    ? (isEn ? 'Plan' : 'Mi plan')
                     : trialDaysRemaining > 0
                     ? `${trialDaysRemaining}d`
                     : 'Pro'}
@@ -634,7 +635,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                           <span>{isEn ? 'My Plan' : 'Mi plan'}</span>
                         </span>
                         <span className="text-2xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                          {isPro ? 'PRO' : trialDaysRemaining > 0 ? `${trialDaysRemaining}d` : 'Free'}
+                          {isPaidPlan ? (isEn ? 'Active' : 'Activo') : trialDaysRemaining > 0 ? `${trialDaysRemaining}d` : 'Free'}
                         </span>
                       </button>
                     )}

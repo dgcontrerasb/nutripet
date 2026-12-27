@@ -311,11 +311,19 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
   const isPro = isProOrTrial;
   const currentRecipe = presetRecipes.find((r) => r.id === selectedRecipeId) || presetRecipes[0];
 
-  // Cálculo canónico de ración diaria estimada en gramos (aprox 2.5% a 3.5% del peso corporal)
-  // Los cachorros usan la ración de crecimiento de la calculadora, no la de adulto
-  const estimatedDailyGrams = pet.stage === 'puppy_kitten'
-    ? calculatePetNutrition(pet).barfBreakdown?.totalGrams ?? 0
-    : Math.round(pet.weightKg * (pet.type === 'cat' ? 35 : 28));
+  // Misma ración natural que muestra "Porciones y dieta", para que las dos pantallas coincidan
+  const nutrition = calculatePetNutrition(pet);
+  const naturalDailyGrams = nutrition.barfBreakdown?.totalGrams ?? 0;
+
+  // En la receta mixta, las croquetas salen de la ración de croquetas y el resto de la natural
+  const getIngredientGrams = (recipe: PresetRecipe, index: number): number => {
+    const isKibble = recipe.category === 'Mixta' && index === 0;
+    const base = isKibble ? nutrition.kibbleDailyGrams : naturalDailyGrams;
+    return Math.round((base * recipe.ingredientBreakdown[index].percentage) / 100);
+  };
+  const recipeDailyGrams = !generatedReport && currentRecipe.category === 'Mixta'
+    ? currentRecipe.ingredientBreakdown.reduce((sum, _ing, i) => sum + getIngredientGrams(currentRecipe, i), 0)
+    : naturalDailyGrams;
 
   // Filtrar recetas válidas para el tipo de mascota (dog/cat)
   const availableRecipes = presetRecipes.filter((r) => r.petType === 'both' || r.petType === pet.type);
@@ -349,9 +357,9 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
   const vegPct = pet.type === 'cat' ? 10 : 25;
   const fatPct = 10;
 
-  const customProteinGrams = Math.round((estimatedDailyGrams * proteinPct) / 100);
-  const customVeggieGrams = Math.round((estimatedDailyGrams * vegPct) / 100);
-  const customFatsGrams = Math.round((estimatedDailyGrams * fatPct) / 100);
+  const customProteinGrams = Math.round((naturalDailyGrams * proteinPct) / 100);
+  const customVeggieGrams = Math.round((naturalDailyGrams * vegPct) / 100);
+  const customFatsGrams = Math.round((naturalDailyGrams * fatPct) / 100);
 
   // Snapshot seguro usado SOLO cuando generatedReport está validado (nunca lee texto sin validar)
   const activeCustomProteins = generatedReport
@@ -395,7 +403,7 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
     : [];
 
   const formattedPetWeight = formatWeight(pet.weightKg, lang);
-  const formattedDailyTotal = formatPortion(estimatedDailyGrams, lang);
+  const formattedDailyTotal = formatPortion(recipeDailyGrams, lang);
   const pUnit = portionUnit(lang);
   const wUnit = weightUnit(lang);
 
@@ -444,7 +452,7 @@ Based on your verified safe ingredients (${activeSafeSummary}) and FEDIAF/NRC gu
 
 💡 Safety Note: Always remove fruit seeds and NEVER feed cooked bones. Never add onion, garlic, grapes, or salt.${pet.type === 'cat' ? ' For cats on long-term homemade diets, veterinary taurine and calcium supplementation is essential.' : ''}
 
-✨ Calculated with NutriPet Pro`;
+✨ Calculated with NutriPet OTB`;
     }
 
     return `👨‍🍳 RECETA CASERA VERIFICADA PARA ${pet.name.toUpperCase()} (${formattedDailyTotal} totales/día):
@@ -457,7 +465,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
 💡 Consejo: Asegúrate de retirar semillas y huesos cocidos. Nunca agregues cebolla, ajo, uvas ni sal.${pet.type === 'cat' ? ' En gatos con dieta casera a largo plazo es indispensable suplementar taurina y calcio con guía veterinaria.' : ''}
 
-✨ Calculado en NutriPet Pro`;
+✨ Calculado en NutriPet OTB`;
   };
 
   const handleCopyRecipe = () => {
@@ -483,8 +491,8 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
     text += isEn
       ? `📊 *EXACT INGREDIENTS BY WEIGHT (${formattedPetWeight}):*\n`
       : `📊 *INGREDIENTES EXACTOS POR PESO (${formattedPetWeight}):*\n`;
-    currentRecipe.ingredientBreakdown.forEach((ing) => {
-      const grams = Math.round((estimatedDailyGrams * ing.percentage) / 100);
+    currentRecipe.ingredientBreakdown.forEach((ing, idx) => {
+      const grams = getIngredientGrams(currentRecipe, idx);
       text += `• ${ing.name}: *${formatPortion(grams, lang)}* (${ing.percentage}%)\n`;
     });
     text += `━━━━━━━━━━━━━━━━━━━━━\n`;
@@ -492,8 +500,8 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
       ? `👨‍🍳 *PREPARATION:*\n${currentRecipe.instructions.map((ins, i) => `${i + 1}. ${ins}`).join('\n')}\n`
       : `👨‍🍳 *PREPARACIÓN:*\n${currentRecipe.instructions.map((ins, i) => `${i + 1}. ${ins}`).join('\n')}\n`;
     text += isEn
-      ? `\n✨ _Calculated with NutriPet Pro_`
-      : `\n✨ _Calculado en NutriPet Pro_`;
+      ? `\n✨ _Calculated with NutriPet OTB_`
+      : `\n✨ _Calculado en NutriPet OTB_`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -518,8 +526,8 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
       ? `🥣 *Daily Ration:* ${formattedDailyTotal}/day\n\n`
       : `🥣 *Ración Diaria:* ${formattedDailyTotal}/día\n\n`;
     text += isEn ? `📊 *Ingredients:*\n` : `📊 *Ingredientes:*\n`;
-    currentRecipe.ingredientBreakdown.forEach((ing) => {
-      const grams = Math.round((estimatedDailyGrams * ing.percentage) / 100);
+    currentRecipe.ingredientBreakdown.forEach((ing, idx) => {
+      const grams = getIngredientGrams(currentRecipe, idx);
       text += `• ${ing.name}: ${formatPortion(grams, lang)}\n`;
     });
     text += isEn
@@ -1355,7 +1363,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
                   <div className="divide-y divide-stone-900/8 dark:divide-white/10 border-y border-stone-900/8 dark:border-white/10">
                     {currentRecipe.ingredientBreakdown.map((ing, idx) => {
-                      const exactGrams = Math.round((estimatedDailyGrams * ing.percentage) / 100);
+                      const exactGrams = getIngredientGrams(currentRecipe, idx);
                       return (
                         <div
                           key={idx}
