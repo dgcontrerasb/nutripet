@@ -11,7 +11,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['logo-icon.png', 'logo.png'],
+        includeAssets: ['logo-icon.png', 'logo.png', 'silueta-mascota.webp', 'alimentos/*.webp'],
         manifest: {
           id: '/',
           name: 'NutriPet - Salud & Nutrición Mascotas',

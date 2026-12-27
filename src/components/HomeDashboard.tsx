@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { DietPicker } from './DietPicker';
 import { CatSilhouette } from './CatSilhouette';
-import { FoodPlate } from './FoodPlate';
+import { FoodPlate } from './FoodPicture';
 import { getDailyTotals } from '../utils/mealPlan';
 import { AppTab, BreedInfo, CalculationResult, PetProfile, Reminder } from '../types';
 import { useLanguage } from '../context/LanguageContext';

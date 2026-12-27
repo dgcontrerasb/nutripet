@@ -4,7 +4,7 @@ import type { CalculationResult, PetProfile } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import type { DietKind } from '../utils/mealPlan';
 import { DietPicker } from './DietPicker';
-import { FoodPlate } from './FoodPlate';
+import { FoodPlate } from './FoodPicture';
 import { MealAmounts } from './MealAmounts';
 import { KibbleCaloriesField } from './KibbleCaloriesField';
 

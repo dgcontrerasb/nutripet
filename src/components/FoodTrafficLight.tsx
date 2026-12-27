@@ -5,7 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getLocalizedFoods } from '../i18n/foodsEn';
 import type { PetProfile, ToxicFood } from '../types';
 import { formatWeight } from '../utils/units';
-import { FoodDrawing } from './FoodDrawing';
+import { FoodPicture } from './FoodPicture';
 import { PageSheet } from './PageSheet';
 
 type Level = 'mortal' | 'danger' | 'superfood';
@@ -144,7 +144,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
         className="flex w-full items-center gap-4 py-2.5 text-left cursor-pointer"
       >
         <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl ${style.tile}`}>
-          <FoodDrawing foodId={food.id} className="h-13 w-13" />
+          <FoodPicture foodId={food.id} className="h-15 w-15" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words">{food.name}</span>
@@ -292,7 +292,7 @@ const FoodVerdict: React.FC<FoodVerdictProps> = ({ food, profile, petName, isPro
 
       <div className="mt-1 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
         <header className={`rounded-[2rem] px-5 pt-6 pb-7 text-center ${style.panel}`}>
-          <FoodDrawing foodId={food.id} className="mx-auto h-36 w-36 lg:h-52 lg:w-52" />
+          <FoodPicture foodId={food.id} className="mx-auto h-44 w-44 lg:h-60 lg:w-60" />
           <h1 className={`mt-3 font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-balance break-words ${style.title}`}>{verdict}</h1>
           <p className="mt-2 text-base text-stone-800 dark:text-stone-200 text-balance">
             {allergic ? (isEn ? `Allergy on record: ${profile.allergies}` : `Alergia registrada: ${profile.allergies}`) : food.dangerLevel}
