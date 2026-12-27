@@ -6,7 +6,7 @@ import { getMealPlan } from '../utils/mealPlan';
 import { useLanguage } from '../context/LanguageContext';
 import { FoodPicture } from './FoodPicture';
 import { PageSheet } from './PageSheet';
-import { BTN, BTN_LINE, DeleteButton, Dialog, Field, H2, INPUT, LINK, LIST } from './salud/ui';
+import { BTN, BTN_LINE, CARD, CARD_TAP, DeleteButton, Dialog, Field, H2, INPUT, LINK } from './salud/ui';
 import {
   formatPortion,
   formatWaterRange,
@@ -579,6 +579,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
   return (
     <>
       <PageSheet
+        raised
         title={isEn ? `${petName}’s routine` : `Rutina de ${petName}`}
         subtitle={isDemo ? (isEn ? `Example. ${meals}` : `Ejemplo. ${meals}`) : meals}
       >
@@ -612,11 +613,11 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
               </div>
             )}
 
-            <ol id="routine-schedule-events-box" className={LIST}>
+            <ol id="routine-schedule-events-box" className="space-y-3">
               {routines.map((item, index) => (
-                <li key={item.id} id={index === 0 ? 'first-routine-event-card' : undefined}>
-                  <button type="button" onClick={() => handleStartEdit(item)} className="flex w-full items-center gap-3 py-3 text-left cursor-pointer sm:gap-5">
-                    <FoodPicture foodId={routinePicture(item, diet === 'barf')} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
+                <li key={item.id} id={index === 0 ? 'first-routine-event-card' : undefined} className={`${CARD_TAP} ${item.id === nextId ? 'ring-2 ring-stone-900 dark:ring-stone-100' : ''}`}>
+                  <button type="button" onClick={() => handleStartEdit(item)} className="flex w-full items-center gap-3 p-3 text-left cursor-pointer sm:gap-5">
+                    <FoodPicture foodId={routinePicture(item, diet === 'barf')} className="h-16 w-16 shrink-0 sm:h-20 sm:w-20" />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-stone-600 dark:text-stone-400">
                         {formatMealTime(item.time, isEn)}
@@ -645,20 +646,20 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
             </p>
           </div>
 
-          <aside className="space-y-8">
-            <div className="grid grid-cols-2 gap-4">
+          <aside className="space-y-5">
+            <div className="grid grid-cols-2 gap-3">
               {facts.map(([picture, value, text]) => (
-                <div key={picture} className="min-w-0">
-                  <FoodPicture foodId={picture} className="h-24 w-24 sm:h-28 sm:w-28" />
+                <div key={picture} className={`${CARD} min-w-0 p-4`}>
+                  <FoodPicture foodId={picture} className="h-20 w-20 sm:h-24 sm:w-24" />
                   <p className="mt-1 font-heading text-lg font-extrabold leading-tight text-stone-900 dark:text-stone-100">{value}</p>
                   <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">{text}</p>
                 </div>
               ))}
             </div>
             {guides.map(g => (
-              <section key={g.title} className="border-t border-stone-900/10 dark:border-white/10 pt-6">
+              <section key={g.title} className={`${CARD} p-4 sm:p-5`}>
                 <div className="flex items-center gap-3">
-                  <FoodPicture foodId={g.picture} className="h-16 w-16 shrink-0" />
+                  <FoodPicture foodId={g.picture} className="h-12 w-12 shrink-0" />
                   <h2 className={H2}>{g.title}</h2>
                 </div>
                 <ul className="mt-3 space-y-2 text-base leading-relaxed text-stone-700 dark:text-stone-300">

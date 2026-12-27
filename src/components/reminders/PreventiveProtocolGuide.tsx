@@ -1,7 +1,7 @@
 import React from 'react';
 import { PetProfile, Reminder } from '../../types';
 import { FoodPicture } from '../FoodPicture';
-import { BTN_LINE, H2, LIST } from '../salud/ui';
+import { BTN_LINE, CARD, H2, LIST } from '../salud/ui';
 import { getReminderKind } from './reminderUtils';
 
 interface PreventiveProtocolGuideProps {
@@ -88,10 +88,10 @@ export const PreventiveProtocolGuide: React.FC<PreventiveProtocolGuideProps> = (
         ? `Stage: ${petAgeLabel}. Reference dates; your vet sets the right plan.`
         : `Etapa: ${petAgeLabel}. Son fechas de referencia; el plan lo define tu veterinario.`}
     </p>
-    <ul className={`mt-2 ${LIST}`}>
+    <ul className={`mt-3 px-4 py-1.5 ${CARD} ${LIST}`}>
       {Object.entries(getPreventiveTemplates(petType, isEn)).map(([key, item]) => (
         <li key={key} className="flex items-center gap-3 py-2.5">
-          <FoodPicture foodId={getReminderKind(item, isEn).picture} className="h-12 w-12 shrink-0" />
+          <FoodPicture foodId={getReminderKind(item, isEn).picture} className="h-11 w-11 shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="block font-heading text-base font-bold leading-snug text-stone-900 dark:text-stone-100">{item.title}</span>
             <span className="block text-sm leading-snug text-stone-600 dark:text-stone-400">{item.text}. {item.every}.</span>

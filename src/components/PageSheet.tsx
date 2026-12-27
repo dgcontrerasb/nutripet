@@ -8,11 +8,13 @@ interface PageSheetProps {
   /** Contenido dentro de la franja clara, p. ej. un buscador. */
   band?: React.ReactNode;
   id?: string;
+  /** Sin hoja blanca: el contenido va en tarjetas con relieve sobre la franja. */
+  raised?: boolean;
   children: React.ReactNode;
 }
 
 /** Página interior: franja clara con el título y hoja blanca redondeada encima. */
-export const PageSheet: React.FC<PageSheetProps> = ({ title, subtitle, action, band, id, children }) => (
+export const PageSheet: React.FC<PageSheetProps> = ({ title, subtitle, action, band, id, raised, children }) => (
   <section id={id} className="-mx-3 -mt-2 sm:-mx-5 sm:-mt-3 lg:mx-0 lg:mt-0 lg:overflow-hidden lg:rounded-3xl lg:border lg:border-stone-900/10 lg:dark:border-white/10 bg-[#f4efe6] dark:bg-[#1c241f]">
     <div className="px-5 pt-5 pb-5 sm:px-8 sm:pt-7">
       <div className="flex items-start justify-between gap-3">
@@ -24,6 +26,6 @@ export const PageSheet: React.FC<PageSheetProps> = ({ title, subtitle, action, b
       </div>
       {band && <div className="mt-4">{band}</div>}
     </div>
-    <div className="rounded-t-[2rem] bg-[#ffffff] dark:bg-[#161e19] px-5 pt-6 pb-6 sm:px-8 sm:pt-8">{children}</div>
+    <div className={raised ? 'px-4 pt-1 pb-8 sm:px-8' : 'rounded-t-[2rem] bg-[#ffffff] dark:bg-[#161e19] px-5 pt-6 pb-6 sm:px-8 sm:pt-8'}>{children}</div>
   </section>
 );

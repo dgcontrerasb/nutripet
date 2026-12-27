@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BathLog, PetProfile, Reminder } from '../../types';
 import { FoodPicture } from '../FoodPicture';
 import { ReminderActions, ReminderRow } from '../salud/ReminderRow';
-import { BTN, DeleteButton, H2, LINK, LIST } from '../salud/ui';
+import { BTN, DeleteButton, CARD, CARD_TAP, H2, LINK, LIST } from '../salud/ui';
 import { getBathLogName, getGroomingPicture } from './reminderUtils';
 
 interface BathTabSectionProps {
@@ -60,7 +60,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
   return (
     <div className="grid gap-9 lg:grid-cols-2 lg:gap-12">
       <div className="space-y-6">
-        <dl className="grid grid-cols-2 gap-4">
+        <dl className={`${CARD} grid grid-cols-2 divide-x divide-stone-900/10 dark:divide-white/10 py-4 [&>div]:px-4`}>
           <div>
             <dt className="text-sm text-stone-600 dark:text-stone-400">{t('Último baño', 'Last bath')}</dt>
             <dd className="mt-0.5 font-heading text-lg font-extrabold leading-tight text-stone-900 dark:text-stone-100 sm:text-xl">
@@ -87,10 +87,10 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
           <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
             {t('Tócalo para anotarlo y dejar lista la próxima fecha.', 'Tap it to log it and set the next date.')}
           </p>
-          <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5">
-            {services.map(s => (
-              <button key={s.picture} type="button" onClick={() => onAddQuickBathTemplate(...s.args)} className="group flex min-w-0 flex-col items-center text-center cursor-pointer">
-                <FoodPicture foodId={s.picture} className="h-24 w-24 sm:h-28 sm:w-28 transition-transform group-hover:-translate-y-0.5" />
+          <div className="mt-4 grid grid-cols-6 gap-2.5">
+            {services.map((s, i) => (
+              <button key={s.picture} type="button" onClick={() => onAddQuickBathTemplate(...s.args)} className={`${CARD_TAP} flex min-w-0 flex-col items-center px-1.5 pt-3 pb-3.5 text-center ${i < 3 ? 'col-span-2' : 'col-span-3'}`}>
+                <FoodPicture foodId={s.picture} className="h-[4.5rem] w-[4.5rem] sm:h-24 sm:w-24" />
                 <span className="mt-1 text-sm font-bold leading-tight text-stone-900 dark:text-stone-100 sm:text-base">{s.label}</span>
                 <span className="text-sm leading-tight text-stone-600 dark:text-stone-400">{s.every}</span>
               </button>
@@ -108,7 +108,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
           {bathReminders.length === 0 ? (
             <p className="mt-2 text-base text-stone-600 dark:text-stone-400">{t('Todavía no hay fechas de higiene.', 'No grooming dates yet.')}</p>
           ) : (
-            <ul className={`mt-1 ${LIST}`}>
+            <ul className="mt-3 space-y-3">
               {bathReminders.map(rem => (
                 <ReminderRow key={rem.id} rem={rem} isEn={isEn} isDemo={isDemo} todayStr={todayStr} formatDate={formatDisplayDate} open={openId === rem.id} onOpen={setOpenId} {...actions} />
               ))}
@@ -122,13 +122,13 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
             <p className="mt-2 text-base text-stone-600 dark:text-stone-400">{t('Aquí verás lo que vayas anotando.', 'What you log will show up here.')}</p>
           ) : (
             <>
-              <ul className={`mt-1 ${LIST}`}>
+              <ul className={`mt-3 px-4 py-1 ${CARD} ${LIST}`}>
                 {visibleLogs.map(log => {
                   const name = getBathLogName(log, isEn);
                   const ownNote = name === getBathLogName({ ...log, notes: undefined }, isEn) ? log.notes : undefined;
                   return (
                     <li key={log.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                      <FoodPicture foodId={getGroomingPicture(name, log.type)} className="h-12 w-12 shrink-0" />
+                      <FoodPicture foodId={getGroomingPicture(name, log.type)} className="h-11 w-11 shrink-0" />
                       <span className="min-w-0 flex-1 basis-40">
                         <span className="block text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words">{name}</span>
                         <span className="block text-sm text-stone-600 dark:text-stone-400 break-words">

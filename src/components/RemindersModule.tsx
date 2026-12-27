@@ -28,7 +28,8 @@ import { BathTabSection } from './reminders/BathTabSection';
 import { getPreventiveTemplates, PreventiveProtocolGuide } from './reminders/PreventiveProtocolGuide';
 import { ReminderModals } from './reminders/ReminderModals';
 import { ReminderActions, ReminderRow } from './salud/ReminderRow';
-import { askForPet, BTN, H2, LINK, LIST, Segmented } from './salud/ui';
+import { Download } from 'lucide-react';
+import { askForPet, BTN, CARD, H2, LINK, Segmented } from './salud/ui';
 
 const byDate = (a: Reminder, b: Reminder) => a.dueDate.localeCompare(b.dueDate);
 
@@ -72,7 +73,6 @@ export const RemindersModule: React.FC = () => {
   const [showClearAllModal, setShowClearAllModal] = useState<boolean>(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
-  const [showSyncInfo, setShowSyncInfo] = useState(false);
 
   const todayStr = useMemo(() => getLocalDateString(), []);
 
@@ -461,7 +461,7 @@ export const RemindersModule: React.FC = () => {
     list.length > 0 && (
       <section>
         <h2 className={`${H2} ${late ? 'text-[#c0281f]! dark:text-[#ffb4ac]!' : ''}`}>{title}</h2>
-        <ul className={`mt-1 ${LIST}`}>
+        <ul className="mt-3 space-y-3">
           {list.map(rem => (
             <ReminderRow key={rem.id} rem={rem} isEn={isEn} isDemo={isDemo} todayStr={todayStr} formatDate={formatDisplayDate} open={openId === rem.id} onOpen={setOpenId} {...actions} />
           ))}
@@ -490,6 +490,7 @@ export const RemindersModule: React.FC = () => {
   return (
     <>
       <PageSheet
+        raised
         title={title}
         subtitle={subtitle}
         band={
@@ -569,32 +570,31 @@ export const RemindersModule: React.FC = () => {
           />
         )}
 
-        {effectiveReminders.length > 0 && (
-          <div className="mt-9 border-t border-stone-900/10 dark:border-white/10 pt-4 no-print">
-            <div className="flex flex-wrap gap-x-6">
-              {effectiveReminders.some(r => !r.completed) && (
-                <>
-                  <button type="button" onClick={exportAllToCalendar} className={LINK}>{isEn ? 'Send all to my calendar' : 'Pasar todo a mi calendario'}</button>
-                  <button type="button" onClick={() => setShowSyncInfo(v => !v)} aria-expanded={showSyncInfo} className={LINK}>{isEn ? 'How does it work?' : '¿Cómo funciona?'}</button>
-                </>
-              )}
-              {!isDemo && <button type="button" onClick={() => setShowClearAllModal(true)} className={LINK}>{isEn ? 'Clear the list' : 'Vaciar la lista'}</button>}
+        {effectiveReminders.some(r => !r.completed) && (
+          <section className={`${CARD} mt-8 p-4 sm:flex sm:items-center sm:gap-8 sm:p-6 no-print`}>
+            <div className="min-w-0 flex-1">
+              <h2 className={H2}>{isEn ? 'Take every date to your calendar' : 'Lleva todas las fechas a tu calendario'}</h2>
+              <ul className="mt-2 space-y-1.5 text-base leading-relaxed text-stone-700 dark:text-stone-300">
+                <li>
+                  <strong className="text-stone-900 dark:text-stone-100">{isEn ? 'iPhone, Mac or Outlook:' : 'iPhone, Mac u Outlook:'}</strong>{' '}
+                  {isEn ? 'download the file, open it and confirm.' : 'descarga el archivo, ábrelo y confirma.'}
+                </li>
+                <li>
+                  <strong className="text-stone-900 dark:text-stone-100">Google Calendar:</strong>{' '}
+                  {isEn
+                    ? 'tap its logo on each date. To add them all, import the file from a computer.'
+                    : 'toca su logo en cada fecha. Para pasarlas todas, importa el archivo desde una computadora.'}
+                </li>
+              </ul>
             </div>
-            {showSyncInfo && (
-              <div className="mt-2 max-w-2xl space-y-2 text-base leading-relaxed text-stone-700 dark:text-stone-300">
-                <p>
-                  {isEn
-                    ? 'All at once: a calendar file (.ics) is downloaded. Open it and confirm in Google, Apple or Outlook Calendar.'
-                    : 'Todo de una vez: se descarga un archivo de calendario (.ics). Ábrelo y confírmalo en el calendario de Google, Apple u Outlook.'}
-                </p>
-                <p>
-                  {isEn
-                    ? 'One by one: open a date in the list, tap “Google Calendar” and save.'
-                    : 'Uno por uno: abre una fecha de la lista, toca “Google Calendar” y guarda.'}
-                </p>
-              </div>
-            )}
-          </div>
+            <button type="button" onClick={exportAllToCalendar} className={`${BTN} mt-4 w-full sm:mt-0 sm:w-auto sm:shrink-0`}>
+              <Download className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {isEn ? 'Download dates' : 'Descargar fechas'}
+            </button>
+          </section>
+        )}
+        {effectiveReminders.length > 0 && !isDemo && (
+          <button type="button" onClick={() => setShowClearAllModal(true)} className={`${LINK} mt-4 no-print`}>{isEn ? 'Clear the list' : 'Vaciar la lista'}</button>
         )}
 
         <p className="mt-6 border-l-2 border-[#c0281f] dark:border-[#ffb4ac] pl-4 text-base leading-relaxed text-stone-700 dark:text-stone-300">

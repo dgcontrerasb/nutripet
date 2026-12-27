@@ -4,7 +4,7 @@ import { Reminder } from '../types';
 import { FoodPicture } from './FoodPicture';
 import { getLocalDateString, getReminderKind } from './reminders/reminderUtils';
 import { ReminderActions, ReminderRow } from './salud/ReminderRow';
-import { BTN, H2, LINK, LIST } from './salud/ui';
+import { BTN, CARD, H2, LINK } from './salud/ui';
 
 interface Props {
   reminders: Reminder[];
@@ -49,7 +49,7 @@ export const RemindersCalendar: React.FC<Props> = ({ reminders, isEn, isDemo, to
 
   const move = (step: number) => setMonth(getLocalDateString(new Date(year, monthNumber - 1 + step, 1)).slice(0, 7));
   const rows = (list: Reminder[]) => (
-    <ul className={`mt-1 ${LIST}`}>
+    <ul className="mt-3 space-y-3">
       {list.map(rem => (
         <ReminderRow key={rem.id} rem={rem} isEn={isEn} isDemo={isDemo} todayStr={todayStr} formatDate={formatDate} open={openId === rem.id} onOpen={setOpenId} {...actions} />
       ))}
@@ -58,7 +58,7 @@ export const RemindersCalendar: React.FC<Props> = ({ reminders, isEn, isDemo, to
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12">
-      <section>
+      <section className={`${CARD} self-start p-3 sm:p-6`}>
         <div className="flex items-center justify-between gap-2">
           <h2 className={`${H2} first-letter:uppercase`} aria-live="polite">{title}</h2>
           <div className="flex items-center gap-2">
@@ -88,15 +88,15 @@ export const RemindersCalendar: React.FC<Props> = ({ reminders, isEn, isDemo, to
                 aria-label={`${formatDate(date)}${list.length ? `: ${list.map(r => r.name).join(', ')}` : ''}`}
                 className={`relative flex h-16 min-w-0 flex-col items-center rounded-xl pt-1 text-base cursor-pointer sm:h-20 ${
                   active
-                    ? 'bg-stone-900 dark:bg-stone-100 font-extrabold text-white dark:text-stone-900'
-                    : date === todayStr
                     ? 'font-extrabold text-stone-900 dark:text-stone-100 ring-2 ring-inset ring-stone-900 dark:ring-stone-100'
+                    : date === todayStr
+                    ? 'font-extrabold text-[#1f7a4d] dark:text-[#7fd3a6] underline underline-offset-4'
                     : 'text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
                 }`}
               >
                 {i + 1}
                 {list.length > 0 && (
-                  <FoodPicture foodId={getReminderKind(list[0], isEn).picture} className={`h-8 w-8 sm:h-11 sm:w-11 ${list[0].completed ? 'opacity-50' : ''}`} />
+                  <FoodPicture foodId={getReminderKind(list[0], isEn).picture} className={`h-8 w-8 sm:h-10 sm:w-10 ${list[0].completed ? 'opacity-50' : ''}`} />
                 )}
                 {list.length > 1 && <span className="absolute bottom-0.5 right-1 text-xs font-extrabold">{list.length}</span>}
               </button>

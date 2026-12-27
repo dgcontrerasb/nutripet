@@ -100,16 +100,17 @@ export const WeightChart: React.FC<Props> = ({ logs, targetKg, toDisplay, unit, 
           {target !== null && (
             <g className="text-stone-900 dark:text-stone-100">
               <line x1={PAD.left} x2={width - PAD.right} y1={y(target)} y2={y(target)} stroke="currentColor" strokeWidth="1.5" strokeDasharray="5 5" />
-              <text x={PAD.left + 6} y={y(target) - 7} fontSize="13" fontWeight="700" fill="currentColor" className="stroke-[#ffffff] dark:stroke-[#161e19]" strokeWidth="4" paintOrder="stroke">
+              <text x={PAD.left + 6} y={y(target) - 7} fontSize="13" fontWeight="700" fill="currentColor" className="stroke-[#ffffff] dark:stroke-[#28332c]" strokeWidth="4" paintOrder="stroke">
                 {isEn ? 'Goal' : 'Meta'} {number(target)} {unit}
               </text>
             </g>
           )}
           <g className="text-[#1f7a4d] dark:text-[#7fd3a6]">
             {active !== null && <line x1={x(shown)} x2={x(shown)} y1={PAD.top - 8} y2={H - PAD.bottom} stroke="currentColor" strokeOpacity="0.5" />}
+            <polygon points={`${x(0)},${H - PAD.bottom} ${values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} ${x(last)},${H - PAD.bottom}`} fill="currentColor" fillOpacity="0.1" />
             <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
             {values.map((v, i) => (
-              <circle key={logs[i].id} cx={x(i)} cy={y(v)} r={i === shown ? 7 : 4.5} fill="currentColor" className="stroke-[#ffffff] dark:stroke-[#161e19]" strokeWidth="2" />
+              <circle key={logs[i].id} cx={x(i)} cy={y(v)} r={i === shown ? 7 : 4.5} fill="currentColor" className="stroke-[#ffffff] dark:stroke-[#28332c]" strokeWidth="2" />
             ))}
           </g>
           <text x={PAD.left} y={H - 8} fontSize="13" fill="currentColor">{formatDate(logs[0].date)}</text>

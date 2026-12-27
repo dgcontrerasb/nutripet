@@ -1,5 +1,6 @@
 import React from 'react';
 import { FoodPicture } from '../FoodPicture';
+import { CARD_TAP } from '../salud/ui';
 import type { Reminder } from '../../types';
 import type { ShieldPillars } from './reminderUtils';
 
@@ -28,16 +29,16 @@ export const HealthPillars: React.FC<Props> = ({ pillars, isEn, formatDate, onOp
   };
 
   return (
-    <div id="vaccine-radar-pillars" className="grid grid-cols-3 gap-2 sm:gap-6">
+    <div id="vaccine-radar-pillars" className="grid grid-cols-3 gap-2.5 sm:gap-5">
       {items.map(({ key, picture, label, rem, days, f }) => (
         <button
           key={key}
           type="button"
           onClick={() => (rem ? onOpen(rem) : onAdd(key))}
-          className="group flex min-w-0 flex-col items-center text-center cursor-pointer"
+          className={`${CARD_TAP} flex min-w-0 flex-col items-center px-1.5 pt-3 pb-3.5 text-center sm:pt-4 sm:pb-5`}
         >
-          <FoodPicture foodId={picture} className="h-24 w-24 sm:h-36 sm:w-36 transition-transform group-hover:-translate-y-0.5" />
-          <span className="mt-1 text-sm font-bold leading-tight text-stone-900 dark:text-stone-100 sm:text-lg">{label}</span>
+          <FoodPicture foodId={picture} className="h-20 w-20 sm:h-28 sm:w-28" />
+          <span className="mt-1 text-sm font-bold leading-tight text-stone-900 dark:text-stone-100 sm:text-base">{label}</span>
           <span className={`mt-1 text-sm leading-tight ${days !== null && days < 0 ? 'font-bold text-[#c0281f] dark:text-[#ffb4ac]' : 'text-stone-600 dark:text-stone-400'}`}>
             {status(days, f)}
             {rem && <span className="block">{formatDate(rem.dueDate)}</span>}

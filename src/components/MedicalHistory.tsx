@@ -11,7 +11,7 @@ import { FoodPicture } from './FoodPicture';
 import { PageSheet } from './PageSheet';
 import { getLocalDateString } from './reminders/reminderUtils';
 import { WeightChart } from './salud/WeightChart';
-import { askForPet, BTN, DeleteButton, Dialog, Field, H2, INPUT, LINK, LIST, Segmented } from './salud/ui';
+import { askForPet, BTN, CARD, CARD_TAP, DeleteButton, Dialog, Field, H2, INPUT, LINK, LIST, Segmented } from './salud/ui';
 
 type RecordType = MedicalRecord['type'];
 
@@ -202,6 +202,7 @@ export const MedicalHistory: React.FC = () => {
   return (
     <>
       <PageSheet
+        raised
         title={isEn ? `${pet.name}’s records` : `Expediente de ${pet.name}`}
         subtitle={isDemo ? (isEn ? 'Example with a sample pet' : 'Ejemplo con una mascota de muestra') : (isEn ? 'Vet visits, exams and weight in one place' : 'Consultas, exámenes y peso en un solo lugar')}
         band={
@@ -232,7 +233,7 @@ export const MedicalHistory: React.FC = () => {
                     className={`min-h-11 rounded-full border px-4 text-sm font-bold cursor-pointer ${
                       filterType === id
                         ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
-                        : 'border-stone-300 dark:border-stone-600 text-stone-800 dark:text-stone-200'
+                        : 'border-stone-300 dark:border-stone-600 bg-[#ffffff] dark:bg-[#28332c] text-stone-800 dark:text-stone-200'
                     }`}
                   >
                     {label} {count}
@@ -250,11 +251,11 @@ export const MedicalHistory: React.FC = () => {
                       ? `Keep ${pet.name}’s vet visits, surgeries, diagnoses, and prescriptions organized in one place.`
                       : `Lleva el historial de consultas, cirugías, diagnósticos y fórmulas médicas de ${pet.name} en un solo lugar.`}
                   </p>
-                  <div className="mt-5 grid grid-cols-3 gap-x-2 gap-y-6 lg:grid-cols-6">
+                  <div className="mt-5 grid grid-cols-3 gap-2.5 lg:grid-cols-6">
                     {RECORD_TYPES.map(t => (
-                      <button key={t.id} type="button" onClick={() => handleOpenAddModal(t.id)} className="group flex min-w-0 flex-col items-center text-center cursor-pointer">
-                        <FoodPicture foodId={t.picture} className="h-24 w-24 sm:h-28 sm:w-28 transition-transform group-hover:-translate-y-0.5" />
-                        <span className="mt-1 text-sm font-bold leading-tight text-stone-900 dark:text-stone-100 [overflow-wrap:anywhere]">{t.one[L]}</span>
+                      <button key={t.id} type="button" onClick={() => handleOpenAddModal(t.id)} className={`${CARD_TAP} flex min-w-0 flex-col items-center px-1 pt-3 pb-3.5 text-center`}>
+                        <FoodPicture foodId={t.picture} className="h-[4.5rem] w-[4.5rem] sm:h-24 sm:w-24" />
+                        <span className="mt-1 text-sm font-bold leading-tight text-stone-900 dark:text-stone-100">{t.one[L]}</span>
                       </button>
                     ))}
                   </div>
@@ -263,13 +264,13 @@ export const MedicalHistory: React.FC = () => {
                 <p className="text-base text-stone-600 dark:text-stone-400">{isEn ? 'Nothing saved here.' : 'No hay nada guardado aquí.'}</p>
               )
             ) : (
-              <ul className={LIST}>
+              <ul className="space-y-3">
                 {records.map(record => {
                   const type = typeOf(record.type);
                   const open = openId === record.id;
                   const more = Boolean(record.veterinarian || record.diagnosis || record.notes || !isDemo);
                   return (
-                    <li key={record.id} className="py-3">
+                    <li key={record.id} className={`${CARD} p-3 sm:p-4`}>
                       <button
                         type="button"
                         onClick={() => setOpenId(open ? null : record.id)}
@@ -277,7 +278,7 @@ export const MedicalHistory: React.FC = () => {
                         disabled={!more}
                         className="flex w-full items-center gap-3 text-left cursor-pointer sm:gap-5"
                       >
-                        <FoodPicture foodId={type.picture} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
+                        <FoodPicture foodId={type.picture} className="h-16 w-16 shrink-0 sm:h-20 sm:w-20" />
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm text-stone-600 dark:text-stone-400">{type.one[L]} · <span className="whitespace-nowrap">{formatDisplayDate(record.date)}</span></span>
                           <span className="block font-heading text-lg font-extrabold leading-snug text-stone-900 dark:text-stone-100 break-words">{record.title}</span>
@@ -286,7 +287,7 @@ export const MedicalHistory: React.FC = () => {
                         {more && <ChevronDown className={`h-5 w-5 shrink-0 text-stone-500 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}
                       </button>
                       {open && (
-                        <div className="mt-2 space-y-3 text-base leading-relaxed text-stone-700 dark:text-stone-300 break-words sm:pl-[7.25rem]">
+                        <div className="mt-2 space-y-3 text-base leading-relaxed text-stone-700 dark:text-stone-300 break-words sm:pl-[6.25rem]">
                           {([
                             [isEn ? 'Veterinarian' : 'Veterinario', record.veterinarian],
                             [isEn ? 'Diagnosis' : 'Diagnóstico', record.diagnosis],
@@ -307,9 +308,9 @@ export const MedicalHistory: React.FC = () => {
 
         {activeSubTab === 'weights' && (
           <div className="grid gap-9 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
-            <div className="space-y-6">
+            <div className={`${CARD} space-y-5 self-start p-4 sm:p-6`}>
               <div className="flex items-center gap-4">
-                <FoodPicture foodId="balanza" className="h-28 w-28 shrink-0 sm:h-36 sm:w-36" />
+                <FoodPicture foodId="balanza" className="h-[5.5rem] w-[5.5rem] shrink-0 sm:h-28 sm:w-28" />
                 <div className="min-w-0">
                   <p className="text-sm text-stone-600 dark:text-stone-400">{isEn ? 'Weighs today' : 'Pesa hoy'}</p>
                   <p className="font-heading text-4xl font-extrabold leading-none text-stone-900 dark:text-stone-100">{formatWeight(pet.weightKg, lang)}</p>
@@ -333,7 +334,7 @@ export const MedicalHistory: React.FC = () => {
             {recentFirst.length > 0 && (
               <section>
                 <h2 className={H2}>{isEn ? 'Weigh-ins' : 'Pesajes'}</h2>
-                <ul className={`mt-1 ${LIST}`}>
+                <ul className={`mt-3 px-4 py-1 ${CARD} ${LIST}`}>
                   {(allWeights ? recentFirst : recentFirst.slice(0, FIRST_WEIGHTS)).map(({ log, prev }) => {
                     const diff = prev ? Number((displayWeightValue(log.weightKg, lang) - displayWeightValue(prev.weightKg, lang)).toFixed(2)) : null;
                     return (
