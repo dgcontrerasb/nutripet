@@ -9,7 +9,7 @@ export interface PlannedMeal {
 
 /**
  * Reparte la ración del día en comidas.
- * En la dieta mixta, va media ración de croquetas y media de comida natural,
+ * En la dieta mixta, la mitad de las calorías va en croquetas y la otra mitad en comida natural,
  * servidas en comidas distintas como indica la guía de dieta mixta de la app.
  */
 export function getMealPlan(result: CalculationResult, diet: DietKind): PlannedMeal[] {
