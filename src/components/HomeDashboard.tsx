@@ -17,10 +17,11 @@ import {
   X,
   LogIn
 } from 'lucide-react';
+import { DietPicker } from './DietPicker';
+import { MealAmounts } from './MealAmounts';
 import { AppTab, BreedInfo, CalculationResult, PetProfile, Reminder } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import {
-  formatPortion,
   formatWaterRange,
   formatWeight
 } from '../utils/units';
@@ -32,6 +33,7 @@ interface HomeDashboardProps {
   isProOrTrial: boolean;
   result: CalculationResult;
   activeDiet: 'kibble' | 'mixed' | 'barf';
+  onDietChange: (diet: 'kibble' | 'mixed' | 'barf') => void;
   selectedBreedInfo?: BreedInfo;
   reminders: Reminder[];
   onSelectTab: (tab: AppTab) => void;
@@ -61,6 +63,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   isProOrTrial,
   result,
   activeDiet,
+  onDietChange,
   selectedBreedInfo,
   reminders,
   onSelectTab,
@@ -125,20 +128,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   };
 
   const waterRange = formatWaterRange(result.waterDailyMl.min, result.waterDailyMl.max, lang);
-  const barfDaily = result.barfBreakdown?.totalGrams || Math.round(result.kibbleDailyGrams * 2.1);
-
-  const primaryRationText = useMemo(() => {
-    if (activeDiet === 'barf') {
-      return formatPortion(barfDaily, lang);
-    }
-    if (activeDiet === 'mixed') {
-      const halfKibble = Math.round(result.kibbleDailyGrams * 0.5);
-      const halfFresh = Math.round(barfDaily * 0.5);
-      return `${formatPortion(halfKibble, lang)} + ${formatPortion(halfFresh, lang)}`;
-    }
-    return formatPortion(result.kibbleDailyGrams, lang);
-  }, [activeDiet, barfDaily, result.kibbleDailyGrams, lang]);
-
   const dietLabel = useMemo(() => {
     if (activeDiet === 'barf') return isEn ? 'BARF / Natural' : 'Dieta BARF';
     if (activeDiet === 'mixed') return isEn ? 'Mixed (50/50)' : 'Dieta Mixta';
@@ -331,6 +320,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           )}
         </div>
 
+        <div className="px-4 sm:px-6 py-4 border-b border-stone-900/8 dark:border-white/10">
+          <DietPicker
+            question={isEn ? `What does ${profile.name} eat?` : `¿Qué come ${profile.name}?`}
+            value={activeDiet}
+            onChange={onDietChange}
+            isEn={isEn}
+          />
+        </div>
+
         {/* Tira de 3 métricas esenciales separadas por divisores sutiles */}
         <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-stone-900/8 dark:divide-white/10">
           {/* KPI 1: Ración diaria */}
@@ -340,14 +338,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <Utensils className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>{isEn ? 'Daily ration' : 'Ración de hoy'}</span>
               </span>
-              <span className="text-2xs font-semibold text-stone-500 dark:text-stone-400">
-                {result.mealsPerDay} {isEn ? 'meals/day' : 'tomas/día'}
-              </span>
             </div>
             <div>
-              <p className="font-tabular text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 tracking-tight leading-none">
-                {primaryRationText}
-              </p>
+              <MealAmounts result={result} diet={activeDiet} compact />
               <button
                 type="button"
                 onClick={() => onSelectTab('calculator')}

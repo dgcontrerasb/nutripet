@@ -1,10 +1,13 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Plus, X, LogOut, Check, ShieldCheck, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass, Settings, Sun, Moon } from 'lucide-react';
 import { PetProfile, PetType } from '../types';
 import { POPULAR_BREEDS, getMixedBreedId } from '../data';
+import type { DietKind } from '../utils/mealPlan';
+import { DietPicker } from './DietPicker';
 import { DEMO_PET_PROFILE } from '../data/demoPet';
 import {
   formatWeight,
@@ -71,6 +74,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   const [newPetWeight, setNewPetWeight] = useState<number>(15);
   const [newPetWeightText, setNewPetWeightText] = useState<string>(() => String(displayWeightValue(15, lang)));
   const [newPetAge, setNewPetAge] = useState<string>('');
+  const [newPetDiet, setNewPetDiet] = useState<DietKind | ''>('');
   const [isCreatingPet, setIsCreatingPet] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [brokenPhotoIds, setBrokenPhotoIds] = useState<Record<string, boolean>>({});
@@ -246,6 +250,10 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       setCreateError(isEn ? 'Choose an approximate age.' : 'Elige la edad aproximada.');
       return;
     }
+    if (!newPetDiet) {
+      setCreateError(isEn ? 'Choose what your pet eats.' : 'Elige qué come tu mascota.');
+      return;
+    }
     const ageFields = ageFieldsFromMonths(Number(newPetAge));
 
     setIsCreatingPet(true);
@@ -266,7 +274,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
         neutered: ageFields.stage !== 'puppy_kitten',
         activity: 'moderate',
         condition: 'ideal',
-        diet: 'kibble',
+        diet: newPetDiet,
         kibbleKcalPer100g: 360,
         isEstimatedProfile: true,
         createdAt: new Date().toISOString()
@@ -278,6 +286,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       setIsDropdownOpen(false);
       setNewPetName('');
       setNewPetAge('');
+      setNewPetDiet('');
       const nextDefaultKg = newPetType === 'dog' ? 15 : 4.5;
       setNewPetWeight(nextDefaultKg);
       setNewPetWeightText(String(displayWeightValue(nextDefaultKg, lang)));
@@ -697,9 +706,10 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       </div>
 
       {/* Modal para agregar mascota */}
-      {showAddModal && (
+      {/* Fuera de la cabecera: así el menú inferior no tapa el botón de crear */}
+      {showAddModal && createPortal(
         <div 
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-[60]"
           style={{
             position: 'fixed',
             top: 0,
@@ -707,7 +717,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
             right: 0,
             bottom: 0,
             width: '100vw',
-            height: '100vh',
+            height: '100dvh',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -723,7 +733,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
           <div 
             className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4"
             style={{
-              maxHeight: '85vh',
+              maxHeight: '85dvh',
               overflowY: 'auto',
               margin: 'auto',
             }}
@@ -743,12 +753,6 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               </button>
             </div>
 
-            {createError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-                <span>{createError}</span>
-              </div>
-            )}
 
             <form onSubmit={handleAddPet} className="space-y-4 text-xs">
               <div>
@@ -833,6 +837,25 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 </select>
               </div>
 
+              <DietPicker
+                question={newPetName.trim()
+                  ? (isEn ? `What does ${newPetName.trim()} eat? *` : `¿Qué come ${newPetName.trim()}? *`)
+                  : (isEn ? 'What does your pet eat? *' : '¿Qué come tu mascota? *')}
+                value={newPetDiet}
+                onChange={diet => {
+                  setNewPetDiet(diet);
+                  setCreateError(null);
+                }}
+                isEn={isEn}
+              />
+
+              {createError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                  <span>{createError}</span>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-3 border-t border-stone-100">
                 <button
                   type="button"
@@ -858,7 +881,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Modal de Confirmación de Eliminación Segura */}

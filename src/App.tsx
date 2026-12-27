@@ -546,6 +546,7 @@ export default function App() {
               isProOrTrial={isProOrTrial}
               result={result}
               activeDiet={activeDiet}
+              onDietChange={handleDietSelectGlobal}
               selectedBreedInfo={selectedBreedInfo}
               reminders={isProfileEmpty ? DEMO_REMINDERS : reminders}
               onSelectTab={handleSelectTab}
