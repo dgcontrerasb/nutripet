@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { X, Star, Send, Loader2, CheckCircle2, Heart } from 'lucide-react';
+import { Loader2, Star } from 'lucide-react';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
+import { FoodPicture } from './FoodPicture';
+import { BTN, Dialog, Field, INPUT } from './salud/ui';
 
 const MAX_COMMENT_LENGTH = 500;
 
@@ -131,184 +132,117 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     }
   };
 
+  const closeButton = (
+    <button type="button" onClick={onClose} className={`${BTN} w-full`}>{isEn ? 'Close' : 'Cerrar'}</button>
+  );
+
+  if (isSuccess || alreadySubmitted || checkingExisting) {
+    return (
+      <Dialog
+        title={checkingExisting
+          ? (isEn ? 'Your opinion' : 'Tu opinión')
+          : isSuccess
+            ? (isEn ? 'Thank you!' : '¡Gracias!')
+            : (isEn ? 'You already gave your opinion' : 'Ya nos diste tu opinión')}
+        onClose={onClose}
+        isEn={isEn}
+        footer={closeButton}
+      >
+        {checkingExisting ? (
+          <p role="status" className="flex items-center gap-3 py-6 text-base text-stone-700 dark:text-stone-300">
+            <Loader2 className="h-5 w-5 animate-spin" />
+            {isEn ? 'One moment…' : 'Un momento…'}
+          </p>
+        ) : (
+          <div className="relief flex items-center gap-4">
+            <FoodPicture foodId={activePet?.type === 'cat' ? 'gato' : 'perro'} className="h-24 w-24 shrink-0" />
+            <p role="status" className="text-base leading-snug text-stone-700 dark:text-stone-300">
+              {isSuccess
+                ? (isEn ? 'Your opinion helps us improve NutriPet.' : 'Tu opinión nos ayuda a mejorar NutriPet.')
+                : (isEn ? 'Only one per account is allowed. Thank you for helping us improve.' : 'Solo se puede enviar una por cuenta. Gracias por ayudarnos a mejorar.')}
+            </p>
+          </div>
+        )}
+      </Dialog>
+    );
+  }
+
+  const ratingText = isEn
+    ? ['', 'I did not like it', 'Could be better', 'It is fine', 'Very good', 'I love it']
+    : ['', 'No me gustó', 'Puede mejorar', 'Está bien', 'Muy buena', 'Me encanta'];
+  const topics: Array<[typeof category, string]> = [
+    ['general', isEn ? 'General opinion' : 'Opinión general'],
+    ['feature', isEn ? 'An idea' : 'Una idea'],
+    ['recipe', isEn ? 'Food amounts' : 'Las porciones'],
+    ['bug', isEn ? 'Something fails' : 'Algo falla']
+  ];
+
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs no-print">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className="relative w-full max-w-md bg-white dark:bg-stone-900 rounded-3xl p-6 sm:p-7 shadow-2xl border border-stone-200 dark:border-stone-800 transition-colors"
-        >
-          {/* Botón Cerrar */}
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-5 right-5 w-8 h-8 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 flex items-center justify-center cursor-pointer transition-colors"
-          >
-            <X className="w-5 h-5" />
+    <Dialog
+      title={isEn ? 'What do you think of NutriPet?' : '¿Qué te parece NutriPet?'}
+      onClose={onClose}
+      isEn={isEn}
+      onSubmit={handleSubmit}
+      footer={
+        <>
+          {errorMessage && <p role="alert" className="text-sm font-bold text-[#c0281f] dark:text-[#ffb4ac]">{errorMessage}</p>}
+          <button type="submit" disabled={isSubmitting} className={`${BTN} w-full min-h-14!`}>
+            {isSubmitting && <Loader2 className="h-5 w-5 animate-spin" />}
+            {isSubmitting ? (isEn ? 'Sending…' : 'Enviando…') : (isEn ? 'Send my opinion' : 'Enviar mi opinión')}
           </button>
-
-          {isSuccess ? (
-            <div className="py-8 text-center space-y-3">
-              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <h3 className="text-xl font-black text-stone-900 dark:text-stone-100">
-                {isEn ? 'Thank You!' : '¡Muchas Gracias!'}
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xs mx-auto">
-                {isEn
-                  ? 'Your feedback helps us keep improving the experience and health of thousands of pets.'
-                  : 'Tu opinión nos ayuda a seguir optimizando la experiencia y salud de miles de mascotas.'}
-              </p>
-            </div>
-          ) : checkingExisting ? (
-            <div className="py-10 text-center space-y-2 text-stone-400">
-              <Loader2 className="w-5 h-5 animate-spin mx-auto text-emerald-600" />
-              <p className="text-xs font-medium">
-                {isEn ? 'Checking your feedback status...' : 'Verificando tu calificación...'}
-              </p>
-            </div>
-          ) : alreadySubmitted ? (
-            <div className="py-8 text-center space-y-3">
-              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <h3 className="text-lg font-black text-stone-900 dark:text-stone-100">
-                {isEn ? 'Feedback already submitted' : 'Ya enviaste tu opinión'}
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xs mx-auto">
-                {isEn
-                  ? 'Only one rating per account is allowed. Thank you for helping us improve NutriPet OTB!'
-                  : 'Solo se permite una calificación por cuenta. ¡Gracias por ayudarnos a mejorar NutriPet OTB!'}
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Encabezado */}
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <Heart className="w-5 h-5 fill-current" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-black text-stone-900 dark:text-stone-100 leading-tight">
-                    {isEn ? 'Your Feedback Matters' : 'Tu Opinión nos Importa'}
-                  </h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    {isEn ? 'How has your experience with NutriPet been?' : '¿Qué tal ha sido tu experiencia con NutriPet?'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Selector de Estrellas */}
-              <div className="flex flex-col items-center justify-center py-3 bg-stone-50 dark:bg-stone-800/60 rounded-2xl border border-stone-200/80 dark:border-stone-750">
-                <div className="flex items-center gap-1.5">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setRating(star)}
-                      onMouseEnter={() => setHoverRating(star)}
-                      onMouseLeave={() => setHoverRating(0)}
-                      className="p-1 cursor-pointer transition-transform hover:scale-110 active:scale-95"
-                    >
-                      <Star
-                        className={`w-7 h-7 ${
-                          (hoverRating || rating) >= star
-                            ? 'text-amber-400 fill-amber-400'
-                            : 'text-stone-300 dark:text-stone-600'
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-                <span className="text-2xs font-bold text-amber-700 dark:text-amber-300 mt-1">
-                  {rating === 5 && (isEn ? 'Excellent, I love it!' : '¡Excelente, me encanta!')}
-                  {rating === 4 && (isEn ? 'Very good' : 'Muy buena')}
-                  {rating === 3 && (isEn ? 'Good / Acceptable' : 'Buena / Aceptable')}
-                  {rating === 2 && (isEn ? 'Could be better' : 'Puede mejorar')}
-                  {rating === 1 && (isEn ? 'Did not like it' : 'No me gustó')}
-                </span>
-              </div>
-
-              {/* Selector de Categoría */}
-              <div className="space-y-1">
-                <label className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 block">
-                  {isEn ? 'Feedback topic' : 'Tema de tu comentario'}
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 text-xs font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none cursor-pointer"
-                >
-                  <option value="general">{isEn ? 'General feedback or praise' : 'Opinión general o felicitación'}</option>
-                  <option value="feature">{isEn ? 'New feature suggestion' : 'Sugerencia de nueva función'}</option>
-                  <option value="recipe">{isEn ? 'Portions & BARF calculation' : 'Porciones y cálculo BARF'}</option>
-                  <option value="bug">{isEn ? 'Bug report or visual issue' : 'Reporte de error o problema visual'}</option>
-                </select>
-              </div>
-
-              {/* Área de texto */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 block">
-                    {isEn ? 'Comments or Suggestions' : 'Comentarios o Sugerencias'}
-                  </label>
-                  <span
-                    className={`text-2xs font-bold tabular-nums ${
-                      comment.length >= MAX_COMMENT_LENGTH
-                        ? 'text-red-500'
-                        : comment.length >= MAX_COMMENT_LENGTH - 50
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-stone-400 dark:text-stone-500'
-                    }`}
-                  >
-                    {comment.length}/{MAX_COMMENT_LENGTH}
-                  </span>
-                </div>
-                <textarea
-                  rows={3}
-                  maxLength={MAX_COMMENT_LENGTH}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value.slice(0, MAX_COMMENT_LENGTH))}
-                  placeholder={
-                    isEn
-                      ? 'Tell us what feature you would like to see or how NutriPet has helped your pet...'
-                      : 'Cuéntanos qué función te gustaría ver o cómo ha mejorado la vida de tu mascota...'
-                  }
-                  className="w-full p-3 rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all resize-none shadow-2xs"
-                />
-              </div>
-
-              {errorMessage && (
-                <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs font-bold text-center">
-                  {errorMessage}
-                </div>
-              )}
-
-              {/* Botón Enviar */}
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-all active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>{isEn ? 'Sending feedback...' : 'Enviando opinión...'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isEn ? 'Send Rating' : 'Enviar Calificación'}</span>
-                  </>
-                )}
-              </button>
-            </form>
-          )}
-        </motion.div>
+        </>
+      }
+    >
+      <div>
+        <div role="group" aria-label={isEn ? 'Rating' : 'Calificación'} className="-ml-1.5 flex" onMouseLeave={() => setHoverRating(0)}>
+          {[1, 2, 3, 4, 5].map(star => (
+            <button
+              key={star}
+              type="button"
+              aria-pressed={rating === star}
+              aria-label={isEn ? `${star} of 5: ${ratingText[star]}` : `${star} de 5: ${ratingText[star]}`}
+              onClick={() => setRating(star)}
+              onMouseEnter={() => setHoverRating(star)}
+              className="flex h-14 w-14 items-center justify-center rounded-xl cursor-pointer"
+            >
+              <Star className={`h-10 w-10 ${(hoverRating || rating) >= star ? 'fill-[#f2b632] text-[#d9981a]' : 'text-stone-400 dark:text-stone-600'}`} strokeWidth={1.5} />
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-base font-bold text-stone-900 dark:text-stone-100">{ratingText[hoverRating || rating]}</p>
       </div>
-    </AnimatePresence>
+
+      <div role="group" aria-label={isEn ? 'What is it about?' : '¿De qué se trata?'}>
+        <p className="mb-1.5 text-sm font-bold text-stone-800 dark:text-stone-200">{isEn ? 'What is it about?' : '¿De qué se trata?'}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {topics.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={category === id}
+              onClick={() => setCategory(id)}
+              className={`min-h-12 rounded-xl border px-3 text-left text-sm font-bold text-stone-900 dark:text-stone-100 cursor-pointer ${
+                category === id
+                  ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100'
+                  : 'border-stone-300 dark:border-stone-600 hover:border-stone-500'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Field label={isEn ? 'Tell us more' : 'Cuéntanos'} hint={`${comment.length} / ${MAX_COMMENT_LENGTH}`}>
+        <textarea
+          rows={4}
+          maxLength={MAX_COMMENT_LENGTH}
+          value={comment}
+          onChange={e => setComment(e.target.value.slice(0, MAX_COMMENT_LENGTH))}
+          placeholder={isEn ? 'What do you like? What would you change?' : '¿Qué te gusta? ¿Qué cambiarías?'}
+          className={`${INPUT} py-3 leading-relaxed`}
+        />
+      </Field>
+    </Dialog>
   );
 };

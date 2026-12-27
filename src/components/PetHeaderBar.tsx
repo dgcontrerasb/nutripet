@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, X, LogOut, Check, ShieldCheck, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass, PawPrint, Settings, Star, Sun, Moon } from 'lucide-react';
+import { Plus, Check, Crown, ChevronDown, Trash2, AlertTriangle, PawPrint, Settings } from 'lucide-react';
 import { ActivityLevel, PetProfile, PetType } from '../types';
 import { POPULAR_BREEDS, getMixedBreedId } from '../data';
 import type { DietKind } from '../utils/mealPlan';
@@ -19,7 +19,8 @@ import {
   validateWeightBySpecies
 } from '../utils/units';
 import { getLocalizedBreedName, getLocalizedBreed } from '../i18n/breedsEn';
-import { LanguageSwitcher } from './LanguageSwitcher';
+import { AccountMenu, UserAvatar } from './AccountMenu';
+import { showSignInNoticeOnce } from './RegistrationLockModal';
 import { BTN, Dialog, Field, INPUT, Segmented } from './salud/ui';
 import { FoodPicture } from './FoodPicture';
 import { AGE_OPTIONS_MONTHS, ageFieldsFromMonths, formatPetAge } from '../utils/petAge';
@@ -56,7 +57,6 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
     savePet, 
     deletePet, 
     deleteUserAccount,
-    loginWithGoogle, 
     logout 
   } = usePets();
 
@@ -72,7 +72,6 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   const settingsRef = useRef<HTMLDivElement>(null);
 
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
-  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState<boolean>(false);
 
   const [newPetName, setNewPetName] = useState<string>('');
@@ -118,7 +117,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
 
   // Bloquear scroll del body cuando hay modales abiertos
   useEffect(() => {
-    if (showAddModal || petToDelete || showAuthModal) {
+    if (showAddModal || petToDelete) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -127,7 +126,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
     return () => {
       document.body.style.overflow = '';
     };
-  }, [showAddModal, petToDelete, showAuthModal]);
+  }, [showAddModal, petToDelete]);
 
   useEffect(() => {
     const handleOpenAdd = (e: Event) => {
@@ -298,6 +297,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       setActivePetId(newId);
       setShowAddModal(false);
       setIsDropdownOpen(false);
+      if (!user && pets.length === 0) showSignInNoticeOnce();
       setNewPetName('');
       setNewPetAge('');
       setNewPetDiet('');
@@ -498,23 +498,21 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 type="button"
                 onClick={onOpenSubscriptionModal}
                 title={isEn ? 'Manage subscription plan' : 'Gestionar plan de suscripción'}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
-                  isPaidPlan
-                    ? 'bg-amber-50/90 dark:bg-amber-950/50 hover:bg-amber-100/90 dark:hover:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'
-                    : trialDaysRemaining > 0
-                    ? 'bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-300/80 dark:border-amber-700/70'
-                    : 'bg-[#143826] hover:bg-[#1a4a32] text-white border-[#2a5940]'
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-bold cursor-pointer ${
+                  isPaidPlan || trialDaysRemaining > 0
+                    ? 'border-stone-300 dark:border-stone-600 text-stone-800 dark:text-stone-100 hover:border-stone-900 dark:hover:border-stone-200'
+                    : 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
                 }`}
               >
-                <Crown className={`w-3.5 h-3.5 shrink-0 ${isPro || trialDaysRemaining > 0 ? 'text-amber-500' : 'text-amber-300'}`} />
-                <span className="hidden sm:inline font-tabular">
+                <Crown className="h-4 w-4 shrink-0 text-[#e0a21b]" />
+                <span className="hidden sm:inline">
                   {isPaidPlan
                     ? (isEn ? 'My plan' : 'Mi plan')
                     : trialDaysRemaining > 0
                     ? (isEn ? `Trial · ${trialDaysRemaining}d` : `Prueba · ${trialDaysRemaining}d`)
                     : (isEn ? 'Upgrade to Pro' : 'Activar Pro')}
                 </span>
-                <span className="sm:hidden font-tabular">
+                <span className="sm:hidden">
                   {isPaidPlan
                     ? (isEn ? 'Plan' : 'Mi plan')
                     : trialDaysRemaining > 0
@@ -552,24 +550,14 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 aria-expanded={isSettingsOpen}
                 aria-label={isEn ? 'Account & Preferences' : 'Cuenta y Preferencias'}
                 title={isEn ? 'Account & Preferences' : 'Cuenta y Preferencias'}
-                className={`flex items-center gap-1.5 rounded-xl border transition-colors cursor-pointer ${
-                  user ? 'p-1 pr-2' : 'w-9 h-9 justify-center'
-                } ${
-                  isSettingsOpen
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/15'
-                    : 'bg-stone-50 dark:bg-stone-800/80 border-stone-200/90 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
-                }`}
+                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl border text-stone-800 dark:text-stone-100 cursor-pointer hover:border-stone-900 dark:hover:border-stone-200 ${
+                  user ? 'p-1 pr-2' : 'w-10'
+                } ${isSettingsOpen ? 'border-stone-900 dark:border-stone-100' : 'border-stone-300 dark:border-stone-600'}`}
               >
                 {user ? (
                   <>
-                    <div className="w-7 h-7 rounded-lg overflow-hidden bg-emerald-100 dark:bg-emerald-900/70 flex items-center justify-center text-xs font-bold text-emerald-800 dark:text-emerald-200 shrink-0">
-                      {user.photoURL ? (
-                        <img src={user.photoURL} alt={user.displayName || 'Google Account'} className="w-full h-full object-cover" />
-                      ) : (
-                        <span>{(user.email || 'G').charAt(0).toUpperCase()}</span>
-                      )}
-                    </div>
-                    <ChevronDown className={`w-3.5 h-3.5 text-stone-400 transition-transform duration-200 ${isSettingsOpen ? 'rotate-180 text-emerald-600' : ''}`} />
+                    <UserAvatar user={user} className="h-8 w-8 text-sm" />
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isSettingsOpen ? 'rotate-180' : ''}`} />
                   </>
                 ) : (
                   <Settings className={`w-4 h-4 transition-transform duration-200 ${isSettingsOpen ? 'rotate-45' : ''}`} />
@@ -577,155 +565,23 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
               </button>
 
               {isSettingsOpen && (
-                <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xl z-50 p-2 space-y-2 animate-fade-in ring-1 ring-black/5 dark:ring-white/10">
-                  {/* Cabecera de cuenta si hay sesión */}
-                  {user && (
-                    <div className="flex items-center gap-2.5 px-2.5 py-2 border-b border-stone-100 dark:border-stone-800">
-                      <div className="w-8 h-8 rounded-full overflow-hidden bg-emerald-100 dark:bg-emerald-900/70 flex items-center justify-center text-xs font-bold text-emerald-800 dark:text-emerald-200 shrink-0">
-                        {user.photoURL ? (
-                          <img src={user.photoURL} alt={user.displayName || 'Google Account'} className="w-full h-full object-cover" />
-                        ) : (
-                          <span>{(user.email || 'G').charAt(0).toUpperCase()}</span>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        {user.displayName && (
-                          <p className="text-xs font-bold text-stone-900 dark:text-stone-100 break-words">
-                            {user.displayName}
-                          </p>
-                        )}
-                        {user.email && (
-                          <p className="text-2xs text-stone-500 dark:text-stone-400 break-words">
-                            {user.email}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Sección Preferencias */}
-                  <div className="space-y-0.5">
-                    <p className="px-2.5 pt-0.5 pb-1 text-2xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500">
-                      {isEn ? 'Preferences' : 'Preferencias'}
-                    </p>
-
-                    <div className="flex items-center justify-between px-2.5 py-2 rounded-xl">
-                      <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">
-                        {isEn ? 'Language' : 'Idioma'}
-                      </span>
-                      <LanguageSwitcher compact />
-                    </div>
-
-                    {onToggleDarkMode && (
-                      <button
-                        type="button"
-                        onClick={onToggleDarkMode}
-                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 transition-colors cursor-pointer"
-                      >
-                        <span className="flex items-center gap-2 text-xs font-semibold">
-                          {darkMode
-                            ? <Sun className="w-4 h-4 text-amber-500" />
-                            : <Moon className="w-4 h-4 text-stone-500 dark:text-stone-400" />}
-                          {isEn ? 'Appearance' : 'Apariencia'}
-                        </span>
-                        <span className="text-2xs font-medium text-stone-500 dark:text-stone-400">
-                          {darkMode ? (isEn ? 'Dark' : 'Oscuro') : (isEn ? 'Light' : 'Claro')}
-                        </span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsSettingsOpen(false);
-                        window.dispatchEvent(new Event('nutripet_start_tour'));
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      <Compass className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      <span>{isEn ? 'Interactive Tour' : 'Tour interactivo'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsSettingsOpen(false);
-                        onOpenFeedbackModal();
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-                      <span>{isEn ? 'Give your opinion' : 'Dar tu opinión'}</span>
-                    </button>
-
-                    {user && onOpenSubscriptionModal && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSettingsOpen(false);
-                          onOpenSubscriptionModal();
-                        }}
-                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
-                      >
-                        <span className="flex items-center gap-2">
-                          <Crown className="w-4 h-4 text-amber-500" />
-                          <span>{isEn ? 'My Plan' : 'Mi plan'}</span>
-                        </span>
-                        <span className="text-2xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                          {isPaidPlan ? (isEn ? 'Active' : 'Activo') : trialDaysRemaining > 0 ? `${trialDaysRemaining}d` : 'Free'}
-                        </span>
-                      </button>
-                    )}
-
-                    {isAdminUser && onOpenAdminModal && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSettingsOpen(false);
-                          onOpenAdminModal();
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                        <span>{isEn ? 'Admin Dashboard' : 'Panel Administrador'}</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Acciones de sesión y cuenta */}
-                  {user && (
-                    <div className="pt-1.5 border-t border-stone-100 dark:border-stone-800 space-y-0.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSettingsOpen(false);
-                          logout();
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
-                      >
-                        <LogOut className="w-4 h-4 text-stone-500 dark:text-stone-400" />
-                        <span>{isEn ? 'Sign out' : 'Cerrar sesión'}</span>
-                      </button>
-
-                      <div className="pt-1.5 mt-1 border-t border-stone-100 dark:border-stone-800">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsSettingsOpen(false);
-                            handleDeleteAccount();
-                          }}
-                          disabled={isDeletingAccount}
-                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                          {isDeletingAccount
-                            ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <Trash2 className="w-4 h-4" />}
-                          <span>{isEn ? 'Delete account & data' : 'Eliminar cuenta y datos'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <AccountMenu
+                  user={user}
+                  planStatus={isPaidPlan
+                    ? (isEn ? 'Active' : 'Activo')
+                    : trialDaysRemaining > 0
+                      ? (isEn ? `Trial: ${trialDaysRemaining} d` : `Prueba: ${trialDaysRemaining} d`)
+                      : (isEn ? 'Free' : 'Gratis')}
+                  darkMode={darkMode}
+                  onToggleDarkMode={onToggleDarkMode}
+                  onOpenPlan={onOpenSubscriptionModal}
+                  onOpenFeedback={onOpenFeedbackModal}
+                  onOpenAdmin={isAdminUser ? onOpenAdminModal : undefined}
+                  onSignOut={logout}
+                  onDeleteAccount={handleDeleteAccount}
+                  isDeletingAccount={isDeletingAccount}
+                  onClose={() => setIsSettingsOpen(false)}
+                />
               )}
             </div>
           </div>
@@ -900,89 +756,6 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 <span>{isDeleting ? (isEn ? 'Deleting...' : 'Eliminando...') : (isEn ? 'Yes, delete pet' : 'Sí, eliminar mascota')}</span>
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de Bienvenida y Beneficios al Iniciar Sesión */}
-      {showAuthModal && (
-        <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            width: '100vw',
-            height: '100vh',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onClick={() => setShowAuthModal(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div 
-            className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
-              <div className="flex items-center gap-2">
-                <h3 className="font-heading font-black text-base text-stone-900 dark:text-stone-100">
-                  NutriPet Pro
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAuthModal(false)}
-                className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer"
-                aria-label={isEn ? 'Close modal' : 'Cerrar modal'}
-              >
-                <X className="w-5 h-5"/>
-              </button>
-            </div>
-
-            <div className="text-center space-y-2">
-              <h4 className="text-lg font-bold text-stone-900 dark:text-stone-100">
-                {isEn ? 'Save your pet profiles' : 'Guarda el perfil de tus mascotas'}
-              </h4>
-              <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-                {isEn
-                  ? 'Sign in to sync medical records, calorie calculations, and health profiles in the cloud.'
-                  : 'Inicia sesión para sincronizar historiales clínicos, cálculos calóricos y fichas de salud en la nube.'}
-              </p>
-            </div>
-
-            <div className="space-y-2.5 bg-stone-50 dark:bg-stone-850 p-3.5 rounded-2xl border border-stone-200/60 dark:border-stone-755 text-xs">
-              <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-semibold">
-                <span>{isEn ? 'Automatic multi-device sync' : 'Sincronización automática multi-dispositivo'}</span>
-              </div>
-              <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-semibold">
-                <span>{isEn ? 'Secure vaccines, weight & recipes log' : 'Historial de vacunas, peso y recetas seguro'}</span>
-              </div>
-              <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-semibold">
-                <span>{isEn ? 'Access to NutriPet Pro features' : 'Acceso a funciones NutriPet Pro'}</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={async () => {
-                setShowAuthModal(false);
-                await loginWithGoogle();
-              }}
-              className="w-full py-3 px-4 rounded-2xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 border-2 border-emerald-500 text-stone-900 dark:text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2.5 shadow-md hover:scale-[1.01] active:scale-98 transition-all cursor-pointer"
-            >
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-              </svg>
-              <span>{isEn ? 'Continue with Google' : 'Continuar con Google'}</span>
-            </button>
           </div>
         </div>
       )}

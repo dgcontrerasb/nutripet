@@ -4,7 +4,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { NutriPetLogo } from '../components/NutriPetLogo';
-import { LoginDogTransitionModal } from '../components/LoginDogTransitionModal';
+import { AccountTransition } from '../components/AccountTransition';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { FoodPicture } from '../components/FoodPicture';
 import { SocialLinks } from '../components/SocialLinks';
@@ -61,7 +61,6 @@ export const LoginPage: React.FC = () => {
       setAuthError(null);
       await loginWithGoogle();
       setIsLoginSuccess(true);
-      // Activa la hermosa animación del perrito de Ricardo Oliva Alonso sobre fondo blanco
       setShowDogTransition(true);
     } catch (err: any) {
       console.error('Error al iniciar sesión con Google:', err);
@@ -86,9 +85,7 @@ export const LoginPage: React.FC = () => {
     ['zanahoria', isEn ? 'What is safe' : 'Qué puede comer'],
     ['vacuna', isEn ? 'Vaccines on time' : 'Vacunas al día']
   ];
-  const legal: Array<[string, string]> = isEn
-    ? [['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/cookies', 'Cookies']]
-    : [['/terminos', 'Términos'], ['/privacidad', 'Privacidad'], ['/cookies', 'Cookies']];
+  const legalLink = 'inline-block py-1 font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 decoration-stone-400 hover:decoration-current';
 
   return (
     <div className="relative min-h-dvh bg-[#f4efe6] dark:bg-[#1c241f] text-stone-900 dark:text-stone-100 antialiased lg:grid lg:grid-cols-2">
@@ -153,20 +150,24 @@ export const LoginPage: React.FC = () => {
           <button type="button" onClick={() => navigate(tabPath('home'))} className={`${BTN_LINE} mt-4 min-h-12! w-full text-base!`}>
             {isEn ? 'Try it without an account' : 'Probar sin cuenta'}
           </button>
+          <p className="mt-3 text-center text-sm leading-snug text-stone-700 dark:text-stone-300">
+            {isEn ? 'By continuing you accept the ' : 'Al continuar aceptas los '}
+            <Link to={isEn ? '/terms' : '/terminos'} className={legalLink}>{isEn ? 'Terms' : 'Términos'}</Link>
+            {isEn ? ' and the ' : ' y la '}
+            <Link to={isEn ? '/privacy' : '/privacidad'} className={legalLink}>{isEn ? 'Privacy Policy' : 'Política de privacidad'}</Link>.
+          </p>
         </div>
 
-        <footer className="mx-auto mt-6 flex w-full max-w-md flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-stone-900/10 dark:border-white/10 pt-3 text-sm text-stone-600 dark:text-stone-400">
+        <footer className="mx-auto mt-5 flex w-full max-w-md flex-col items-center border-t border-stone-900/10 dark:border-white/10 pt-3 text-sm">
           <SocialLinks />
-          <nav aria-label={isEn ? 'Legal' : 'Textos legales'} className="flex gap-4">
-            {legal.map(([to, label]) => (
-              <Link key={to} to={to} className="inline-flex min-h-11 items-center underline underline-offset-4 decoration-stone-400">{label}</Link>
-            ))}
-          </nav>
-          <p className="w-full leading-snug">{isEn ? 'By continuing you accept these terms.' : 'Al continuar aceptas estos términos.'}</p>
+          <Link to="/cookies" className="inline-flex min-h-11 items-center text-stone-700 dark:text-stone-300 underline underline-offset-4 decoration-stone-400">
+            {isEn ? 'Cookie Policy' : 'Política de cookies'}
+          </Link>
         </footer>
       </main>
 
-      <LoginDogTransitionModal
+      <AccountTransition
+        mode="in"
         isOpen={showDogTransition}
         onComplete={handleTransitionComplete}
         userName={user?.displayName}

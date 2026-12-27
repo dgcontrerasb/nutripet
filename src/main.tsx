@@ -6,6 +6,7 @@ import { PetProvider } from './context/PetContext.tsx';
 import { LanguageProvider, getPreferredLanguage, getSignInPath, getTabPath } from './context/LanguageContext.tsx';
 import { CookieConsentBanner } from './components/CookieConsentBanner.tsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
+import { PetsLoader } from './components/PetsLoader.tsx';
 import './index.css';
 
 // Tras publicar una versión nueva, una pestaña abierta puede pedir archivos que ya no existen.
@@ -28,9 +29,17 @@ const PublicPetProfile = lazy(() =>
 const LoginPage = lazy(() => import('./pages/LoginPage.tsx'));
 const LegalPage = lazy(() => import('./pages/LegalPage.tsx'));
 
+const prefersDark = () => {
+  try {
+    return localStorage.getItem('nutripet_dark_mode') === 'true';
+  } catch {
+    return false;
+  }
+};
+
 const RouteFallback = () => (
-  <div className="min-h-screen bg-stone-100 dark:bg-[#0f1712] flex items-center justify-center p-4">
-    <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+  <div className={`pets-page ${prefersDark() ? 'dark' : ''}`} role="status" aria-label="NutriPet">
+    <PetsLoader />
   </div>
 );
 

@@ -56,9 +56,46 @@
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-SD1GXR3252"></script>
     <!-- Wompi Checkout Widget Script -->
     <script type="text/javascript" src="https://checkout.wompi.co/widget.js"></script>
+    <style>
+      /* Perro y gato que saltan mientras carga la página (también los usa PetsLoader.tsx) */
+      .pets-page { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #f4efe6; }
+      .pets-page.dark, .dark .pets-page { background: #1c241f; }
+      .pets-page .pets { animation: pets-show 200ms 150ms ease-out backwards; }
+      .pets { --pet: 7rem; display: flex; justify-content: center; gap: 0.5rem; padding-top: calc(var(--pet) * 0.4); }
+      .pets span { position: relative; display: block; width: var(--pet); height: var(--pet); }
+      .pets span::before { content: ""; position: absolute; left: 18%; right: 18%; bottom: -4%; height: 9%; border-radius: 50%; background: rgba(68, 48, 20, 0.28); animation: pet-shadow 900ms infinite; }
+      .dark .pets span::before { background: rgba(0, 0, 0, 0.5); }
+      .pets img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 100%; animation: pet-hop 900ms infinite; }
+      .pets span + span::before, .pets span + span img { animation-delay: -450ms; }
+      .pets span + span { --tilt: 7deg; }
+      @keyframes pets-show { from { opacity: 0; } }
+      @keyframes pet-hop {
+        0%, 100% { transform: scale(1.1, 0.88); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+        35% { transform: translateY(-36%) rotate(var(--tilt, -7deg)) scale(0.97, 1.05); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+        65% { transform: scale(1.1, 0.88); animation-timing-function: ease-out; }
+        80% { transform: scale(0.98, 1.03); animation-timing-function: ease-in-out; }
+      }
+      @keyframes pet-shadow {
+        0%, 65%, 100% { transform: scale(1); opacity: 1; }
+        35% { transform: scale(0.55); opacity: 0.45; }
+      }
+      @media (prefers-reduced-motion: reduce) { .pets, .pets img, .pets span::before { animation: none !important; } }
+    </style>
   </head>
   <body class="bg-[#faf8f5] dark:bg-[#121714] text-[#1c1917] dark:text-[#f5f5f4] antialiased selection:bg-[#143826] selection:text-[#faf8f5] dark:selection:bg-[#3f6e58] dark:selection:text-white">
-    <div id="root"></div>
+    <div id="root">
+      <div class="pets-page" role="status" aria-label="NutriPet">
+        <div class="pets" aria-hidden="true">
+          <span><img src="/alimentos/perro.webp" alt="" width="360" height="360" /></span>
+          <span><img src="/alimentos/gato.webp" alt="" width="360" height="360" /></span>
+        </div>
+      </div>
+    </div>
+    <script>
+      try {
+        if (localStorage.getItem('nutripet_dark_mode') === 'true') document.querySelector('.pets-page').classList.add('dark');
+      } catch (e) {}
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

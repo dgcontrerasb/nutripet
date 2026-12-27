@@ -1,22 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Users, 
-  Crown, 
-  Search, 
-  ShieldCheck, 
-  RefreshCw, 
-  CheckCircle2, 
-  Clock, 
-  X, 
-  CreditCard, 
-  Trash2, 
-  Edit2, 
-  Download, 
-  Eye, 
-  MessageSquare, 
-  Star, 
-  UserPlus
-} from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Download, Loader2, RefreshCw, Search, Star, X } from 'lucide-react';
 import { 
   collection, 
   getDocs, 
@@ -31,11 +14,15 @@ import {
 import { db } from '../lib/firebase';
 import { usePets } from '../context/PetContext';
 import { UserSubscription, SubscriptionTier } from '../types';
+import { BTN, BTN_LINE, CARD, Dialog, Field, H2, INPUT, LINK, LIST, Segmented } from './salud/ui';
 
 interface AdminDashboardModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
+
+const USERS_PER_PAGE = 10;
+const USER_COLUMNS = 'lg:grid lg:grid-cols-[minmax(0,1fr)_10.5rem_10.5rem_9.5rem_7rem_8.5rem] lg:items-center lg:gap-x-4';
 
 interface UserSummary {
   uid: string;
@@ -234,172 +221,26 @@ interface FeedbackItem {
   createdAt?: any;
 }
 
-interface UserDetailsModalProps {
-  user: UserSummary;
-  onClose: () => void;
-  onEdit: () => void;
-}
+const DANGER = 'inline-flex min-h-11 items-center text-sm font-bold text-[#c0281f] dark:text-[#ffb4ac] underline underline-offset-4 cursor-pointer disabled:opacity-50';
 
-// Micro-componente Sparkline decorativo SVG
-const MicroSparkline: React.FC<{ trend: 'up' | 'stable' | 'down'; color: string }> = ({ trend, color }) => {
-  const points = trend === 'up'
-    ? '0,18 10,16 20,12 30,14 40,8 50,4 60,2'
-    : trend === 'down'
-    ? '0,2 10,6 20,8 30,12 40,14 50,16 60,18'
-    : '0,10 10,12 20,9 30,11 40,9 50,10 60,10';
-
-  return (
-    <svg className="w-16 h-5 overflow-visible shrink-0" viewBox="0 0 60 20">
-      <polyline
-        fill="none"
-        stroke={color}
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={points}
-      />
-    </svg>
-  );
+const FEEDBACK_TOPICS: Record<string, string> = {
+  general: 'Opinión general',
+  feature: 'Una idea',
+  recipe: 'Porciones',
+  bug: 'Algo falla'
 };
 
-// Modal de Detalles del Usuario
-const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEdit }) => {
-  const info = classifyUser(user);
-  const createdAtMs = toTimestampMs(user.createdAt);
-  const updatedAtMs = toTimestampMs(user.updatedAt);
+/** Estado de la cuenta: punto de color y texto, para no depender solo del color. */
+const Status: React.FC<{ info: UserClassification }> = ({ info }) => (
+  <span className="inline-flex items-center gap-2 text-sm font-bold text-stone-900 dark:text-stone-100">
+    <span
+      aria-hidden="true"
+      className={`h-2.5 w-2.5 shrink-0 rounded-full ${info.category === 'pro' ? 'bg-[#1f7a4d]' : info.category === 'trial' ? 'bg-[#e0a21b]' : 'bg-stone-400'}`}
+    />
+    {info.statusLabel}
+  </span>
+);
 
-  return (
-    <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-stone-900 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden border border-stone-200 dark:border-stone-800 transition-colors animate-fade-in">
-        {/* Cabecera */}
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-700 p-5 text-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl overflow-hidden shadow-xs">
-              {user.photoURL ? (
-                <img src={user.photoURL} alt={user.email} className="w-full h-full object-cover" />
-              ) : (
-                '👤'
-              )}
-            </div>
-            <div>
-              <h3 className="font-heading font-black text-lg text-white">{user.displayName || 'Usuario NutriPet'}</h3>
-              <p className="text-card-xs text-white/90">{user.email}</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer text-white">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Contenido */}
-        <div className="p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase block">Estado</span>
-              <span className={`text-card-sm font-black ${
-                info.category === 'pro'
-                  ? 'text-emerald-900 dark:text-emerald-200'
-                  : info.category === 'trial'
-                  ? 'text-amber-900 dark:text-amber-200'
-                  : 'text-stone-700 dark:text-stone-300'
-              }`}>
-                {info.statusLabel}
-              </span>
-            </div>
-            <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-              <span className="text-[10px] font-bold text-stone-600 dark:text-stone-400 uppercase block">Tipo de Cuenta</span>
-              <span className="text-card-sm font-black text-stone-900 dark:text-stone-100">
-                {info.isOwner ? 'Propietario' : info.isManual ? 'Manual' : 'Orgánica'}
-              </span>
-            </div>
-          </div>
-
-          {/* Plan */}
-          <div className={`p-4 rounded-2xl border space-y-2 ${
-            info.category === 'pro'
-              ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
-              : info.category === 'trial'
-              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
-              : 'bg-stone-50 dark:bg-stone-800/70 border-stone-200 dark:border-stone-700'
-          }`}>
-            <div className={`flex items-center gap-2 ${
-              info.category === 'pro'
-                ? 'text-emerald-800 dark:text-emerald-300'
-                : info.category === 'trial'
-                ? 'text-amber-800 dark:text-amber-300'
-                : 'text-stone-600 dark:text-stone-300'
-            }`}>
-              {info.category === 'pro' ? (
-                <Crown className="w-4 h-4 text-amber-500" />
-              ) : (
-                <Clock className="w-4 h-4" />
-              )}
-              <span className="text-card-xs font-black uppercase">Plan Actual</span>
-            </div>
-            <div className="text-card-sm font-bold text-stone-900 dark:text-stone-100">{info.planLabel}</div>
-            <div className="text-card-xs text-stone-600 dark:text-stone-400">
-              Vigencia: <strong className="text-stone-800 dark:text-stone-200">{info.validityLabel}</strong>
-              {info.category === 'trial' && info.daysRemaining !== null && (
-                <span> · quedan {info.daysRemaining} día(s)</span>
-              )}
-            </div>
-            {user.subscription?.autoRenew && (
-              <div className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="w-3 h-3" />
-                <span>Renovación automática activada</span>
-              </div>
-            )}
-          </div>
-
-          {/* Fechas */}
-          <div className="space-y-2 text-card-xs">
-            <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-100 dark:border-stone-750">
-              <span className="text-stone-600 dark:text-stone-400 font-medium">Fecha de Registro</span>
-              <span className="font-mono text-stone-800 dark:text-stone-200 font-bold">
-                {formatShortDate(createdAtMs ?? updatedAtMs)}
-              </span>
-            </div>
-            {info.trialStartMs && (
-              <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-100 dark:border-stone-750">
-                <span className="text-stone-600 dark:text-stone-400 font-medium">Inicio de Prueba gratuita</span>
-                <span className="font-mono text-stone-800 dark:text-stone-200 font-bold">
-                  {formatShortDate(info.trialStartMs)}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* UID */}
-          <div className="p-3 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-            <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400 uppercase block mb-1">User ID</span>
-            <code className="text-card-xs font-mono text-stone-700 dark:text-stone-300 break-all">{user.uid}</code>
-          </div>
-
-          {/* Acciones */}
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            {info.isManual && (
-              <button
-                onClick={onEdit}
-                className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-card-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all"
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-                <span>Editar Plan</span>
-              </button>
-            )}
-            <button
-              onClick={onClose}
-              className={`py-2.5 px-3 rounded-xl bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 text-card-xs font-bold cursor-pointer transition-all ${!info.isManual ? 'col-span-2' : ''}`}
-            >
-              Cerrar
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Modal de Edición de Suscripción
 interface EditSubscriptionModalProps {
   user: UserSummary;
   onClose: () => void;
@@ -433,64 +274,36 @@ const EditSubscriptionModal: React.FC<EditSubscriptionModalProps> = ({ user, onC
   };
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-stone-900 rounded-3xl max-w-md w-full shadow-2xl p-5 space-y-4 border border-stone-200 dark:border-stone-800 animate-fade-in">
-        <div className="flex items-center justify-between">
-          <h3 className="font-heading font-black text-stone-900 dark:text-stone-100">Editar Suscripción</h3>
-          <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer">
-            <X className="w-5 h-5" />
-          </button>
+    <Dialog
+      title="Editar plan"
+      subtitle={user.email}
+      onClose={onClose}
+      isEn={false}
+      footer={
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={onClose} className={`${BTN_LINE} min-h-12!`}>Cancelar</button>
+          <button type="button" onClick={handleSave} disabled={isSaving} className={BTN}>{isSaving ? 'Guardando…' : 'Guardar'}</button>
         </div>
-
-        <div className="space-y-3">
-          <div>
-            <label className="text-card-xs font-bold text-stone-600 dark:text-stone-400 uppercase block mb-1">Plan</label>
-            <select
-              value={plan}
-              onChange={(e) => {
-                const val = e.target.value as SubscriptionTier;
-                setPlan(val);
-                setDays(val === 'pro_annual' ? 420 : 60);
-              }}
-              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 rounded-xl text-card-xs"
-            >
-              <option value="pro_monthly">Mensual (60 días)</option>
-              <option value="pro_annual">Anual (420 días / 14 meses)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="text-card-xs font-bold text-stone-600 dark:text-stone-400 uppercase block mb-1">Días de Suscripción</label>
-            <input
-              type="number"
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 rounded-xl text-card-xs"
-            />
-          </div>
-
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-card-xs text-amber-900 dark:text-amber-300">
-            <strong>Vigencia estimada:</strong> {new Date(Date.now() + days * 24 * 60 * 60 * 1000).toLocaleDateString()}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 pt-2">
-          <button
-            onClick={handleSave}
-            disabled={isSaving}
-            className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-card-xs font-bold cursor-pointer disabled:opacity-50"
-          >
-            {isSaving ? 'Guardando...' : 'Guardar'}
-          </button>
-          <button
-            onClick={onClose}
-            className="py-2.5 px-3 rounded-xl bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 text-card-xs font-bold cursor-pointer"
-          >
-            Cancelar
-          </button>
-        </div>
-      </div>
-    </div>
+      }
+    >
+      <Field label="Plan">
+        <select
+          value={plan}
+          onChange={(e) => {
+            const val = e.target.value as SubscriptionTier;
+            setPlan(val);
+            setDays(val === 'pro_annual' ? 420 : 60);
+          }}
+          className={INPUT}
+        >
+          <option value="pro_monthly">Mensual (60 días)</option>
+          <option value="pro_annual">Anual (420 días)</option>
+        </select>
+      </Field>
+      <Field label="Días desde hoy" hint={`Vence el ${formatShortDate(Date.now() + days * DAY_MS)}`}>
+        <input type="number" value={days} onChange={(e) => setDays(Number(e.target.value))} className={INPUT} />
+      </Field>
+    </Dialog>
   );
 };
 
@@ -502,7 +315,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
   const [activeAdminTab, setActiveAdminTab] = useState<'users' | 'feedback' | 'manual'>('users');
   const [usersList, setUsersList] = useState<UserSummary[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterType, setFilterType] = useState<'all' | 'paying' | 'trial' | 'free'>('all');
 
@@ -518,7 +331,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
   const [manualIncludeInRevenue, setManualIncludeInRevenue] = useState<boolean>(false);
   const [deletingUid, setDeletingUid] = useState<string | null>(null);
 
-  const [selectedUser, setSelectedUser] = useState<UserSummary | null>(null);
+  const [page, setPage] = useState<number>(1);
+  const listRef = useRef<HTMLDivElement>(null);
   const [editingUser, setEditingUser] = useState<UserSummary | null>(null);
   const [lastFetchTime, setLastFetchTime] = useState<number>(0);
   const [lastFeedbackFetchTime, setLastFeedbackFetchTime] = useState<number>(0);
@@ -708,28 +522,23 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
     }
   }, [isOpen, user, isEmailAdmin, activeAdminTab]);
 
+  // La página de atrás no se mueve mientras el panel está abierto
+  useEffect(() => {
+    if (!isOpen || !isEmailAdmin) return;
+    const overflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = overflow;
+    };
+  }, [isOpen, isEmailAdmin]);
+
   if (!isOpen) return null;
 
   if (!isEmailAdmin) {
     return (
-      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-stone-900 rounded-3xl max-w-md w-full p-8 text-center space-y-4 border border-stone-200 dark:border-stone-800">
-          <div className="w-16 h-16 rounded-3xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
-            <ShieldCheck className="w-8 h-8" />
-          </div>
-          <h3 className="font-heading font-black text-stone-900 dark:text-stone-100 text-lg">Acceso Restringido</h3>
-          <p className="text-card-xs text-stone-600 dark:text-stone-400">
-            Solo <strong>{ADMIN_EMAIL}</strong> tiene acceso a este panel.
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-card-xs font-bold cursor-pointer transition-colors"
-          >
-            Cerrar
-          </button>
-        </div>
-      </div>
+      <Dialog title="Solo para el administrador" onClose={onClose} isEn={false} footer={<button type="button" onClick={onClose} className={`${BTN} w-full`}>Cerrar</button>}>
+        <p className="text-base leading-snug text-stone-700 dark:text-stone-300">Esta cuenta no tiene acceso a este panel.</p>
+      </Dialog>
     );
   }
 
@@ -841,6 +650,15 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
     return true;
   });
 
+  const pageCount = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE));
+  const currentPage = Math.min(page, pageCount);
+  const firstOnPage = (currentPage - 1) * USERS_PER_PAGE;
+  const usersOnPage = filteredUsers.slice(firstOnPage, firstOnPage + USERS_PER_PAGE);
+  const goToPage = (next: number) => {
+    setPage(next);
+    listRef.current?.scrollIntoView({ block: 'start' });
+  };
+
   const handleManualActivation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualEmail.trim()) return;
@@ -933,538 +751,229 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
     }
   };
 
+  const manualCount = usersList.filter(u => u.uid.startsWith('manual_')).length;
+  const kpis: Array<[string, React.ReactNode, string]> = [
+    ['Usuarios', usersList.length, `${usersList.length - manualCount} normales · ${manualCount} a mano`],
+    ['Con plan Pro', proUsers.length, proBreakdownParts.join(' · ')],
+    ['En prueba gratis', trialUsers.length, `${usersList.length > 0 ? Math.round((trialUsers.length / usersList.length) * 100) : 0} % del total · ${freeUsers.length} sin Pro`],
+    ['Ingresos', `$${totalRevenueCop.toLocaleString('es-CO')}`, `COP por Wompi · más $${totalRevenueUsd.toFixed(2)} USD por PayPal`]
+  ];
+  const isBusy = activeAdminTab === 'feedback' ? loadingFeedback : isLoading;
+  const loadingRow = (
+    <p role="status" className="flex items-center gap-3 py-8 text-base text-stone-700 dark:text-stone-300">
+      <Loader2 className="h-5 w-5 animate-spin" />
+      Cargando…
+    </p>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-md no-print animate-fade-in overflow-y-auto">
-      <div className="bg-white dark:bg-[#121915] rounded-[32px] p-5 sm:p-7 max-w-5xl w-full shadow-2xl border border-stone-200/90 dark:border-stone-800 space-y-6 max-h-[92vh] overflow-y-auto my-auto text-stone-800 dark:text-stone-100 transition-colors">
-        
-        {/* 1. CABECERA EJECUTIVA ESTILO COMMAND CENTER */}
-        <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-md shadow-amber-500/20">
-              <Crown className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-heading font-black text-stone-900 dark:text-stone-100 text-lg sm:text-xl tracking-tight">
-                  Panel de Administrador
-                </h3>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60 text-[10px] font-black tracking-wide uppercase">
-                  Propietario
-                </span>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 text-[10px] font-mono">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Panel Activo
-                </span>
-              </div>
-              <p className="text-card-xs text-stone-500 dark:text-stone-400">
-                Monitoreo comercial, finanzas y control de usuarios
-              </p>
-            </div>
+    <div role="dialog" aria-modal="true" aria-labelledby="admin-title" className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f4efe6] dark:bg-[#1c241f] no-print">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-10 pt-4 sm:px-8 sm:pt-8">
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 id="admin-title" className="font-heading text-2xl font-extrabold leading-tight text-stone-900 dark:text-stone-100 sm:text-4xl">Panel de administrador</h1>
+            <p className="mt-1 text-sm text-stone-600 dark:text-stone-400 sm:text-base">Usuarios, planes y opiniones</p>
           </div>
-          
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
-              onClick={() => fetchUsers(true)}
-              disabled={isLoading}
-              title="Actualizar datos manualmente"
-              className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-750 bg-stone-50 dark:bg-stone-800/80 hover:bg-stone-100 text-stone-600 dark:text-stone-300 text-card-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
+              onClick={() => (activeAdminTab === 'feedback' ? fetchFeedbacks(true) : fetchUsers(true))}
+              disabled={isBusy}
+              aria-label="Actualizar"
+              className={`${BTN_LINE} disabled:opacity-50`}
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isLoading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refrescar</span>
+              <RefreshCw className={`h-4 w-4 ${isBusy ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Actualizar</span>
             </button>
-            <button
-              onClick={onClose}
-              className="w-8 h-8 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer text-base font-bold transition-colors"
-            >
-              ✕
+            <button type="button" onClick={onClose} aria-label="Cerrar" className="flex h-11 w-11 items-center justify-center rounded-full text-stone-800 dark:text-stone-200 cursor-pointer hover:bg-stone-900/5 dark:hover:bg-white/10">
+              <X className="h-6 w-6" />
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* 2. TARJETAS KPI DE RENDIMIENTO CON MICRO-SPARKLINES */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          
-          {/* KPI 1: Usuarios Registrados */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-stone-50 to-stone-100/60 dark:from-stone-850 dark:to-stone-900 border border-stone-200/80 dark:border-stone-800 space-y-2">
-            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
-              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider">Total Usuarios</span>
-              <Users className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-2xl sm:text-3xl font-black font-tabular text-stone-900 dark:text-stone-100">
-                {usersList.length}
-              </span>
-              <MicroSparkline trend="up" color="#059669" />
-            </div>
-            <div className="text-[10px] text-stone-500 dark:text-stone-400 font-medium truncate">
-              {usersList.filter(u => !u.uid.startsWith('manual_')).length} orgánicos · {usersList.filter(u => u.uid.startsWith('manual_')).length} manuales
-            </div>
-          </div>
+        {loadError && <p role="alert" className="text-sm font-bold text-[#c0281f] dark:text-[#ffb4ac]">{loadError}</p>}
 
-          {/* KPI 2: Plan Pro Activo */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/70 to-emerald-100/40 dark:from-emerald-950/40 dark:to-emerald-900/20 border border-emerald-200/80 dark:border-emerald-800/60 space-y-2">
-            <div className="flex items-center justify-between text-emerald-800 dark:text-emerald-300">
-              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider">Plan Pro</span>
-              <Crown className="w-4 h-4 text-amber-500" />
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {kpis.map(([label, value, detail]) => (
+            <div key={label} className={`${CARD} min-w-0 p-4 sm:p-5`}>
+              <dt className="text-sm font-bold text-stone-700 dark:text-stone-300">{label}</dt>
+              <dd className="mt-1 font-heading text-2xl font-extrabold leading-tight text-stone-900 dark:text-stone-100 break-words sm:text-3xl">{value}</dd>
+              <dd className="mt-1 text-sm leading-snug text-stone-600 dark:text-stone-400">{detail}</dd>
             </div>
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-2xl sm:text-3xl font-black font-tabular text-emerald-950 dark:text-emerald-100">
-                {proUsers.length}
-              </span>
-              <MicroSparkline trend="up" color="#10b981" />
-            </div>
-            <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium truncate">
-              {proBreakdownParts.join(' · ')}
-            </div>
-          </div>
+          ))}
+        </dl>
 
-          {/* KPI 3: Prueba Gratuita (15 días) */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50/70 to-amber-100/40 dark:from-amber-950/40 dark:to-amber-900/20 border border-amber-200/80 dark:border-amber-800/60 space-y-2">
-            <div className="flex items-center justify-between text-amber-800 dark:text-amber-300">
-              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider">Prueba gratuita</span>
-              <Clock className="w-4 h-4 text-amber-500" />
-            </div>
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-2xl sm:text-3xl font-black font-tabular text-amber-950 dark:text-amber-100">
-                {trialUsers.length}
-              </span>
-              <MicroSparkline trend="stable" color="#f59e0b" />
-            </div>
-            <div className="text-[10px] text-amber-700 dark:text-amber-400 font-medium truncate">
-              {freeUsers.length} vencido(s)/gratuito(s) · {usersList.length > 0 ? Math.round((trialUsers.length / usersList.length) * 100) : 0}% en prueba
-            </div>
-          </div>
+        <Segmented<'users' | 'manual' | 'feedback'>
+          value={activeAdminTab}
+          onChange={setActiveAdminTab}
+          label="Secciones"
+          options={[['users', 'Usuarios'], ['manual', 'Activar Pro'], ['feedback', 'Opiniones']]}
+        />
 
-          {/* KPI 4: Ingresos Recurrentes Consolidados */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-stone-50 to-stone-100/60 dark:from-stone-850 dark:to-stone-900 border border-stone-200/80 dark:border-stone-800 space-y-2">
-            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
-              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider">Ingresos Totales</span>
-              <CreditCard className="w-4 h-4 text-blue-500" />
-            </div>
-            <div className="space-y-0.5">
-              <div className="text-lg font-black font-tabular text-stone-900 dark:text-stone-100 leading-tight">
-                ${totalRevenueCop.toLocaleString('es-CO')} <span className="text-[10px] font-bold text-stone-400">COP</span>
-              </div>
-              <div className="text-card-xs font-bold font-tabular text-emerald-700 dark:text-emerald-400">
-                +${totalRevenueUsd.toFixed(2)} USD (PayPal)
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        {/* 3. SELECTOR DE PESTAÑAS PRINCIPALES */}
-        <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3 flex-wrap gap-2">
-          <div className="flex items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-850 rounded-2xl">
-            <button
-              type="button"
-              onClick={() => setActiveAdminTab('users')}
-              className={`px-3.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeAdminTab === 'users'
-                  ? 'bg-white dark:bg-stone-750 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Usuarios Registrados ({usersList.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveAdminTab('manual')}
-              className={`px-3.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeAdminTab === 'manual'
-                  ? 'bg-white dark:bg-stone-750 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-              }`}
-            >
-              <UserPlus className="w-3.5 h-3.5 text-amber-500" />
-              <span>Activar Manual</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveAdminTab('feedback')}
-              className={`px-3.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeAdminTab === 'feedback'
-                  ? 'bg-white dark:bg-stone-750 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-              }`}
-            >
-              <MessageSquare className="w-3.5 h-3.5 text-blue-500" />
-              <span>Opiniones ({feedbackList.length})</span>
-            </button>
-          </div>
-
-          {activeAdminTab === 'users' && (
-            <button
-              type="button"
-              onClick={exportToCSV}
-              className="px-3 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs active:scale-95"
-              title="Exportar base completa a archivo CSV compatible con Excel"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Exportar Excel</span>
-            </button>
-          )}
-        </div>
-
-        {/* 4. VISTA: TABLA Y GESTIÓN DE USUARIOS */}
         {activeAdminTab === 'users' && (
-          <div className="space-y-4 animate-fade-in">
-            {/* Buscador y Filtros reactivos */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              <div className="relative flex-1">
-                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Buscar por correo o nombre en tiempo real..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-750 rounded-xl text-card-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:text-stone-100 font-medium"
-                />
-              </div>
-
-              <div className="flex items-center gap-1 overflow-x-auto">
-                <button
-                  type="button"
-                  onClick={() => setFilterType('all')}
-                  className={`px-2.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    filterType === 'all'
-                      ? 'bg-stone-900 dark:bg-stone-700 text-white'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
-                  }`}
-                >
-                  Todos ({usersList.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterType('paying')}
-                  className={`px-2.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
-                    filterType === 'paying'
-                      ? 'bg-emerald-700 text-white'
-                      : 'bg-stone-100 dark:bg-stone-800 text-emerald-800 dark:text-emerald-300'
-                  }`}
-                >
-                  <Crown className="w-3 h-3 text-amber-400" />
-                  <span>Plan Pro ({proUsers.length})</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterType('trial')}
-                  className={`px-2.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    filterType === 'trial'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-stone-100 dark:bg-stone-800 text-amber-800 dark:text-amber-300'
-                  }`}
-                >
-                  Prueba gratuita ({trialUsers.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterType('free')}
-                  className={`px-2.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    filterType === 'free'
-                      ? 'bg-stone-700 text-white'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
-                  }`}
-                >
-                  Vencidos / Gratuitos ({freeUsers.length})
-                </button>
-              </div>
-            </div>
-
-            {/* Tabla Estilizada tipo Notion / Linear */}
-            <div className="border border-stone-200/90 dark:border-stone-800 rounded-2xl overflow-hidden bg-white dark:bg-stone-900 shadow-2xs">
-              <div className="max-h-72 overflow-y-auto">
-                <table className="w-full text-left border-collapse text-card-xs">
-                  <thead className="bg-stone-50 dark:bg-stone-850 text-stone-600 dark:text-stone-400 sticky top-0 font-bold border-b border-stone-200 dark:border-stone-750 z-10">
-                    <tr>
-                      <th className="py-2.5 px-3">Usuario</th>
-                      <th className="py-2.5 px-3">Estado</th>
-                      <th className="py-2.5 px-3">Plan</th>
-                      <th className="py-2.5 px-3">Vigencia</th>
-                      <th className="py-2.5 px-3 text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                    {isLoading ? (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-stone-400">
-                          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-600" />
-                          <span>Consultando base de usuarios...</span>
-                        </td>
-                      </tr>
-                    ) : filteredUsers.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-stone-400">
-                          No se encontraron usuarios con ese criterio.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredUsers.map(({ user: u, info }) => {
-                        return (
-                          <tr key={u.uid} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors">
-                            <td className="py-2.5 px-3">
-                              <div className="font-bold text-stone-900 dark:text-stone-100 truncate max-w-[200px]">{u.email}</div>
-                              <div className="text-[10px] text-stone-400">{u.displayName || 'Usuario NutriPet'}</div>
-                            </td>
-                            <td className="py-2.5 px-3 whitespace-nowrap">
-                              {info.category === 'pro' ? (
-                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border ${
-                                  info.proKind === 'owner'
-                                    ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300 border-indigo-200/60'
-                                    : info.proKind === 'manual'
-                                    ? 'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border-teal-200/60'
-                                    : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200/50'
-                                }`}>
-                                  <Crown className="w-2.5 h-2.5 text-amber-500" />
-                                  {info.statusLabel}
-                                </span>
-                              ) : info.category === 'trial' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[10px] font-bold border border-amber-200/50">
-                                  <Clock className="w-2.5 h-2.5" />
-                                  {info.statusLabel}
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 text-[10px] font-medium">
-                                  {info.statusLabel}
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-2.5 px-3 whitespace-nowrap font-medium text-stone-700 dark:text-stone-300">
-                              {info.planLabel}
-                            </td>
-                            <td className="py-2.5 px-3 whitespace-nowrap font-mono text-stone-600 dark:text-stone-400 text-[11px]">
-                              {info.validityLabel}
-                            </td>
-                            <td className="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedUser(u)}
-                                className="p-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 transition-colors cursor-pointer"
-                                title="Ver detalles completos"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                              </button>
-                              
-                              {info.isManual && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingUser(u)}
-                                    className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-400 transition-colors cursor-pointer"
-                                    title="Modificar días de plan"
-                                  >
-                                    <Edit2 className="w-3.5 h-3.5" />
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteManualUser(u)}
-                                    disabled={deletingUid === u.uid}
-                                    className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 hover:bg-red-100 text-red-600 dark:text-red-400 transition-colors cursor-pointer disabled:opacity-50"
-                                    title="Eliminar usuario manual"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 5. VISTA: ACTIVACIÓN MANUAL DE SUSCRIPCIÓN */}
-        {activeAdminTab === 'manual' && (
-          <div className="p-5 rounded-2xl bg-stone-50 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-800 space-y-4 animate-fade-in max-w-xl mx-auto">
-            <div className="flex items-center gap-2">
-              <UserPlus className="w-4 h-4 text-emerald-600" />
-              <h4 className="font-heading font-black text-stone-900 dark:text-stone-100 text-card-sm">
-                Activación Manual de Suscripción Pro
-              </h4>
-            </div>
-
-            <form onSubmit={handleManualActivation} className="space-y-3.5">
-              <div>
-                <label className="text-[11px] font-bold text-stone-600 dark:text-stone-400 uppercase block mb-1">
-                  Correo Electrónico del Tutor:
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="ejemplo@correo.com"
-                  value={manualEmail}
-                  onChange={(e) => setManualEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-card-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:text-stone-100 font-medium"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-bold text-stone-600 dark:text-stone-400 uppercase block mb-1">
-                    Plan a Otorgar:
-                  </label>
-                  <select
-                    value={manualPlan}
-                    onChange={(e) => {
-                      const val = e.target.value as SubscriptionTier;
-                      setManualPlan(val);
-                      setManualDays(val === 'pro_annual' ? 420 : 60);
-                    }}
-                    className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-card-xs focus:outline-none dark:text-stone-100"
-                  >
-                    <option value="pro_monthly">Mensual (60 días cortesía)</option>
-                    <option value="pro_annual">Anual (420 días cortesía)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-bold text-stone-600 dark:text-stone-400 uppercase block mb-1">
-                    Días Totales:
-                  </label>
-                  <input
-                    type="number"
-                    value={manualDays}
-                    onChange={(e) => setManualDays(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-card-xs focus:outline-none dark:text-stone-100 font-mono"
-                  />
-                </div>
-              </div>
-
-              <label className="flex items-center gap-2 cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={manualIncludeInRevenue}
-                  onChange={(e) => setManualIncludeInRevenue(e.target.checked)}
-                  className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                />
-                <span className="text-card-xs text-stone-700 dark:text-stone-300 font-medium">
-                  Sumar este pago al contador de ingresos del panel (ej. pago recibido por transferencia directa/efectivo)
-                </span>
+          <section className="space-y-4">
+            <div className="flex gap-2">
+              <label className="relative min-w-0 flex-1">
+                <span className="sr-only">Buscar por correo o nombre</span>
+                <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500" aria-hidden="true" />
+                <input type="search" placeholder="Correo o nombre" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }} className={`${INPUT} pl-11!`} />
               </label>
-
-              {manualSuccessMsg && (
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-card-xs text-emerald-900 dark:text-emerald-200 font-medium">
-                  {manualSuccessMsg}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={isActivatingManual}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-card-xs transition-all shadow-xs cursor-pointer disabled:opacity-50 active:scale-98"
-              >
-                {isActivatingManual ? 'Activando...' : 'Activar Suscripción Pro Ahora'}
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* 6. VISTA: OPINIONES Y FEEDBACK */}
-        {activeAdminTab === 'feedback' && (
-          <div className="space-y-4 animate-fade-in">
-            <div className="flex items-center justify-between">
-              <span className="text-card-xs font-bold text-stone-500 dark:text-stone-400">
-                Opiniones enviadas por usuarios en la plataforma ({feedbackList.length})
-              </span>
-              <button
-                type="button"
-                onClick={() => fetchFeedbacks(true)}
-                disabled={loadingFeedback}
-                className="px-3 py-1 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-card-xs font-bold flex items-center gap-1 cursor-pointer"
-              >
-                <RefreshCw className={`w-3 h-3 ${loadingFeedback ? 'animate-spin' : ''}`} />
-                <span>Refrescar</span>
+              <button type="button" onClick={exportToCSV} aria-label="Descargar lista para Excel" className={`${BTN_LINE} min-h-12! shrink-0`}>
+                <Download className="h-4 w-4" />
+                <span className="hidden sm:inline">Descargar para Excel</span>
               </button>
             </div>
 
-            {loadingFeedback ? (
-              <div className="py-12 text-center text-stone-400">
-                <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-600" />
-                <span>Cargando comentarios...</span>
-              </div>
-            ) : feedbackList.length === 0 ? (
-              <div className="py-12 text-center text-stone-400 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-800">
-                No hay opiniones registradas aún.
-              </div>
+            <div role="group" aria-label="Filtrar por plan" className="flex flex-wrap gap-2">
+              {([
+                ['all', 'Todos', usersList.length],
+                ['paying', 'Pro', proUsers.length],
+                ['trial', 'En prueba', trialUsers.length],
+                ['free', 'Sin Pro', freeUsers.length]
+              ] as const).map(([id, label, count]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={filterType === id}
+                  onClick={() => { setFilterType(id); setPage(1); }}
+                  className={`min-h-11 rounded-full border px-4 text-sm font-bold cursor-pointer ${
+                    filterType === id
+                      ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900'
+                      : 'border-stone-400/70 text-stone-800 hover:border-stone-900 dark:border-stone-600 dark:text-stone-200 dark:hover:border-stone-200'
+                  }`}
+                >
+                  {label} {count}
+                </button>
+              ))}
+            </div>
+
+            {isLoading ? loadingRow : filteredUsers.length === 0 ? (
+              <p className="py-8 text-base text-stone-700 dark:text-stone-300">No hay usuarios con esa búsqueda.</p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1">
-                {feedbackList.map((fb) => (
-                  <div
-                    key={fb.id}
-                    className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-800 space-y-2 relative"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="font-bold text-card-xs text-stone-900 dark:text-stone-100">
-                          {fb.userName || 'Usuario anónimo'}
-                        </div>
-                        <div className="text-[10px] text-stone-400 font-mono">{fb.userEmail || 'Sin email'}</div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-0.5 text-amber-400">
-                          {Array.from({ length: fb.rating }).map((_, i) => (
-                            <Star key={i} className="w-3 h-3 fill-current" />
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteFeedback(fb.id)}
-                          disabled={deletingFeedbackId === fb.id}
-                          className="p-1 rounded-md text-stone-400 hover:text-red-500 cursor-pointer transition-colors"
-                          title="Eliminar este comentario"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-card-xs text-stone-700 dark:text-stone-300 leading-relaxed italic">
-                      "{fb.comment}"
-                    </p>
-
-                    {fb.category && (
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-stone-200 dark:bg-stone-700 text-stone-600 dark:text-stone-300 text-[9.5px] font-bold">
-                        {fb.category}
-                      </span>
-                    )}
+              <div ref={listRef} className="scroll-mt-4 space-y-3">
+                <div className={`${CARD} px-4 sm:px-6`}>
+                  <div aria-hidden="true" className={`hidden border-b border-stone-300 py-3 text-sm font-bold text-stone-600 dark:border-stone-700 dark:text-stone-400 ${USER_COLUMNS}`}>
+                    <span>Usuario</span><span>Estado</span><span>Plan</span><span>Vigencia</span><span>Registro</span><span />
                   </div>
-                ))}
+                  <ul className={LIST}>
+                    {usersOnPage.map(({ user: u, info }) => {
+                      const registered = toTimestampMs(u.createdAt) ?? toTimestampMs(u.updatedAt);
+                      return (
+                        <li key={u.uid} className={`flex flex-wrap items-center gap-x-4 gap-y-1 py-3 ${USER_COLUMNS}`}>
+                          <div className="min-w-0 basis-full">
+                            <p className="text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words">{u.displayName || 'Usuario NutriPet'}</p>
+                            <p className="text-sm text-stone-600 dark:text-stone-400 [overflow-wrap:anywhere]">{u.email}</p>
+                          </div>
+                          <Status info={info} />
+                          <p className="text-sm text-stone-700 dark:text-stone-300">
+                            {info.planLabel}{u.subscription?.autoRenew ? ' · se renueva' : ''}
+                          </p>
+                          <p className="text-sm text-stone-700 dark:text-stone-300">{info.validityLabel}</p>
+                          <p className="text-sm text-stone-700 dark:text-stone-300">
+                            <span className="lg:sr-only">Registro: </span>{registered ? formatShortDate(registered) : 'Sin fecha'}
+                          </p>
+                          <div className="flex items-center gap-x-4 lg:justify-end">
+                            {info.isManual && (
+                              <>
+                                <button type="button" onClick={() => setEditingUser(u)} className={LINK}>Editar</button>
+                                <button type="button" onClick={() => handleDeleteManualUser(u)} disabled={deletingUid === u.uid} className={DANGER}>Quitar Pro</button>
+                              </>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+                <nav aria-label="Páginas de usuarios" className="flex flex-wrap items-center justify-between gap-3">
+                  <p role="status" className="text-sm text-stone-700 dark:text-stone-300">
+                    {firstOnPage + 1} a {firstOnPage + usersOnPage.length} de {filteredUsers.length}
+                  </p>
+                  {pageCount > 1 && (
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1} className={`${BTN_LINE} disabled:opacity-40`}>Anterior</button>
+                      <span className="text-sm font-bold text-stone-900 dark:text-stone-100">{currentPage} / {pageCount}</span>
+                      <button type="button" onClick={() => goToPage(currentPage + 1)} disabled={currentPage === pageCount} className={`${BTN_LINE} disabled:opacity-40`}>Siguiente</button>
+                    </div>
+                  )}
+                </nav>
               </div>
             )}
-          </div>
+          </section>
         )}
 
-        {/* Modales Secundarios de Usuario */}
-        {selectedUser && (
-          <UserDetailsModal
-            user={selectedUser}
-            onClose={() => setSelectedUser(null)}
-            onEdit={() => {
-              setEditingUser(selectedUser);
-              setSelectedUser(null);
-            }}
-          />
+        {activeAdminTab === 'manual' && (
+          <form onSubmit={handleManualActivation} className={`${CARD} max-w-2xl space-y-5 p-4 sm:p-6`}>
+            <div>
+              <h2 className={H2}>Activar Pro a mano</h2>
+              <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">Para quien te pagó por otro medio o para un regalo.</p>
+            </div>
+            <Field label="Correo de la persona">
+              <input type="email" required placeholder="ejemplo@correo.com" value={manualEmail} onChange={(e) => setManualEmail(e.target.value)} className={INPUT} />
+            </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Plan">
+                <select
+                  value={manualPlan}
+                  onChange={(e) => {
+                    const val = e.target.value as SubscriptionTier;
+                    setManualPlan(val);
+                    setManualDays(val === 'pro_annual' ? 420 : 60);
+                  }}
+                  className={INPUT}
+                >
+                  <option value="pro_monthly">Mensual (60 días)</option>
+                  <option value="pro_annual">Anual (420 días)</option>
+                </select>
+              </Field>
+              <Field label="Días desde hoy" hint={`Vence el ${formatShortDate(Date.now() + manualDays * DAY_MS)}`}>
+                <input type="number" value={manualDays} onChange={(e) => setManualDays(Number(e.target.value))} className={INPUT} />
+              </Field>
+            </div>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base font-bold leading-snug text-stone-800 dark:text-stone-200">
+              <input type="checkbox" checked={manualIncludeInRevenue} onChange={(e) => setManualIncludeInRevenue(e.target.checked)} className="h-6 w-6 shrink-0 accent-[#1f7a4d]" />
+              Me pagó: súmalo a los ingresos
+            </label>
+            {manualSuccessMsg && <p role="status" className="text-sm font-bold text-[#1f7a4d] dark:text-[#7fd3a6]">{manualSuccessMsg}</p>}
+            <button type="submit" disabled={isActivatingManual} className={`${BTN} w-full min-h-14! sm:w-auto sm:min-w-52`}>
+              {isActivatingManual ? 'Activando…' : 'Activar Pro'}
+            </button>
+          </form>
+        )}
+
+        {activeAdminTab === 'feedback' && (
+          loadingFeedback ? loadingRow : feedbackList.length === 0 ? (
+            <p className="py-8 text-base text-stone-700 dark:text-stone-300">Aún no hay opiniones.</p>
+          ) : (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {feedbackList.map((fb) => (
+                <li key={fb.id} className={`${CARD} flex min-w-0 flex-col p-4 sm:p-5`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <span role="img" aria-label={`${fb.rating} de 5 estrellas`} className="flex">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star key={star} className={`h-5 w-5 ${star <= fb.rating ? 'fill-[#f2b632] text-[#d9981a]' : 'text-stone-400 dark:text-stone-600'}`} strokeWidth={1.5} />
+                      ))}
+                    </span>
+                    {fb.category && <span className="text-sm font-bold text-stone-700 dark:text-stone-300">{FEEDBACK_TOPICS[fb.category] ?? fb.category}</span>}
+                  </div>
+                  <p className="mt-3 flex-1 text-base leading-snug text-stone-900 dark:text-stone-100 break-words">{fb.comment}</p>
+                  <div className="mt-3 flex items-end justify-between gap-3 border-t border-stone-900/10 pt-2 dark:border-white/10">
+                    <div className="min-w-0 text-sm text-stone-600 dark:text-stone-400">
+                      <p className="font-bold text-stone-800 dark:text-stone-200 break-words">{fb.userName || 'Sin nombre'}</p>
+                      <p className="[overflow-wrap:anywhere]">{fb.userEmail || 'Sin correo'}</p>
+                      {toTimestampMs(fb.createdAt) && <p>{formatShortDate(toTimestampMs(fb.createdAt))}</p>}
+                    </div>
+                    <button type="button" onClick={() => handleDeleteFeedback(fb.id)} disabled={deletingFeedbackId === fb.id} className={`${DANGER} shrink-0`}>Borrar</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
         )}
 
         {editingUser && (
-          <EditSubscriptionModal
-            user={editingUser}
-            onClose={() => setEditingUser(null)}
-            onSave={handleEditSubscription}
-          />
+          <EditSubscriptionModal user={editingUser} onClose={() => setEditingUser(null)} onSave={handleEditSubscription} />
         )}
-
       </div>
     </div>
   );

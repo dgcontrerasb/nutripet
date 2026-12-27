@@ -16,7 +16,8 @@ import { Sidebar } from './components/Sidebar';
 import { SectionTabs } from './components/SectionTabs';
 import { SocialLinks } from './components/SocialLinks';
 import { BackToTopButton } from './components/BackToTopButton';
-import { LogoutTransitionModal } from './components/LogoutTransitionModal';
+import { AccountTransition } from './components/AccountTransition';
+import { PetsLoader } from './components/PetsLoader';
 import { openCookieSettings } from './components/CookieConsentBanner';
 
 // Carga diferida (Code Splitting) de módulos secundarios y modales bajo demanda
@@ -44,6 +45,8 @@ import {
   validateWeightBySpecies
 } from './utils/units';
 import { getLocalizedBreed } from './i18n/breedsEn';
+
+const FOOTER_LINK = 'inline-flex min-h-11 items-center underline underline-offset-4 decoration-stone-400 cursor-pointer hover:decoration-current';
 
 const TAB_TITLES: Record<'es' | 'en', Record<AppTab, string>> = {
   es: {
@@ -376,6 +379,13 @@ export default function App() {
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false);
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState<boolean>(false);
+  const [showSignInNotice, setShowSignInNotice] = useState<boolean>(false);
+
+  useEffect(() => {
+    const open = () => setShowSignInNotice(true);
+    window.addEventListener('nutripet_open_sign_in_notice', open);
+    return () => window.removeEventListener('nutripet_open_sign_in_notice', open);
+  }, []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -592,11 +602,8 @@ export default function App() {
           {/* VISTAS MODULARES CON CARGA DIFERIDA BAJO DEMANDA */}
           <React.Suspense
             fallback={
-              <div className="w-full py-16 flex flex-col items-center justify-center gap-2.5">
-                <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-bold text-stone-500 dark:text-stone-400">
-                  {isEn ? 'Loading module...' : 'Cargando módulo...'}
-                </span>
+              <div role="status" aria-label={isEn ? 'Loading' : 'Cargando'} className="w-full py-16">
+                <PetsLoader className="[--pet:4.5rem]" />
               </div>
             }
           >
@@ -772,75 +779,26 @@ export default function App() {
       </div>
 
       {/* Footer compacto y estructurado (identidad + iconos sociales + aviso clínico limpio) */}
-      <footer className="mt-auto border-t border-stone-200/80 dark:border-stone-800/80 bg-white/85 dark:bg-[#131a16]/90 backdrop-blur-md pt-3.5 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:py-3.5 no-print transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
-          {/* Fila superior: Identidad a la izquierda + Iconos sociales a la derecha en 1 sola línea */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <NutriPetLogo size="sm" />
-              <span className="hidden sm:inline text-stone-300 dark:text-stone-700">·</span>
-              <span className="hidden sm:inline text-xs font-medium text-stone-500 dark:text-stone-400 break-words">
-                {isEn ? 'Pet Nutrition & Wellness' : 'Nutrición y Bienestar Animal'}
-              </span>
-            </div>
-
+      {/* En el celular va centrado y el logo cierra la página: el botón de subir no tapa ningún texto */}
+      <footer className="mt-auto border-t border-stone-900/10 dark:border-white/10 bg-[#f4efe6] dark:bg-[#1c241f] pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:py-5 no-print">
+        <div className="max-w-7xl mx-auto flex flex-col items-center gap-3 px-4 text-center sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-x-6 lg:px-8">
+          <div className="lg:order-3 lg:justify-self-end">
             <SocialLinks />
           </div>
-
-          {/* Fila inferior: Enlaces legales + Aviso Clínico FEDIAF & NRC */}
-          <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80 space-y-2">
-            <nav
-              aria-label={isEn ? 'Legal links' : 'Enlaces legales'}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs font-medium text-stone-500 dark:text-stone-400"
-            >
-              <Link
-                to={isEn ? '/privacy' : '/privacidad'}
-                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors"
-              >
-                {isEn ? 'Privacy Policy' : 'Privacidad'}
-              </Link>
-              <span className="text-stone-300 dark:text-stone-700" aria-hidden="true">·</span>
-              <Link
-                to={isEn ? '/terms' : '/terminos'}
-                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors"
-              >
-                {isEn ? 'Terms of Service' : 'Términos de Uso'}
-              </Link>
-              <span className="text-stone-300 dark:text-stone-700" aria-hidden="true">·</span>
-              <Link
-                to="/cookies"
-                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors"
-              >
-                {isEn ? 'Cookies' : 'Cookies'}
-              </Link>
-              <span className="text-stone-300 dark:text-stone-700" aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={openCookieSettings}
-                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors cursor-pointer"
-              >
-                {isEn ? 'Cookie Preferences' : 'Preferencias de cookies'}
-              </button>
-              <span className="text-stone-300 dark:text-stone-700" aria-hidden="true">·</span>
-              <a
-                href="mailto:nutripet.v2@gmail.com"
-                className="hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors"
-              >
-                {isEn ? 'Contact' : 'Contacto'}
-              </a>
-            </nav>
-
-            <p className="text-2xs text-stone-500 dark:text-stone-400 leading-relaxed text-left">
-              {isEn ? (
-                <>
-                  <strong className="text-stone-600 dark:text-stone-300">Clinical Notice:</strong> Informational resource based on FEDIAF &amp; NRC guidelines. Does not constitute a veterinary diagnosis or prescription. If you notice any abnormality, consult a licensed veterinarian.
-                </>
-              ) : (
-                <>
-                  <strong className="text-stone-600 dark:text-stone-300">Aviso Clínico:</strong> Recurso orientativo basado en pautas FEDIAF &amp; NRC. No constituye diagnóstico ni prescripción. Ante cualquier anomalía, consulta a tu médico veterinario colegiado.
-                </>
-              )}
-            </p>
+          <nav aria-label={isEn ? 'Legal links' : 'Enlaces legales'} className="flex flex-wrap items-center justify-center gap-x-5 text-sm font-bold text-stone-800 dark:text-stone-200 lg:order-2">
+            <Link to={isEn ? '/privacy' : '/privacidad'} className={FOOTER_LINK}>{isEn ? 'Privacy' : 'Privacidad'}</Link>
+            <Link to={isEn ? '/terms' : '/terminos'} className={FOOTER_LINK}>{isEn ? 'Terms' : 'Términos'}</Link>
+            <Link to="/cookies" className={FOOTER_LINK}>Cookies</Link>
+            <button type="button" onClick={openCookieSettings} className={FOOTER_LINK}>{isEn ? 'Cookie preferences' : 'Preferencias de cookies'}</button>
+            <a href="mailto:nutripet.v2@gmail.com" className={FOOTER_LINK}>{isEn ? 'Contact' : 'Contacto'}</a>
+          </nav>
+          <p className="max-w-3xl text-sm leading-snug text-stone-600 dark:text-stone-400 lg:order-4 lg:col-span-3 lg:justify-self-center">
+            {isEn
+              ? 'Informational resource based on FEDIAF and NRC guidelines. It does not constitute a veterinary diagnosis or prescription. If you notice anything abnormal, consult a licensed veterinarian.'
+              : 'Recurso orientativo basado en pautas FEDIAF y NRC. No constituye diagnóstico ni prescripción. Ante cualquier anomalía, consulta a tu médico veterinario colegiado.'}
+          </p>
+          <div className="lg:order-1 lg:justify-self-start">
+            <NutriPetLogo size="sm" />
           </div>
         </div>
       </footer>
@@ -884,10 +842,10 @@ export default function App() {
           />
         )}
       </React.Suspense>
-      <RegistrationLockModal />
-      <LogoutTransitionModal
+      <RegistrationLockModal isOpen={showSignInNotice} onClose={() => setShowSignInNotice(false)} />
+      <AccountTransition
+        mode="out"
         isOpen={isLoggingOut}
-        userName={user?.displayName}
         onComplete={() => {
           setIsLoggingOut(false);
           navigate(signInPath);

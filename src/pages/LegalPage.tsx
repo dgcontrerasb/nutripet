@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Cookie, FileText, Mail, Shield, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { NutriPetLogo } from '../components/NutriPetLogo';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useLanguage } from '../context/LanguageContext';
@@ -60,45 +60,41 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
     }
   };
 
-  const tabs: { id: LegalSection; to: string; labelEs: string; labelEn: string; icon: React.ReactNode }[] = [
+  const tabs: { id: LegalSection; to: string; labelEs: string; labelEn: string }[] = [
     {
       id: 'privacy',
       to: isEn ? '/privacy' : '/privacidad',
       labelEs: 'Privacidad',
       labelEn: 'Privacy Policy',
-      icon: <Shield className="w-4 h-4" />,
     },
     {
       id: 'terms',
       to: isEn ? '/terms' : '/terminos',
       labelEs: 'Términos de Uso',
       labelEn: 'Terms of Service',
-      icon: <FileText className="w-4 h-4" />,
     },
     {
       id: 'cookies',
       to: '/cookies',
       labelEs: 'Cookies',
       labelEn: 'Cookies',
-      icon: <Cookie className="w-4 h-4" />,
     },
   ];
 
   return (
-    <div className="min-h-screen bg-[#f5f4f0] dark:bg-[#0f1512] text-stone-900 dark:text-stone-100 flex flex-col">
+    <div className="min-h-screen bg-[#f4efe6] dark:bg-[#1c241f] text-stone-900 dark:text-stone-100 flex flex-col">
       {/* Cabecera editorial limpia */}
-      <header className="sticky top-0 z-30 border-b border-stone-200/80 dark:border-stone-800/80 bg-[#f5f4f0]/90 dark:bg-[#0f1512]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-stone-900/10 dark:border-white/10 bg-[#f4efe6]/95 dark:bg-[#1c241f]/95">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-600 dark:text-stone-300 hover:text-emerald-800 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-stone-900 dark:text-stone-100 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{isEn ? 'Back' : 'Volver'}</span>
             </button>
-            <span className="text-stone-300 dark:text-stone-700">|</span>
             <Link to="/" className="shrink-0">
               <NutriPetLogo size="sm" />
             </Link>
@@ -111,15 +107,12 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
       {/* Contenido legal editorial */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         <div className="mb-6">
-          <p className="text-2xs font-bold uppercase tracking-widest text-emerald-800 dark:text-emerald-400">
-            {isEn ? 'Legal & Transparency · Global' : 'Marco Legal y Transparencia · Global'}
-          </p>
-          <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
+          <h1 className="font-heading text-2xl sm:text-4xl font-extrabold leading-[1.1] text-stone-900 dark:text-stone-100">
             {activeSection === 'privacy' && (isEn ? 'Privacy Policy' : 'Política de Privacidad')}
             {activeSection === 'terms' && (isEn ? 'Terms of Service & Disclaimers' : 'Términos y Condiciones de Uso')}
             {activeSection === 'cookies' && (isEn ? 'Cookie & Analytics Policy' : 'Política de Cookies y Analítica')}
           </h1>
-          <p className="mt-1.5 text-xs sm:text-sm text-stone-500 dark:text-stone-400">
+          <p className="mt-2 text-sm text-stone-700 dark:text-stone-300">
             {isEn
               ? `Last updated: ${LAST_UPDATED_EN} · Operated independently as NutriPet OTB (Colombia)`
               : `Última actualización: ${LAST_UPDATED_ES} · Proyecto independiente NutriPet OTB (Colombia)`}
@@ -129,7 +122,7 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
         {/* Pestañas underline */}
         <nav
           aria-label={isEn ? 'Legal sections' : 'Secciones legales'}
-          className="flex items-center gap-6 border-b border-stone-200 dark:border-stone-800 mb-8 overflow-x-auto"
+          className="mb-8 grid grid-cols-3 gap-1 rounded-2xl bg-[#e6dfd2] dark:bg-stone-800 shadow-[inset_0_1px_3px_rgba(68,48,20,0.18)] p-1 sm:max-w-lg"
         >
           {tabs.map((tab) => {
             const isActive = tab.id === activeSection;
@@ -137,13 +130,13 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
               <Link
                 key={tab.id}
                 to={tab.to}
-                className={`inline-flex items-center gap-2 pb-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex min-h-11 items-center justify-center rounded-xl px-1.5 text-center text-sm font-bold leading-tight ${
                   isActive
-                    ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300'
-                    : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
+                    ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-[0_2px_6px_rgba(68,48,20,0.22)]'
+                    : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
               >
-                {tab.icon}
                 <span>{isEn ? tab.labelEn : tab.labelEs}</span>
               </Link>
             );
@@ -152,24 +145,24 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
 
         {/* ===================== POLÍTICA DE PRIVACIDAD ===================== */}
         {activeSection === 'privacy' && (
-          <article className="space-y-7 text-sm sm:text-[15px] leading-relaxed text-stone-700 dark:text-stone-300">
+          <article className="max-w-3xl space-y-6 text-base leading-relaxed text-stone-800 dark:text-stone-200">
             {isEn ? (
               <>
                 <section className="space-y-2">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     1. Data Controller &amp; Contact
                   </h2>
                   <p>
                     <strong>NutriPet OTB</strong> is an independent digital pet nutrition and wellness project operated from Colombia and accessible worldwide. For any privacy, data access, or deletion inquiry, contact us directly at{' '}
-                    <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-emerald-800 dark:text-emerald-400 underline">
+                    <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 decoration-stone-400 hover:decoration-current [overflow-wrap:anywhere]">
                       {CONTACT_EMAIL}
                     </a>
                     .
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     2. Information We Collect
                   </h2>
                   <ul className="list-disc pl-5 space-y-1.5">
@@ -188,8 +181,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </ul>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     3. How We Use Your Data &amp; No Sale Commitment
                   </h2>
                   <p>
@@ -197,8 +190,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     4. Third-Party Infrastructure &amp; Payment Processors
                   </h2>
                   <ul className="list-disc pl-5 space-y-1.5">
@@ -207,13 +200,13 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                     <li><strong>Wompi &amp; PayPal:</strong> External payment gateways for Pro access. NutriPet OTB <strong>never accesses or stores</strong> your credit card numbers, CVV, or banking credentials.</li>
                     <li><strong>Google Analytics 4:</strong> Optional anonymized product analytics (only active with your consent).</li>
                   </ul>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                  <p className="text-sm text-stone-600 dark:text-stone-400">
                     Because these cloud providers operate globally (including the United States and Europe), your data may be processed internationally under their respective security and data-transfer safeguards.
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     5. Your Global Privacy Rights (GDPR, CCPA/CPRA, LATAM / Colombia Law 1581)
                   </h2>
                   <p>
@@ -225,7 +218,7 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                     </li>
                     <li>
                       <strong>Direct Request:</strong> Email{' '}
-                      <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-emerald-800 dark:text-emerald-400 underline">
+                      <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 decoration-stone-400 hover:decoration-current [overflow-wrap:anywhere]">
                         {CONTACT_EMAIL}
                       </a>{' '}
                       and we will process your request within 15 business days.
@@ -233,8 +226,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </ul>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     6. Children&apos;s Privacy
                   </h2>
                   <p>
@@ -245,20 +238,20 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
             ) : (
               <>
                 <section className="space-y-2">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     1. Responsable del Tratamiento y Contacto
                   </h2>
                   <p>
                     <strong>NutriPet OTB</strong> es un proyecto independiente de bienestar y orientación nutricional para mascotas, operado desde Colombia y disponible a nivel mundial. Para cualquier consulta, reclamo o solicitud sobre tus datos personales, escríbenos a{' '}
-                    <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-emerald-800 dark:text-emerald-400 underline">
+                    <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 decoration-stone-400 hover:decoration-current [overflow-wrap:anywhere]">
                       {CONTACT_EMAIL}
                     </a>
                     .
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     2. Qué Datos Recolectamos
                   </h2>
                   <ul className="list-disc pl-5 space-y-1.5">
@@ -277,8 +270,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </ul>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     3. Finalidad y Compromiso de No Venta de Datos
                   </h2>
                   <p>
@@ -286,8 +279,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     4. Proveedores Tecnológicos y Pasarelas de Pago
                   </h2>
                   <ul className="list-disc pl-5 space-y-1.5">
@@ -296,13 +289,13 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                     <li><strong>Wompi y PayPal:</strong> Pasarelas externas para pagos del plan Pro. NutriPet OTB <strong>nunca recibe ni almacena</strong> números de tarjetas, códigos de seguridad ni credenciales bancarias.</li>
                     <li><strong>Google Analytics 4:</strong> Analítica anónima opcional para mejorar la experiencia (solo activa si otorgas consentimiento).</li>
                   </ul>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                  <p className="text-sm text-stone-600 dark:text-stone-400">
                     Dado que estos proveedores operan en servidores internacionales (EE. UU. y Europa), los datos pueden transferirse y alojarse fuera de tu país bajo sus estándares de cifrado y seguridad.
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     5. Tus Derechos Globales (Ley 1581 Colombia, LATAM, GDPR Europa, CCPA EE. UU.)
                   </h2>
                   <p>
@@ -314,7 +307,7 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                     </li>
                     <li>
                       <strong>Solicitud directa:</strong> Escríbenos a{' '}
-                      <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-emerald-800 dark:text-emerald-400 underline">
+                      <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 decoration-stone-400 hover:decoration-current [overflow-wrap:anywhere]">
                         {CONTACT_EMAIL}
                       </a>{' '}
                       y atenderemos tu solicitud en un plazo máximo de 15 días hábiles.
@@ -322,8 +315,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </ul>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     6. Menores de Edad
                   </h2>
                   <p>
@@ -337,24 +330,24 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
 
         {/* ===================== TÉRMINOS Y CONDICIONES ===================== */}
         {activeSection === 'terms' && (
-          <article className="space-y-7 text-sm sm:text-[15px] leading-relaxed text-stone-700 dark:text-stone-300">
+          <article className="max-w-3xl space-y-6 text-base leading-relaxed text-stone-800 dark:text-stone-200">
             {isEn ? (
               <>
                 <section className="space-y-2">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     1. Acceptance of Terms
                   </h2>
                   <p>
                     By accessing or using <strong>NutriPet OTB</strong>, you agree to these Terms of Service and our{' '}
-                    <Link to="/privacy" className="font-semibold text-emerald-800 dark:text-emerald-400 underline">
+                    <Link to="/privacy" className="font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 decoration-stone-400 hover:decoration-current [overflow-wrap:anywhere]">
                       Privacy Policy
                     </Link>
                     . If you do not agree with any part of these terms, please refrain from using the platform.
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     2. Veterinary &amp; Nutritional Disclaimer (Important)
                   </h2>
                   <p>
@@ -365,8 +358,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     3. Commercial Food Brands Directory
                   </h2>
                   <p>
@@ -374,8 +367,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     4. Free Trial, Pro Access, Payments &amp; Refund Policy
                   </h2>
                   <ul className="list-disc pl-5 space-y-1.5">
@@ -391,8 +384,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </ul>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     5. Public Emergency QR Card &amp; User Responsibility
                   </h2>
                   <p>
@@ -400,8 +393,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     6. Intellectual Property &amp; Limitation of Liability
                   </h2>
                   <p>
@@ -412,20 +405,20 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
             ) : (
               <>
                 <section className="space-y-2">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     1. Aceptación de los Términos
                   </h2>
                   <p>
                     Al acceder o utilizar <strong>NutriPet OTB</strong>, aceptas estos Términos y Condiciones junto con nuestra{' '}
-                    <Link to="/privacidad" className="font-semibold text-emerald-800 dark:text-emerald-400 underline">
+                    <Link to="/privacidad" className="font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 decoration-stone-400 hover:decoration-current [overflow-wrap:anywhere]">
                       Política de Privacidad
                     </Link>
                     . Si no estás de acuerdo con alguna disposición, te pedimos no utilizar la plataforma.
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     2. Deslinde Veterinario y Nutricional (Muy Importante)
                   </h2>
                   <p>
@@ -436,8 +429,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     3. Catálogo de Marcas Comerciales
                   </h2>
                   <p>
@@ -445,8 +438,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     4. Prueba Gratuita, Acceso Pro, Pagos y Política de Reembolsos
                   </h2>
                   <ul className="list-disc pl-5 space-y-1.5">
@@ -462,8 +455,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </ul>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     5. Ficha QR SOS Pública y Responsabilidad del Usuario
                   </h2>
                   <p>
@@ -471,8 +464,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     6. Propiedad Intelectual y Limitación de Responsabilidad
                   </h2>
                   <p>
@@ -486,13 +479,13 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
 
         {/* ===================== POLÍTICA DE COOKIES ===================== */}
         {activeSection === 'cookies' && (
-          <article className="space-y-7 text-sm sm:text-[15px] leading-relaxed text-stone-700 dark:text-stone-300">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 px-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-white/70 dark:bg-stone-900/50">
+          <article className="max-w-3xl space-y-6 text-base leading-relaxed text-stone-800 dark:text-stone-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-3xl border border-[#d8cdb9] dark:border-white/12 p-4 sm:p-5">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                <p className="text-sm text-stone-600 dark:text-stone-400">
                   {isEn ? 'Your current setting' : 'Tu configuración actual'}
                 </p>
-                <p className="text-sm font-bold text-stone-900 dark:text-white mt-0.5">
+                <p className="text-base font-bold text-stone-900 dark:text-stone-100">
                   {currentConsent === 'accepted'
                     ? (isEn ? 'Essential + Anonymous Analytics (GA4)' : 'Esenciales + Analítica Anónima (GA4)')
                     : (isEn ? 'Essential storage only (Analytics disabled)' : 'Solo almacenamiento esencial (Analítica desactivada)')}
@@ -501,9 +494,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
               <button
                 type="button"
                 onClick={openCookieSettings}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#143826] hover:bg-[#1a4932] dark:bg-emerald-700 dark:hover:bg-emerald-800 text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-stone-900 px-5 text-base font-bold text-white cursor-pointer dark:bg-stone-100 dark:text-stone-900"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
                 {isEn ? 'Change cookie preferences' : 'Cambiar preferencias'}
               </button>
             </div>
@@ -511,7 +503,7 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
             {isEn ? (
               <>
                 <section className="space-y-2">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     1. Essential Cookies &amp; Local Storage (Always Active)
                   </h2>
                   <p>
@@ -519,8 +511,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     2. Optional Anonymous Analytics (Google Analytics 4)
                   </h2>
                   <p>
@@ -531,7 +523,7 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
             ) : (
               <>
                 <section className="space-y-2">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     1. Cookies y Almacenamiento Esencial (Siempre Activos)
                   </h2>
                   <p>
@@ -539,8 +531,8 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
                   </p>
                 </section>
 
-                <section className="space-y-2 pt-5 border-t border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
+                <section className="space-y-2 pt-6 border-t border-stone-900/10 dark:border-white/10">
+                  <h2 className="font-heading text-lg sm:text-xl font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     2. Analítica Anónima Opcional (Google Analytics 4)
                   </h2>
                   <p>
@@ -553,12 +545,11 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
         )}
 
         {/* Bloque de contacto al pie */}
-        <div className="mt-10 pt-6 border-t border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-stone-500 dark:text-stone-400">
+        <div className="mt-10 pt-6 border-t border-stone-900/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-stone-700 dark:text-stone-300">
           <div className="flex items-center gap-2">
-            <Mail className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
             <span>
               {isEn ? 'Questions or data requests:' : 'Dudas o solicitudes de datos:'}{' '}
-              <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-stone-800 dark:text-stone-200 underline">
+              <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 decoration-stone-400 hover:decoration-current [overflow-wrap:anywhere]">
                 {CONTACT_EMAIL}
               </a>
             </span>
