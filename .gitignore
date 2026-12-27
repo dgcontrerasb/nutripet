@@ -65,6 +65,7 @@ tiktok-automation/
 
 # Skills, carpetas IA, videos, guías, imágenes promocionales y docs de crecimiento local (NUNCA subir a GitHub)
 .agents/
+AGENTS.md
 .aistudio/
 .claude/
 .cursor/
@@ -73,6 +74,7 @@ imagenes-redes/
 videos-redes/
 promociones/
 motion-video/
+estudio-stickman/
 PLAN_CRECIMIENTO_REDES.md
 historial_imagenes.md
 historial_videos.md
