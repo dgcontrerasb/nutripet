@@ -25,9 +25,23 @@
     <meta name="twitter:description" content="Calcula porciones exactas en gramos, consulta el semáforo de alimentos, gestiona vacunas y crea un carnet QR de emergencia para tu perro o gato." />
     <meta name="twitter:image" content="https://nutripet-v2.vercel.app/og-image.png" />
 
-    <meta name="theme-color" content="#143826" />
+    <meta name="theme-color" content="#f4efe6" />
     <link rel="icon" type="image/png" href="/logo-icon.png" />
-    <link rel="apple-touch-icon" href="/logo-icon.png" />
+    <link rel="apple-touch-icon" href="/iconos/icono-iphone.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="NutriPet" />
+    <!-- Pantalla de apertura en iPhone; las crea herramientas/iconos-pwa.py -->
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/iconos/apertura-750x1334.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/iconos/apertura-828x1792.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/iconos/apertura-1125x2436.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/iconos/apertura-1170x2532.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/iconos/apertura-1179x2556.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/iconos/apertura-1206x2622.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/iconos/apertura-1242x2688.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/iconos/apertura-1284x2778.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/iconos/apertura-1290x2796.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/iconos/apertura-1320x2868.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -79,6 +93,17 @@
         0%, 65%, 100% { transform: scale(1); opacity: 1; }
         35% { transform: scale(0.55); opacity: 0.45; }
       }
+      /* Entrada de la app instalada: la silueta del icono da paso al perro y al gato */
+      .app-intro { display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; background: #f4efe6; animation: intro-out 300ms 1500ms ease-in forwards; }
+      .app-intro.play { display: flex; }
+      .app-intro.dark { background: #1c241f; }
+      .app-intro > .intro-mark { position: absolute; width: 8rem; height: auto; animation: intro-mark 420ms 150ms ease-in forwards; }
+      .app-intro .pets { animation: intro-pets 450ms 480ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+      .app-intro > .intro-logo { position: absolute; bottom: calc(3rem + env(safe-area-inset-bottom)); width: 10rem; height: auto; animation: pets-show 300ms 600ms ease-out backwards; }
+      .app-intro.dark > .intro-mark, .app-intro.dark > .intro-logo { filter: invert(1) hue-rotate(180deg); }
+      @keyframes intro-mark { to { opacity: 0; transform: scale(0.5); } }
+      @keyframes intro-pets { from { opacity: 0; transform: scale(0.3); } }
+      @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
       @media (prefers-reduced-motion: reduce) { .pets, .pets img, .pets span::before { animation: none !important; } }
     </style>
   </head>
@@ -91,10 +116,35 @@
         </div>
       </div>
     </div>
+    <div class="app-intro" aria-hidden="true">
+      <img class="intro-mark" src="/silueta-mascota.webp" alt="" width="390" height="381" />
+      <div class="pets">
+        <span><img src="/alimentos/perro.webp" alt="" width="360" height="360" /></span>
+        <span><img src="/alimentos/gato.webp" alt="" width="360" height="360" /></span>
+      </div>
+      <img class="intro-logo" src="/logo.png" alt="" width="1600" height="491" />
+    </div>
     <script>
-      try {
-        if (localStorage.getItem('nutripet_dark_mode') === 'true') document.querySelector('.pets-page').classList.add('dark');
-      } catch (e) {}
+      (function () {
+        var intro = document.querySelector('.app-intro');
+        var play = false;
+        try {
+          if (localStorage.getItem('nutripet_dark_mode') === 'true') {
+            document.querySelector('.pets-page').classList.add('dark');
+            intro.classList.add('dark');
+            document.querySelector('meta[name="theme-color"]').content = '#1c241f';
+          }
+          // Solo al abrir la app instalada, una vez por apertura; nunca delante de una ficha de emergencia
+          play = (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true)
+            && !matchMedia('(prefers-reduced-motion: reduce)').matches
+            && !/^\/(qr|pet|public)\//.test(location.pathname)
+            && !sessionStorage.getItem('nutripet_intro');
+          if (play) sessionStorage.setItem('nutripet_intro', '1');
+        } catch (e) { play = false; }
+        if (!play) { intro.remove(); return; }
+        intro.classList.add('play');
+        setTimeout(function () { intro.remove(); }, 1850);
+      })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

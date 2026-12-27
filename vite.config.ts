@@ -11,30 +11,23 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['logo-icon.png', 'logo.png', 'silueta-mascota.webp', 'alimentos/*.webp'],
+        includeAssets: ['logo-icon.png', 'logo.png', 'silueta-mascota.webp', 'alimentos/*.webp', 'iconos/icono-*.png'],
         manifest: {
           id: '/',
           name: 'NutriPet - Salud & Nutrición Mascotas',
           short_name: 'NutriPet',
           description: 'Calculadora de dieta, porciones, carnet de vacunas y expediente médico para perros y gatos.',
-          theme_color: '#143826',
-          background_color: '#f5f4f0',
+          theme_color: '#f4efe6',
+          background_color: '#f4efe6',
           display: 'standalone',
+          lang: 'es',
           start_url: '/',
           scope: '/',
           icons: [
-            {
-              src: '/logo-icon.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any maskable',
-            },
-            {
-              src: '/logo.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any',
-            },
+            { src: '/iconos/icono-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/iconos/icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: '/iconos/icono-recortable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+            { src: '/iconos/icono-recortable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         devOptions: {

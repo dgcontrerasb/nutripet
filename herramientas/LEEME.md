@@ -20,3 +20,6 @@ Desde `figuras-3d/`, con la carpeta `out/` ya creada:
 
 El resultado queda en `out/final/*.webp`; se copia a `public/alimentos/`.
 `hoja.py` junta varias figuras en una imagen para revisarlas.
+
+## Iconos de la app instalada
+Desde la carpeta del proyecto: `python herramientas/iconos-pwa.py` (necesita `pillow`). Crea en `public/iconos/` los iconos y las pantallas de apertura de iPhone. La entrada animada está en `index.html` (`.app-intro`).
