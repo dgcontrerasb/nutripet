@@ -308,7 +308,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
   return (
     <>
       <div className={`w-full max-w-full bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800 shadow-2xs ${floating ? 'max-lg:bg-transparent max-lg:dark:bg-transparent max-lg:border-transparent max-lg:dark:border-transparent max-lg:shadow-none max-lg:backdrop-blur-none' : ''}`}>
-        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-1.5 relative">
+        <div className="w-full max-w-7xl lg:max-w-none mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-1.5 relative">
           
           {/* Selector Desplegable Inteligente de Mascota Activa */}
           <div className="relative min-w-0 shrink z-20" ref={dropdownRef}>

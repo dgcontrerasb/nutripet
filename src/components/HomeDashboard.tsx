@@ -313,28 +313,30 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   ];
 
   return (
-    <div className="w-full max-w-6xl mx-auto animate-fade-in lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6">
+    <div className="w-full max-w-7xl mx-auto animate-fade-in">
+      {/* En pantallas anchas, foto y comida forman una sola tarjeta; lo demás va debajo a todo el ancho */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:overflow-hidden lg:rounded-3xl lg:border lg:border-stone-900/10 lg:dark:border-white/10 lg:bg-[#ffffff] lg:dark:bg-[#161e19]">
       {/* Foto grande. En el celular la cabecera flota encima */}
-      <div className="relative h-80 lg:h-[34rem] lg:rounded-3xl overflow-hidden bg-gradient-to-b from-[#f8ead3] to-[#f1dcb8]">
+      <div className="relative h-80 lg:h-auto lg:min-h-[30rem] overflow-hidden bg-gradient-to-b from-[#f8ead3] to-[#f1dcb8]">
         {hasPhoto ? (
           <img
             src={profile.photoUrl}
             alt={profile.name}
             onError={() => setPhotoError(true)}
-            className="h-full w-full object-cover object-[50%_30%]"
+            className="absolute inset-0 h-full w-full object-cover object-[50%_30%]"
           />
         ) : (
           <>
             {profile.type === 'cat' ? (
-              <CatSilhouette className="absolute bottom-10 left-8 h-48 w-auto lg:bottom-24 lg:left-1/2 lg:h-72 lg:-translate-x-1/2" />
+              <CatSilhouette className="absolute bottom-10 left-8 h-48 w-auto lg:bottom-32 lg:left-1/2 lg:h-64 lg:-translate-x-1/2" />
             ) : (
-              <img src="/silueta-mascota.webp" alt="" className="absolute bottom-10 left-6 h-44 w-auto lg:bottom-24 lg:left-1/2 lg:h-72 lg:-translate-x-1/2" />
+              <img src="/silueta-mascota.webp" alt="" className="absolute bottom-10 left-6 h-44 w-auto lg:bottom-32 lg:left-1/2 lg:h-64 lg:-translate-x-1/2" />
             )}
             {!isProfileEmpty && (
               <button
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
-                className="absolute bottom-14 right-4 inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-stone-900 shadow-sm cursor-pointer hover:bg-stone-50 lg:bottom-4"
+                className="absolute bottom-14 right-4 inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-stone-900 shadow-sm cursor-pointer hover:bg-stone-50 lg:bottom-auto lg:top-5 lg:right-5"
               >
                 <Camera className="h-4.5 w-4.5" />
                 <span>{isEn ? 'Add a photo' : 'Poner su foto'}</span>
@@ -342,6 +344,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             )}
           </>
         )}
+        <div className={`absolute inset-x-0 bottom-0 hidden items-end justify-between gap-4 px-7 pb-6 pt-24 lg:flex ${hasPhoto ? 'bg-gradient-to-t from-black/75 via-black/40 to-transparent text-white' : 'text-[#1c1917]'}`}>
+          <div className="min-w-0">
+            <p className="font-heading text-4xl font-extrabold leading-tight break-words">{profile.name}</p>
+            <p className="mt-0.5 text-sm font-semibold break-words">{breedLabel} · {formatWeight(profile.weightKg, lang).replace(' ', '\u00a0')}</p>
+          </div>
+          {hasPhoto && !isProfileEmpty && (
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-[#ffffff] px-4 text-sm font-bold text-[#1c1917] cursor-pointer hover:bg-[#f1efe9]"
+            >
+              <Camera className="h-4 w-4" />
+              <span>{isEn ? 'Change photo' : 'Cambiar foto'}</span>
+            </button>
+          )}
+        </div>
         <input
           ref={photoInputRef}
           type="file"
@@ -352,10 +370,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         />
       </div>
 
-      <div className="relative -mt-8 lg:mt-0 space-y-4">
         <section
           id="home-today-summary"
-          className="rounded-t-[2rem] lg:rounded-3xl bg-[#ffffff] dark:bg-[#161e19] px-5 pt-6 pb-2 sm:px-8 sm:pt-8 lg:border lg:border-stone-900/10 lg:dark:border-white/10"
+          className="relative -mt-8 rounded-t-[2rem] bg-[#ffffff] dark:bg-[#161e19] px-5 pt-6 sm:px-8 sm:pt-8 lg:mt-0 lg:rounded-none lg:p-8"
         >
           {/* La comida que toca */}
           <div className="flex items-center justify-between gap-3">
@@ -436,15 +453,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             />
           </div>
 
+        </section>
+      </div>
+
+      <div className="space-y-4 lg:mt-4">
+        <div className="bg-[#ffffff] dark:bg-[#161e19] px-5 pt-6 pb-2 sm:px-8 lg:bg-transparent lg:dark:bg-transparent lg:p-0">
           {isProfileEmpty && (
-            <div className="mt-6 border-t border-stone-200 dark:border-stone-800 pt-5">
+            <div className="mb-5 border-t border-stone-200 dark:border-stone-800 pt-5 lg:mb-4 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:rounded-2xl lg:border lg:border-stone-900/10 lg:dark:border-white/10 lg:bg-[#ffffff] lg:dark:bg-[#161e19] lg:p-5">
+              <div>
               <h2 className="font-heading text-lg font-extrabold text-stone-900 dark:text-stone-100">
                 {isEn ? 'Now with your own pet' : 'Ahora con tu mascota'}
               </h2>
               <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-300">
                 {isEn ? 'It takes less than a minute.' : 'Toma menos de un minuto.'}
               </p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 lg:mt-0 lg:w-96 lg:shrink-0">
                 {(['dog', 'cat'] as const).map(type => (
                   <button
                     key={type}
@@ -464,7 +488,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           )}
 
-          <ul className="mt-5 border-t border-stone-200 dark:border-stone-800 divide-y divide-stone-200 dark:divide-stone-800">
+          <ul className="border-t border-stone-200 dark:border-stone-800 divide-y divide-stone-200 dark:divide-stone-800 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:border-0 lg:divide-y-0">
             {rows.map(row => {
               const Icon = row.icon;
               const content = (
@@ -488,19 +512,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </>
               );
               return (
-                <li key={row.id}>
+                <li key={row.id} className="lg:rounded-2xl lg:border lg:border-stone-900/10 lg:dark:border-white/10 lg:bg-[#ffffff] lg:dark:bg-[#161e19]">
                   {row.onClick ? (
-                    <button type="button" onClick={row.onClick} className="flex w-full items-center gap-4 py-3.5 text-left cursor-pointer">
+                    <button type="button" onClick={row.onClick} className="flex h-full w-full items-center gap-4 py-3.5 text-left cursor-pointer lg:rounded-2xl lg:px-5 lg:py-5 lg:hover:bg-stone-50 lg:dark:hover:bg-white/5">
                       {content}
                     </button>
                   ) : (
-                    <div className="flex items-center gap-4 py-3.5">{content}</div>
+                    <div className="flex h-full items-center gap-4 py-3.5 lg:px-5 lg:py-5">{content}</div>
                   )}
                 </li>
               );
             })}
           </ul>
-        </section>
+        </div>
 
         <div className="space-y-4 px-3 sm:px-5 lg:px-0">
           {/* Invitación discreta y honesta a iniciar sesión con Google (solo si es invitado) */}
@@ -549,7 +573,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </button>
               </div>
 
-              <div className="divide-y divide-stone-900/8 dark:divide-white/10">
+              <div className="divide-y divide-stone-900/8 dark:divide-white/10 lg:grid lg:grid-cols-3 lg:divide-y-0 lg:divide-x">
                 {checklistItems.map((item) => {
                   const isDone = completedSteps[item.id];
                   return (
