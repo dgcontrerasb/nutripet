@@ -20,13 +20,13 @@
   --color-stone-400: #746d67;
   --color-stone-500: #67605a;
 
-  /* Escala de lectura: 13 px solo para etiquetas; 14-15 px para texto */
-  --text-2xs: 0.8125rem;
-  --text-2xs--line-height: 1.125rem;
-  --text-xs: 0.875rem;
-  --text-xs--line-height: 1.25rem;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.375rem;
+  /* Escala de lectura: 12 px solo para etiquetas; 13-14 px para texto */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.0625rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.1875rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.3125rem;
 
   /* Tamaños fijos del carnet imprimible y del panel interno */
   --text-card-xs: 0.75rem;
