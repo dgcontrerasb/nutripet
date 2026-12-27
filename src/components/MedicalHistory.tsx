@@ -11,7 +11,8 @@ import { FoodPicture } from './FoodPicture';
 import { PageSheet } from './PageSheet';
 import { getLocalDateString } from './reminders/reminderUtils';
 import { WeightChart } from './salud/WeightChart';
-import { askForPet, BTN, CARD, CARD_TAP, DeleteButton, Dialog, Field, H2, INPUT, LINK, LIST, Segmented } from './salud/ui';
+import { askForPet, BTN, CARD, CARD_TAP, DeleteButton, Dialog, Field, H2, INPUT, LIST, Segmented } from './salud/ui';
+import { useHistory } from './salud/useHistory';
 
 type RecordType = MedicalRecord['type'];
 
@@ -25,6 +26,7 @@ const RECORD_TYPES: Array<{ id: RecordType; picture: string; one: [string, strin
 ];
 const typeOf = (id: RecordType) => RECORD_TYPES.find(t => t.id === id) ?? RECORD_TYPES[0];
 const FIRST_WEIGHTS = 6;
+const FIRST_RECORDS = 8;
 
 export const MedicalHistory: React.FC = () => {
   const { activePet, medicalRecords, weightLogs, addMedicalRecord, deleteMedicalRecord, addWeightLog, deleteWeightLog } = usePets();
@@ -79,7 +81,6 @@ export const MedicalHistory: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<'records' | 'weights'>('records');
   const [filterType, setFilterType] = useState<'all' | RecordType>('all');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [allWeights, setAllWeights] = useState(false);
   const L = isEn ? 1 : 0;
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [showWeightModal, setShowWeightModal] = useState<boolean>(false);
@@ -197,6 +198,8 @@ export const MedicalHistory: React.FC = () => {
   const weights = [...effectiveWeightLogs].sort((a, b) => a.date.localeCompare(b.date));
   const targetKg = isGrowingPet(pet) ? null : pet.idealWeightKg || getSuggestedIdealWeight(pet) || null;
   const recentFirst = weights.map((log, i) => ({ log, prev: weights[i - 1] })).reverse();
+  const weightHistory = useHistory({ items: recentFirst, dateOf: ({ log }) => log.date, first: FIRST_WEIGHTS, isEn });
+  const recordHistory = useHistory({ items: records, dateOf: record => record.date, first: FIRST_RECORDS, isEn });
   const addLabel = isDemo ? (isEn ? 'Add my pet' : 'Registrar mi mascota') : null;
 
   return (
@@ -264,8 +267,10 @@ export const MedicalHistory: React.FC = () => {
                 <p className="text-base text-stone-600 dark:text-stone-400">{isEn ? 'Nothing saved here.' : 'No hay nada guardado aquí.'}</p>
               )
             ) : (
+              <>
+                {recordHistory.yearFilter}
               <ul className="space-y-3">
-                {records.map(record => {
+                {recordHistory.shown.map(record => {
                   const type = typeOf(record.type);
                   const open = openId === record.id;
                   const more = Boolean(record.veterinarian || record.diagnosis || record.notes || !isDemo);
@@ -302,6 +307,8 @@ export const MedicalHistory: React.FC = () => {
                   );
                 })}
               </ul>
+                {recordHistory.more}
+              </>
             )}
           </div>
         )}
@@ -333,9 +340,12 @@ export const MedicalHistory: React.FC = () => {
 
             {recentFirst.length > 0 && (
               <section>
-                <h2 className={H2}>{isEn ? 'Weigh-ins' : 'Pesajes'}</h2>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className={H2}>{isEn ? 'Weigh-ins' : 'Pesajes'}</h2>
+                  {weightHistory.yearFilter}
+                </div>
                 <ul className={`mt-3 px-4 py-1 ${CARD} ${LIST}`}>
-                  {(allWeights ? recentFirst : recentFirst.slice(0, FIRST_WEIGHTS)).map(({ log, prev }) => {
+                  {weightHistory.shown.map(({ log, prev }) => {
                     const diff = prev ? Number((displayWeightValue(log.weightKg, lang) - displayWeightValue(prev.weightKg, lang)).toFixed(2)) : null;
                     return (
                       <li key={log.id}>
@@ -363,11 +373,7 @@ export const MedicalHistory: React.FC = () => {
                     );
                   })}
                 </ul>
-                {recentFirst.length > FIRST_WEIGHTS && (
-                  <button type="button" onClick={() => setAllWeights(v => !v)} className={LINK}>
-                    {allWeights ? (isEn ? 'Show less' : 'Ver menos') : (isEn ? `Show all (${recentFirst.length})` : `Ver todos (${recentFirst.length})`)}
-                  </button>
-                )}
+                {weightHistory.more}
               </section>
             )}
           </div>

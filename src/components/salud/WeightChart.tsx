@@ -109,7 +109,7 @@ export const WeightChart: React.FC<Props> = ({ logs, targetKg, toDisplay, unit, 
             {active !== null && <line x1={x(shown)} x2={x(shown)} y1={PAD.top - 8} y2={H - PAD.bottom} stroke="currentColor" strokeOpacity="0.5" />}
             <polygon points={`${x(0)},${H - PAD.bottom} ${values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} ${x(last)},${H - PAD.bottom}`} fill="currentColor" fillOpacity="0.1" />
             <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-            {values.map((v, i) => (
+            {values.map((v, i) => (values.length <= 14 || i === shown) && (
               <circle key={logs[i].id} cx={x(i)} cy={y(v)} r={i === shown ? 7 : 4.5} fill="currentColor" className="stroke-[#f4efe6] dark:stroke-[#1c241f]" strokeWidth="2" />
             ))}
           </g>

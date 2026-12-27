@@ -30,6 +30,7 @@ import { ReminderModals } from './reminders/ReminderModals';
 import { ReminderActions, ReminderRow } from './salud/ReminderRow';
 import { Download } from 'lucide-react';
 import { askForPet, BTN, CARD, H2, LINK, Segmented } from './salud/ui';
+import { useHistory } from './salud/useHistory';
 
 const byDate = (a: Reminder, b: Reminder) => a.dueDate.localeCompare(b.dueDate);
 
@@ -124,6 +125,7 @@ export const RemindersModule: React.FC = () => {
     };
   }, [effectiveReminders, todayStr]);
 
+  const doneHistory = useHistory({ items: health.done, dateOf: rem => rem.dueDate, first: 5, isEn });
   const bathReminders = useMemo(
     () => effectiveReminders.filter(r => r.type === 'bath' && !r.completed).sort(byDate),
     [effectiveReminders]
@@ -523,10 +525,18 @@ export const RemindersModule: React.FC = () => {
                 )}
                 {health.done.length > 0 && (
                   <div>
+                    <div className="flex items-center justify-between gap-3">
                     <button type="button" onClick={() => setShowDone(v => !v)} aria-expanded={showDone} className={LINK}>
                       {showDone ? (isEn ? 'Hide what is done' : 'Ocultar lo ya hecho') : (isEn ? `See what is done (${health.done.length})` : `Ver lo ya hecho (${health.done.length})`)}
                     </button>
-                    {showDone && group(isEn ? 'Done' : 'Ya hecho', health.done)}
+                    {showDone && doneHistory.yearFilter}
+                    </div>
+                    {showDone && (
+                      <>
+                        {group(isEn ? 'Done' : 'Ya hecho', doneHistory.shown)}
+                        {doneHistory.more}
+                      </>
+                    )}
                   </div>
                 )}
               </div>

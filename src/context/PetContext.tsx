@@ -487,6 +487,8 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     rememberGuestPets(pets);
   }, [loading, user, pets]);
 
+  const guestUploadRef = useRef<Promise<void> | null>(null);
+
   // Sube una sola vez las mascotas creadas sin cuenta. Nunca re-sube mascotas que vinieron de la nube.
   const uploadGuestClaim = async (claim: GuestClaim) => {
     const petsPath = collection(db, 'users', claim.uid, 'pets');
@@ -546,7 +548,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const currentUserId = auth.currentUser?.uid || user.uid;
     const guestClaim = takeGuestClaim(currentUserId);
-    if (guestClaim) void uploadGuestClaim(guestClaim);
+    guestUploadRef.current = guestClaim ? uploadGuestClaim(guestClaim) : null;
 
     const petsQuery = collection(db, 'users', currentUserId, 'pets');
 
@@ -609,6 +611,9 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const loadPetSubcollections = async () => {
       try {
+        // Leer a mitad de la subida mostraría un historial incompleto
+        await guestUploadRef.current;
+        if (cancelled) return;
         const [recordsSnap, remindersSnap, weightsSnap, bathsSnap] = await Promise.all([
           getDocs(collection(db, 'users', currentUid, 'pets', activePetId, 'medicalRecords')),
           getDocs(collection(db, 'users', currentUid, 'pets', activePetId, 'reminders')),

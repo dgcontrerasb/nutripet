@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { BathLog, PetProfile, Reminder } from '../../types';
 import { FoodPicture } from '../FoodPicture';
 import { ReminderActions, ReminderRow } from '../salud/ReminderRow';
-import { BTN, DeleteButton, CARD, CARD_TAP, H2, LINK, LIST } from '../salud/ui';
+import { BTN, DeleteButton, CARD, CARD_TAP, H2, LIST } from '../salud/ui';
+import { useHistory } from '../salud/useHistory';
 import { getBathLogName, getGroomingPicture } from './reminderUtils';
 
 interface BathTabSectionProps {
@@ -30,7 +31,6 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
   pet, isDemo, isEn, todayStr, lastBath, daysSinceLastBath, nextBathReminder, bathReminders, bathLogs,
   openId, setOpenId, actions, formatDisplayDate, onOpenBathModal, onAddQuickBathTemplate, onDeleteBathLog
 }) => {
-  const [allLogs, setAllLogs] = useState(false);
   const t = (es: string, en: string) => (isEn ? en : es);
   const services: Array<{ picture: string; label: string; every: string; args: [string, BathLog['type'], number, string] }> = [
     {
@@ -55,7 +55,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
       args: [t('Baño Medicado / Dermatológico', 'Medicated / Dermatological Bath'), 'medicated', 7, t('Shampoo clorhexidina o hipoalergénico', 'Chlorhexidine or hypoallergenic shampoo')]
     }
   ];
-  const visibleLogs = allLogs ? bathLogs : bathLogs.slice(0, FIRST_LOGS);
+  const history = useHistory({ items: bathLogs, dateOf: log => log.date, first: FIRST_LOGS, isEn });
 
   return (
     <div className="grid gap-9 lg:grid-cols-2 lg:gap-12">
@@ -117,13 +117,16 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
         </section>
 
         <section>
-          <h2 className={H2}>{t('Historial', 'History')}</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className={H2}>{t('Historial', 'History')}</h2>
+            {history.yearFilter}
+          </div>
           {bathLogs.length === 0 ? (
             <p className="mt-2 text-base text-stone-600 dark:text-stone-400">{t('Aquí verás lo que vayas anotando.', 'What you log will show up here.')}</p>
           ) : (
             <>
               <ul className={`mt-3 px-4 py-1 ${CARD} ${LIST}`}>
-                {visibleLogs.map(log => {
+                {history.shown.map(log => {
                   const name = getBathLogName(log, isEn);
                   const ownNote = name === getBathLogName({ ...log, notes: undefined }, isEn) ? log.notes : undefined;
                   return (
@@ -140,11 +143,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
                   );
                 })}
               </ul>
-              {bathLogs.length > FIRST_LOGS && (
-                <button type="button" onClick={() => setAllLogs(v => !v)} className={LINK}>
-                  {allLogs ? t('Ver menos', 'Show less') : t(`Ver todo (${bathLogs.length})`, `Show all (${bathLogs.length})`)}
-                </button>
-              )}
+              {history.more}
             </>
           )}
         </section>
