@@ -33,7 +33,7 @@ export const RationSummary: React.FC<RationSummaryProps> = ({ profile, result, d
       />
 
       <div className="space-y-2">
-        <p className="flex items-center gap-1.5 text-2xs font-bold text-emerald-700 dark:text-emerald-400">
+        <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
           <Award className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           <span>{isEn ? 'Estimated ration · FEDIAF / NRC guidelines' : 'Ración estimada · guías FEDIAF / NRC'}</span>
         </p>
@@ -48,7 +48,7 @@ export const RationSummary: React.FC<RationSummaryProps> = ({ profile, result, d
       </div>
 
       {diet !== 'kibble' && (
-        <div className="space-y-2 text-xs leading-relaxed text-stone-700 dark:text-stone-300">
+        <div className="space-y-2 text-sm leading-relaxed text-stone-700 dark:text-stone-300">
           <p>
             {isEn
               ? 'Natural food usually weighs more than kibble because it holds more water.'

@@ -35,7 +35,7 @@ export const KibbleCaloriesField: React.FC<KibbleCaloriesFieldProps> = ({ value,
   };
 
   return (
-    <div className="space-y-1 text-xs text-stone-600 dark:text-stone-300 no-print">
+    <div className="space-y-1 text-sm text-stone-600 dark:text-stone-300 no-print">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <label htmlFor="kibble-kcal" className="font-semibold">
           {isEn ? 'Calories on your bag:' : 'Calorías de tu saco:'}
@@ -52,11 +52,11 @@ export const KibbleCaloriesField: React.FC<KibbleCaloriesFieldProps> = ({ value,
           }}
           aria-invalid={invalid}
           aria-describedby="kibble-kcal-help"
-          className="w-16 px-2 py-1 text-center rounded-lg border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 tabular-nums font-bold text-stone-900 dark:text-stone-100"
+          className="h-11 w-20 px-2 text-base text-center rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 tabular-nums font-bold text-stone-900 dark:text-stone-100"
         />
         <span>{isEn ? 'kcal per 100 g' : 'kcal por 100 g'}</span>
       </div>
-      <p id="kibble-kcal-help" className={invalid ? 'font-semibold text-red-700 dark:text-red-400' : 'text-2xs'}>
+      <p id="kibble-kcal-help" className={invalid ? 'font-semibold text-red-700 dark:text-red-400' : 'text-xs'}>
         {invalid
           ? (isEn ? 'Enter 250 to 600 per 100 g, or 2500 to 6000 per kg.' : 'Escribe entre 250 y 600 por 100 g, o entre 2500 y 6000 por kg.')
           : (isEn ? 'Printed on the package. If you don’t find it, leave 360.' : 'Viene en el empaque. Si no lo encuentras, deja 360.')}

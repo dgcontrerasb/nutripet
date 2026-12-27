@@ -33,7 +33,7 @@ export const MealAmounts: React.FC<MealAmountsProps> = ({ result, diet, compact 
     <div className="space-y-2">
       {groups.map(group => (
         <div key={group.from}>
-          <p className="text-xs font-semibold text-stone-600 dark:text-stone-300">
+          <p className="text-sm font-semibold text-stone-600 dark:text-stone-300">
             {groups.length === 1 ? (isEn ? 'At each meal' : 'En cada comida') : mealLabel(group.from, group.to)}
           </p>
           <p className="flex flex-wrap items-baseline gap-x-2">
@@ -44,7 +44,7 @@ export const MealAmounts: React.FC<MealAmountsProps> = ({ result, diet, compact 
           </p>
         </div>
       ))}
-      <p className="text-xs text-stone-600 dark:text-stone-300">
+      <p className="text-sm text-stone-600 dark:text-stone-300">
         {isEn ? `${plan.length} meals a day · Daily total: ` : `${plan.length} comidas al día · Total del día: `}
         <strong className="tabular-nums">
           {getDailyTotals(result, diet).map(({ grams }) => formatPortion(grams, lang).replace(' ', '\u00a0')).join(' + ')}

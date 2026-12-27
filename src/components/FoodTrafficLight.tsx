@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronRight, MapPin, Phone, Search, X } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext';
 import { getLocalizedFoods } from '../i18n/foodsEn';
 import type { PetProfile, ToxicFood } from '../types';
+import { normalizeText } from '../utils/brandProteins';
 import { formatWeight } from '../utils/units';
 import { FoodPicture } from './FoodPicture';
 import { PageSheet } from './PageSheet';
@@ -60,9 +61,6 @@ const ALLERGY_WORDS: Record<string, string[]> = {
   manzana: ['manzana', 'apple'],
   zanahoria: ['zanahoria', 'carrot']
 };
-
-const normalizeText = (text: string): string =>
-  text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /** Separa "a, b (c, d) y e" en frases cortas sin partir los paréntesis ni perder texto. */
 const splitSymptoms = (text: string): string[] =>

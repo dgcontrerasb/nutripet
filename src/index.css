@@ -348,3 +348,8 @@ html {
 .lucide {
   flex-shrink: 0;
 }
+
+/* La barra de comparar marcas ocupa el lugar del botón de volver arriba */
+body:has([data-compare-tray]) .back-to-top {
+  display: none;
+}

@@ -20,7 +20,7 @@ export const DietPicker: React.FC<DietPickerProps> = ({ question, value, onChang
   return (
     <fieldset className="min-w-0 no-print">
       <legend className="font-heading text-lg font-extrabold leading-tight text-stone-900 dark:text-stone-100">{question}</legend>
-      <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-300">
+      <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-300">
         {isEn ? 'Choose one and we adjust the amount.' : 'Elige una y ajustamos la cantidad.'}
       </p>
       <div className="mt-2.5 grid grid-cols-3 gap-2">

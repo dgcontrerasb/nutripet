@@ -185,7 +185,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                 <div className="flex items-center gap-2.5">
                   <Droplets className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                   <div className="flex flex-wrap items-baseline gap-x-1.5">
-                    <span className="text-2xs font-semibold text-stone-500 dark:text-stone-400">
+                    <span className="text-sm font-semibold text-stone-600 dark:text-stone-400">
                       {isEn ? 'Daily water:' : 'Agua diaria:'}
                     </span>
                     <span className="tabular-nums text-sm font-extrabold text-stone-900 dark:text-stone-100">
@@ -198,7 +198,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                   type="button"
                   onClick={() => setShowTechnicalDetails((prev) => !prev)}
                   aria-expanded={showTechnicalDetails}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-emerald-300 transition-colors cursor-pointer no-print"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition-colors cursor-pointer no-print"
                 >
                   <span>
                     {showTechnicalDetails
