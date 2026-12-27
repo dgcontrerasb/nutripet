@@ -19,6 +19,7 @@ import {
   X
 } from 'lucide-react';
 import { DietPicker } from './DietPicker';
+import { RationChangeNotice } from './RationChangeNotice';
 import { CatSilhouette } from './CatSilhouette';
 import { SHARP_PHOTO_SIDE } from '../utils/petPhoto';
 import { FoodPlate } from './FoodPicture';
@@ -411,6 +412,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
             <FoodPlate food={(currentMeal ?? meals[meals.length - 1]).food} empty={!currentMeal} className="h-28 w-28 sm:h-36 sm:w-36 shrink-0" />
           </div>
+
+          {!isProfileEmpty && <div className="mt-4 empty:hidden"><RationChangeNotice pet={profile} diet={activeDiet} /></div>}
 
           {currentMeal && (
             <button

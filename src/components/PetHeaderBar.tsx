@@ -7,6 +7,7 @@ import { ActivityLevel, PetProfile, PetType } from '../types';
 import { POPULAR_BREEDS, getMixedBreedId } from '../data';
 import type { DietKind } from '../utils/mealPlan';
 import { ActivityPicker } from './ActivityPicker';
+import { markRationNoticeSeen } from './RationChangeNotice';
 import { DietPicker } from './DietPicker';
 import { DEMO_PET_PROFILE } from '../data/demoPet';
 import {
@@ -292,6 +293,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
         createdAt: new Date().toISOString()
       };
 
+      markRationNoticeSeen(newId);
       await savePet(newProfile);
       setActivePetId(newId);
       setShowAddModal(false);

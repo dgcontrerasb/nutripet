@@ -24,6 +24,7 @@ import {
 import { PageSheet, SHEET } from './PageSheet';
 import { FoodPicture } from './FoodPicture';
 import { BTN, CARD, H2 } from './salud/ui';
+import { RationChangeNotice } from './RationChangeNotice';
 import { RationSummary } from './RationSummary';
 import { allergyRisk } from '../utils/brandProteins';
 import { BirthDateField } from './BirthDateField';
@@ -165,6 +166,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           }
         >
           <div className="space-y-5">
+            {!isProfileEmpty && <RationChangeNotice pet={profile} diet={activeDiet} />}
             <RationSummary
               profile={profile}
               result={result}
