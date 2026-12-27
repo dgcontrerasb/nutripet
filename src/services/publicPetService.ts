@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc, deleteField, updateDoc } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { db, auth } from '../lib/firebase';
 import { PetProfile, PublicPetEmergencyCard } from '../types';
@@ -226,6 +226,27 @@ export async function ensurePublicPetCard(
   }
 
   return publicId;
+}
+
+/**
+ * Lleva la foto nueva a la ficha pública, si esa mascota ya tiene una.
+ * Solo escribe photoUrl y updatedAt: no toca el estado Público/Privado ni lo que el tutor eligió compartir.
+ */
+export async function syncPublicPetPhotoIfExists(pet: PetProfile, currentUser?: User | null): Promise<void> {
+  const user = currentUser || auth.currentUser;
+  if (!user || !isValidPersistablePet(pet)) return;
+  const publicPetRef = doc(db, 'publicPets', pet.publicId || pet.id);
+
+  try {
+    const snap = await getDoc(publicPetRef);
+    if (!snap.exists() || snap.data().ownerId !== user.uid || snap.data().photoUrl === pet.photoUrl) return;
+    await updateDoc(publicPetRef, {
+      photoUrl: pet.photoUrl || deleteField(),
+      updatedAt: new Date().toISOString()
+    });
+  } catch (e) {
+    console.warn('⚠️ [QR] No se pudo actualizar la foto de la ficha pública:', e);
+  }
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   getDoc,
   getDocs,
   setDoc,
+  deleteField,
   deleteDoc,
   onSnapshot
 } from 'firebase/firestore';
@@ -15,7 +16,7 @@ import { PetProfile, MedicalRecord, Reminder, WeightLog, BathLog, UserSubscripti
 import { DEMO_PET_PROFILE } from '../data/demoPet';
 import { withCurrentAge } from '../utils/petAge';
 import { clearGuestData, GuestClaim, rememberGuestPets, saveGuestClaim, takeGuestClaim } from '../utils/guestPets';
-import { syncPublicPetCardIfExists, deletePublicPetCard } from '../services/publicPetService';
+import { syncPublicPetCardIfExists, syncPublicPetPhotoIfExists, deletePublicPetCard } from '../services/publicPetService';
 
 interface PetContextType {
   user: User | null;
@@ -107,6 +108,26 @@ export function cleanFirestoreData<T extends Record<string, any>>(obj: T): Recor
   return cleaned;
 }
 
+/** Datos que el tutor puede quitar. Con merge, omitirlos no los borra de la nube: hay que pedirlo. */
+const CLEARABLE_FIELDS = ['photoUrl', 'idealWeightKg'] as const;
+type ClearableField = typeof CLEARABLE_FIELDS[number];
+
+const trackClearedFields = (before: PetProfile, after: PetProfile, cleared: Set<ClearableField> = new Set()) => {
+  for (const field of CLEARABLE_FIELDS) {
+    if (after[field]) cleared.delete(field);
+    else if (before[field]) cleared.add(field);
+  }
+  return cleared;
+};
+
+const deletionsFor = (cleared: Set<ClearableField> = new Set()): Record<string, unknown> => {
+  const deletions: Record<string, unknown> = {};
+  cleared.forEach(field => { deletions[field] = deleteField(); });
+  // Nombre antiguo del mismo dato; si queda, la foto reaparece
+  if (cleared.has('photoUrl')) deletions.photoURL = deleteField();
+  return deletions;
+};
+
 export const isValidPersistablePet = (pet: any): boolean => {
   if (!pet || typeof pet !== 'object') return false;
   const id = typeof pet.id === 'string' ? pet.id.trim() : '';
@@ -137,6 +158,8 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Referencias para control de guardados y prevención de condiciones de carrera
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const photoChangedPetIdsRef = useRef<Set<string>>(new Set());
+  const clearedFieldsRef = useRef<Map<string, Set<ClearableField>>>(new Map());
   const pendingDebouncePetIdRef = useRef<string | null>(null);
   const deletedPetIdsRef = useRef<Set<string>>(new Set());
   const loadedPetsRef = useRef<Set<string>>(new Set());
@@ -679,11 +702,14 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
 
-    const petExists = pets.some(p => p.id === petData.id);
-    if (!petExists) {
+    const currentPet = pets.find(p => p.id === petData.id);
+    if (!currentPet) {
       console.warn('⚠️ Actualización bloqueada de mascota inexistente:', petData.id);
       return;
     }
+    // Se recuerda aparte porque otro cambio inmediato cancela el guardado pendiente
+    if (currentPet.photoUrl !== petData.photoUrl) photoChangedPetIdsRef.current.add(petData.id);
+    clearedFieldsRef.current.set(petData.id, trackClearedFields(currentPet, petData, clearedFieldsRef.current.get(petData.id)));
 
     // Cancelar cualquier debounce pendiente previo
     if (saveTimeoutRef.current) {
@@ -735,7 +761,14 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (user) {
           const currentUid = auth.currentUser?.uid || user.uid;
           const petDocRef = doc(db, "users", currentUid, "pets", petToSave.id);
-          await setDoc(petDocRef, cleanFirestoreData({ ...petToSave, userId: currentUid, updatedAt: new Date().toISOString() }), { merge: true });
+          await setDoc(petDocRef, {
+            ...cleanFirestoreData({ ...petToSave, userId: currentUid, updatedAt: new Date().toISOString() }),
+            ...deletionsFor(clearedFieldsRef.current.get(petToSave.id))
+          }, { merge: true });
+          clearedFieldsRef.current.delete(petToSave.id);
+          if (photoChangedPetIdsRef.current.delete(petToSave.id)) {
+            await syncPublicPetPhotoIfExists(petToSave, auth.currentUser || user);
+          }
         }
       } catch (e: any) {
         console.error("❌ [PetContext] Error en actualización de mascota en Firestore:", e);
@@ -796,7 +829,11 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updatedAt: new Date().toISOString()
     };
 
-    const exists = pets.some(existingPet => existingPet.id === updatedPet.id);
+    const previousPet = pets.find(existingPet => existingPet.id === updatedPet.id);
+    const exists = Boolean(previousPet);
+    if (previousPet) {
+      clearedFieldsRef.current.set(updatedPet.id, trackClearedFields(previousPet, petData, clearedFieldsRef.current.get(updatedPet.id)));
+    }
     if (!exists && pets.length + petCreateInFlightRef.current >= MAX_PETS_PER_USER) {
       const limitMessage = `Has alcanzado el límite máximo de ${MAX_PETS_PER_USER} mascotas permitidas.`;
       setSyncError(limitMessage);
@@ -828,9 +865,14 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (user) {
         const currentUid = auth.currentUser?.uid || user.uid;
         const petDocRef = doc(db, "users", currentUid, "pets", updatedPet.id);
-        await setDoc(petDocRef, cleanFirestoreData({ ...updatedPet, userId: currentUid, updatedAt: new Date().toISOString() }), { merge: true });
+        await setDoc(petDocRef, {
+          ...cleanFirestoreData({ ...updatedPet, userId: currentUid, updatedAt: new Date().toISOString() }),
+          ...deletionsFor(clearedFieldsRef.current.get(updatedPet.id))
+        }, { merge: true });
+        clearedFieldsRef.current.delete(updatedPet.id);
 
         // Sincronizar ficha pública si ya existía para esta mascota (sin duplicar)
+        photoChangedPetIdsRef.current.delete(updatedPet.id);
         await syncPublicPetCardIfExists(updatedPet, auth.currentUser || user);
       }
       setSyncError(null);

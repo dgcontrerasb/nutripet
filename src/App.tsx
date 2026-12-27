@@ -222,9 +222,15 @@ export default function App() {
   const isProfileEmpty = activePet == null;
   const profile: PetProfile = activePet || DEMO_PET_PROFILE;
 
+  // Siempre la mascota y el guardado más recientes: un botón memorizado o una foto que tarda
+  // en procesarse no deben escribir encima con datos viejos ni en otra mascota
+  const latestRef = useRef({ activePet, updatePetLocal });
+  latestRef.current = { activePet, updatePetLocal };
+
   const setProfile = (updater: React.SetStateAction<PetProfile> | ((prev: PetProfile) => PetProfile)) => {
-    if (activePet) {
-      const updated = typeof updater === 'function' ? updater(profile) : updater;
+    const current = latestRef.current.activePet;
+    if (current) {
+      const updated = typeof updater === 'function' ? updater(current) : updater;
       const lowerId = String(updated?.id || '').toLowerCase();
       if (
         lowerId === 'demo_pet_otb' ||
@@ -237,7 +243,7 @@ export default function App() {
         console.warn('✖ Escritura bloqueada por ID temporal/demo en setProfile:', updated?.id);
         return;
       }
-      updatePetLocal(updated);
+      latestRef.current.updatePetLocal(updated);
     }
   };
 
@@ -413,8 +419,9 @@ export default function App() {
     }
 
     e.target.value = '';
+    const petId = profile.id;
     resizePetPhoto(file)
-      .then(photoUrl => setProfile(prev => ({ ...prev, photoUrl })))
+      .then(photoUrl => setProfile(prev => (prev.id === petId ? { ...prev, photoUrl } : prev)))
       .catch(() => alert(isEn ? 'We couldn’t read that photo. Try another one.' : 'No pudimos leer esa foto. Prueba con otra.'));
   };
 
