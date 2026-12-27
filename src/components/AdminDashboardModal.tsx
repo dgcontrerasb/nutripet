@@ -283,7 +283,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
             </div>
             <div>
               <h3 className="font-heading font-black text-lg text-white">{user.displayName || 'Usuario NutriPet'}</h3>
-              <p className="text-xs text-white/90">{user.email}</p>
+              <p className="text-card-xs text-white/90">{user.email}</p>
             </div>
           </div>
           <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer text-white">
@@ -296,7 +296,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
               <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase block">Estado</span>
-              <span className={`text-sm font-black ${
+              <span className={`text-card-sm font-black ${
                 info.category === 'pro'
                   ? 'text-emerald-900 dark:text-emerald-200'
                   : info.category === 'trial'
@@ -308,7 +308,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
             </div>
             <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
               <span className="text-[10px] font-bold text-stone-600 dark:text-stone-400 uppercase block">Tipo de Cuenta</span>
-              <span className="text-sm font-black text-stone-900 dark:text-stone-100">
+              <span className="text-card-sm font-black text-stone-900 dark:text-stone-100">
                 {info.isOwner ? 'Propietario' : info.isManual ? 'Manual' : 'Orgánica'}
               </span>
             </div>
@@ -334,10 +334,10 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
               ) : (
                 <Clock className="w-4 h-4" />
               )}
-              <span className="text-xs font-black uppercase">Plan Actual</span>
+              <span className="text-card-xs font-black uppercase">Plan Actual</span>
             </div>
-            <div className="text-sm font-bold text-stone-900 dark:text-stone-100">{info.planLabel}</div>
-            <div className="text-xs text-stone-600 dark:text-stone-400">
+            <div className="text-card-sm font-bold text-stone-900 dark:text-stone-100">{info.planLabel}</div>
+            <div className="text-card-xs text-stone-600 dark:text-stone-400">
               Vigencia: <strong className="text-stone-800 dark:text-stone-200">{info.validityLabel}</strong>
               {info.category === 'trial' && info.daysRemaining !== null && (
                 <span> · quedan {info.daysRemaining} día(s)</span>
@@ -352,7 +352,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
           </div>
 
           {/* Fechas */}
-          <div className="space-y-2 text-xs">
+          <div className="space-y-2 text-card-xs">
             <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-100 dark:border-stone-750">
               <span className="text-stone-600 dark:text-stone-400 font-medium">Fecha de Registro</span>
               <span className="font-mono text-stone-800 dark:text-stone-200 font-bold">
@@ -372,7 +372,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
           {/* UID */}
           <div className="p-3 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
             <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400 uppercase block mb-1">User ID</span>
-            <code className="text-xs font-mono text-stone-700 dark:text-stone-300 break-all">{user.uid}</code>
+            <code className="text-card-xs font-mono text-stone-700 dark:text-stone-300 break-all">{user.uid}</code>
           </div>
 
           {/* Acciones */}
@@ -380,7 +380,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
             {info.isManual && (
               <button
                 onClick={onEdit}
-                className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all"
+                className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-card-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>Editar Plan</span>
@@ -388,7 +388,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClose, onEd
             )}
             <button
               onClick={onClose}
-              className={`py-2.5 px-3 rounded-xl bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 text-xs font-bold cursor-pointer transition-all ${!info.isManual ? 'col-span-2' : ''}`}
+              className={`py-2.5 px-3 rounded-xl bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 text-card-xs font-bold cursor-pointer transition-all ${!info.isManual ? 'col-span-2' : ''}`}
             >
               Cerrar
             </button>
@@ -444,7 +444,7 @@ const EditSubscriptionModal: React.FC<EditSubscriptionModalProps> = ({ user, onC
 
         <div className="space-y-3">
           <div>
-            <label className="text-xs font-bold text-stone-600 dark:text-stone-400 uppercase block mb-1">Plan</label>
+            <label className="text-card-xs font-bold text-stone-600 dark:text-stone-400 uppercase block mb-1">Plan</label>
             <select
               value={plan}
               onChange={(e) => {
@@ -452,7 +452,7 @@ const EditSubscriptionModal: React.FC<EditSubscriptionModalProps> = ({ user, onC
                 setPlan(val);
                 setDays(val === 'pro_annual' ? 420 : 60);
               }}
-              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 rounded-xl text-xs"
+              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 rounded-xl text-card-xs"
             >
               <option value="pro_monthly">Mensual (60 días)</option>
               <option value="pro_annual">Anual (420 días / 14 meses)</option>
@@ -460,16 +460,16 @@ const EditSubscriptionModal: React.FC<EditSubscriptionModalProps> = ({ user, onC
           </div>
 
           <div>
-            <label className="text-xs font-bold text-stone-600 dark:text-stone-400 uppercase block mb-1">Días de Suscripción</label>
+            <label className="text-card-xs font-bold text-stone-600 dark:text-stone-400 uppercase block mb-1">Días de Suscripción</label>
             <input
               type="number"
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 rounded-xl text-xs"
+              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 rounded-xl text-card-xs"
             />
           </div>
 
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-300">
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-card-xs text-amber-900 dark:text-amber-300">
             <strong>Vigencia estimada:</strong> {new Date(Date.now() + days * 24 * 60 * 60 * 1000).toLocaleDateString()}
           </div>
         </div>
@@ -478,13 +478,13 @@ const EditSubscriptionModal: React.FC<EditSubscriptionModalProps> = ({ user, onC
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-card-xs font-bold cursor-pointer disabled:opacity-50"
           >
             {isSaving ? 'Guardando...' : 'Guardar'}
           </button>
           <button
             onClick={onClose}
-            className="py-2.5 px-3 rounded-xl bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 text-xs font-bold cursor-pointer"
+            className="py-2.5 px-3 rounded-xl bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 text-card-xs font-bold cursor-pointer"
           >
             Cancelar
           </button>
@@ -718,13 +718,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
             <ShieldCheck className="w-8 h-8" />
           </div>
           <h3 className="font-heading font-black text-stone-900 dark:text-stone-100 text-lg">Acceso Restringido</h3>
-          <p className="text-xs text-stone-600 dark:text-stone-400">
+          <p className="text-card-xs text-stone-600 dark:text-stone-400">
             Solo <strong>{ADMIN_EMAIL}</strong> tiene acceso a este panel.
           </p>
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer transition-colors"
+            className="px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-card-xs font-bold cursor-pointer transition-colors"
           >
             Cerrar
           </button>
@@ -947,7 +947,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                   Panel Activo
                 </span>
               </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
+              <p className="text-card-xs text-stone-500 dark:text-stone-400">
                 Monitoreo comercial, finanzas y control de usuarios
               </p>
             </div>
@@ -959,7 +959,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
               onClick={() => fetchUsers(true)}
               disabled={isLoading}
               title="Actualizar datos manualmente"
-              className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-750 bg-stone-50 dark:bg-stone-800/80 hover:bg-stone-100 text-stone-600 dark:text-stone-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
+              className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-750 bg-stone-50 dark:bg-stone-800/80 hover:bg-stone-100 text-stone-600 dark:text-stone-300 text-card-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isLoading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Refrescar</span>
@@ -1037,7 +1037,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
               <div className="text-lg font-black font-tabular text-stone-900 dark:text-stone-100 leading-tight">
                 ${totalRevenueCop.toLocaleString('es-CO')} <span className="text-[10px] font-bold text-stone-400">COP</span>
               </div>
-              <div className="text-xs font-bold font-tabular text-emerald-700 dark:text-emerald-400">
+              <div className="text-card-xs font-bold font-tabular text-emerald-700 dark:text-emerald-400">
                 +${totalRevenueUsd.toFixed(2)} USD (PayPal)
               </div>
             </div>
@@ -1051,7 +1051,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
             <button
               type="button"
               onClick={() => setActiveAdminTab('users')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeAdminTab === 'users'
                   ? 'bg-white dark:bg-stone-750 text-stone-900 dark:text-white shadow-xs'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
@@ -1064,7 +1064,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
             <button
               type="button"
               onClick={() => setActiveAdminTab('manual')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeAdminTab === 'manual'
                   ? 'bg-white dark:bg-stone-750 text-stone-900 dark:text-white shadow-xs'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
@@ -1077,7 +1077,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
             <button
               type="button"
               onClick={() => setActiveAdminTab('feedback')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeAdminTab === 'feedback'
                   ? 'bg-white dark:bg-stone-750 text-stone-900 dark:text-white shadow-xs'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
@@ -1092,7 +1092,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
             <button
               type="button"
               onClick={exportToCSV}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs active:scale-95"
+              className="px-3 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs active:scale-95"
               title="Exportar base completa a archivo CSV compatible con Excel"
             >
               <Download className="w-3.5 h-3.5" />
@@ -1113,7 +1113,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                   placeholder="Buscar por correo o nombre en tiempo real..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-750 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:text-stone-100 font-medium"
+                  className="w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-750 rounded-xl text-card-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:text-stone-100 font-medium"
                 />
               </div>
 
@@ -1121,7 +1121,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                 <button
                   type="button"
                   onClick={() => setFilterType('all')}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     filterType === 'all'
                       ? 'bg-stone-900 dark:bg-stone-700 text-white'
                       : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
@@ -1132,7 +1132,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                 <button
                   type="button"
                   onClick={() => setFilterType('paying')}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
+                  className={`px-2.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                     filterType === 'paying'
                       ? 'bg-emerald-700 text-white'
                       : 'bg-stone-100 dark:bg-stone-800 text-emerald-800 dark:text-emerald-300'
@@ -1144,7 +1144,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                 <button
                   type="button"
                   onClick={() => setFilterType('trial')}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     filterType === 'trial'
                       ? 'bg-amber-600 text-white'
                       : 'bg-stone-100 dark:bg-stone-800 text-amber-800 dark:text-amber-300'
@@ -1155,7 +1155,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                 <button
                   type="button"
                   onClick={() => setFilterType('free')}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 py-1.5 rounded-xl text-card-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     filterType === 'free'
                       ? 'bg-stone-700 text-white'
                       : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
@@ -1169,7 +1169,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
             {/* Tabla Estilizada tipo Notion / Linear */}
             <div className="border border-stone-200/90 dark:border-stone-800 rounded-2xl overflow-hidden bg-white dark:bg-stone-900 shadow-2xs">
               <div className="max-h-72 overflow-y-auto">
-                <table className="w-full text-left border-collapse text-xs">
+                <table className="w-full text-left border-collapse text-card-xs">
                   <thead className="bg-stone-50 dark:bg-stone-850 text-stone-600 dark:text-stone-400 sticky top-0 font-bold border-b border-stone-200 dark:border-stone-750 z-10">
                     <tr>
                       <th className="py-2.5 px-3">Usuario</th>
@@ -1279,7 +1279,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
           <div className="p-5 rounded-2xl bg-stone-50 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-800 space-y-4 animate-fade-in max-w-xl mx-auto">
             <div className="flex items-center gap-2">
               <UserPlus className="w-4 h-4 text-emerald-600" />
-              <h4 className="font-heading font-black text-stone-900 dark:text-stone-100 text-sm">
+              <h4 className="font-heading font-black text-stone-900 dark:text-stone-100 text-card-sm">
                 Activación Manual de Suscripción Pro
               </h4>
             </div>
@@ -1295,7 +1295,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                   placeholder="ejemplo@correo.com"
                   value={manualEmail}
                   onChange={(e) => setManualEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:text-stone-100 font-medium"
+                  className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-card-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:text-stone-100 font-medium"
                 />
               </div>
 
@@ -1311,7 +1311,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                       setManualPlan(val);
                       setManualDays(val === 'pro_annual' ? 420 : 60);
                     }}
-                    className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-xs focus:outline-none dark:text-stone-100"
+                    className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-card-xs focus:outline-none dark:text-stone-100"
                   >
                     <option value="pro_monthly">Mensual (60 días cortesía)</option>
                     <option value="pro_annual">Anual (420 días cortesía)</option>
@@ -1326,7 +1326,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                     type="number"
                     value={manualDays}
                     onChange={(e) => setManualDays(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-xs focus:outline-none dark:text-stone-100 font-mono"
+                    className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-card-xs focus:outline-none dark:text-stone-100 font-mono"
                   />
                 </div>
               </div>
@@ -1338,13 +1338,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                   onChange={(e) => setManualIncludeInRevenue(e.target.checked)}
                   className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                 />
-                <span className="text-xs text-stone-700 dark:text-stone-300 font-medium">
+                <span className="text-card-xs text-stone-700 dark:text-stone-300 font-medium">
                   Sumar este pago al contador de ingresos del panel (ej. pago recibido por transferencia directa/efectivo)
                 </span>
               </label>
 
               {manualSuccessMsg && (
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 font-medium">
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-card-xs text-emerald-900 dark:text-emerald-200 font-medium">
                   {manualSuccessMsg}
                 </div>
               )}
@@ -1352,7 +1352,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
               <button
                 type="submit"
                 disabled={isActivatingManual}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-xs cursor-pointer disabled:opacity-50 active:scale-98"
+                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-card-xs transition-all shadow-xs cursor-pointer disabled:opacity-50 active:scale-98"
               >
                 {isActivatingManual ? 'Activando...' : 'Activar Suscripción Pro Ahora'}
               </button>
@@ -1364,14 +1364,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
         {activeAdminTab === 'feedback' && (
           <div className="space-y-4 animate-fade-in">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-stone-500 dark:text-stone-400">
+              <span className="text-card-xs font-bold text-stone-500 dark:text-stone-400">
                 Opiniones enviadas por usuarios en la plataforma ({feedbackList.length})
               </span>
               <button
                 type="button"
                 onClick={() => fetchFeedbacks(true)}
                 disabled={loadingFeedback}
-                className="px-3 py-1 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-card-xs font-bold flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className={`w-3 h-3 ${loadingFeedback ? 'animate-spin' : ''}`} />
                 <span>Refrescar</span>
@@ -1396,7 +1396,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-bold text-xs text-stone-900 dark:text-stone-100">
+                        <div className="font-bold text-card-xs text-stone-900 dark:text-stone-100">
                           {fb.userName || 'Usuario anónimo'}
                         </div>
                         <div className="text-[10px] text-stone-400 font-mono">{fb.userEmail || 'Sin email'}</div>
@@ -1420,7 +1420,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                       </div>
                     </div>
 
-                    <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed italic">
+                    <p className="text-card-xs text-stone-700 dark:text-stone-300 leading-relaxed italic">
                       "{fb.comment}"
                     </p>
 

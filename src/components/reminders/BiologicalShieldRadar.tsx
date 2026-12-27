@@ -72,11 +72,11 @@ export const BiologicalShieldRadar: React.FC<BiologicalShieldRadarProps> = ({
       {/* Cabecera de controles e indicadores laterales para móvil */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono font-bold tracking-wider text-stone-800 dark:text-stone-100 uppercase flex items-center gap-1.5 drop-shadow-2xs">
+          <span className="text-2xs font-mono font-bold tracking-wider text-stone-800 dark:text-stone-100 uppercase flex items-center gap-1.5 drop-shadow-2xs">
             <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
             {isEn ? 'COMPREHENSIVE PREVENTIVE PROTECTION' : 'PROTECCIÓN PREVENTIVA INTEGRAL'}
           </span>
-          <span className="sm:hidden text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded-md bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shadow-2xs">
+          <span className="sm:hidden text-2xs font-mono font-extrabold px-1.5 py-0.5 rounded-md bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shadow-2xs">
             {activeShieldIndex + 1}/3
           </span>
         </div>
@@ -148,7 +148,7 @@ export const BiologicalShieldRadar: React.FC<BiologicalShieldRadarProps> = ({
               <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800">
                 <Syringe className="w-4 h-4" />
               </div>
-              <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${
+              <span className={`text-2xs font-extrabold px-2.5 py-0.5 rounded-full border ${
                 shieldPillars.vaccineDays !== null && shieldPillars.vaccineDays < 0
                   ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800'
                   : 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
@@ -160,15 +160,15 @@ export const BiologicalShieldRadar: React.FC<BiologicalShieldRadarProps> = ({
             </div>
 
             <div>
-              <span className="text-[10px] font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
+              <span className="text-2xs font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
                 {isEn ? 'CORE VACCINES' : 'VACUNAS ESENCIALES'}
               </span>
-              <p className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm mt-0.5 truncate">
+              <p className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm mt-0.5 break-words">
                 {shieldPillars.nextVaccine
                   ? shieldPillars.nextVaccine.name
                   : (isEn ? `${petAgeLabel}: Schedule up to date` : `${petAgeLabel}: Esquema al día`)}
               </p>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
+              <p className="text-2xs text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
                 {shieldPillars.nextVaccine
                   ? shieldPillars.vaccineDays === 0
                     ? (isEn ? 'Scheduled for today!' : '¡Aplicación programada hoy!')
@@ -190,7 +190,7 @@ export const BiologicalShieldRadar: React.FC<BiologicalShieldRadarProps> = ({
               <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800">
                 <ShieldCheck className="w-4 h-4" />
               </div>
-              <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800">
+              <span className="text-2xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800">
                 {shieldPillars.fleaDays !== null
                   ? shieldPillars.fleaDays < 0
                     ? (isEn ? `Overdue (${Math.abs(shieldPillars.fleaDays)}d)` : `Vencido (${Math.abs(shieldPillars.fleaDays)}d)`)
@@ -202,15 +202,15 @@ export const BiologicalShieldRadar: React.FC<BiologicalShieldRadarProps> = ({
             </div>
 
             <div>
-              <span className="text-[10px] font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
+              <span className="text-2xs font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
                 {isEn ? 'FLEA & TICK PROTECTION' : 'PROTECCIÓN CONTRA PULGAS Y GARRAPATAS'}
               </span>
-              <p className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm mt-0.5 truncate">
+              <p className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm mt-0.5 break-words">
                 {shieldPillars.nextFlea
                   ? shieldPillars.nextFlea.name
                   : (isEn ? 'Ectoparasite Shield' : 'Barrera Ectoparasitaria')}
               </p>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
+              <p className="text-2xs text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
                 {shieldPillars.nextFlea
                   ? (isEn ? `Date: ${formatDisplayDate(shieldPillars.nextFlea.dueDate)}` : `Fecha: ${formatDisplayDate(shieldPillars.nextFlea.dueDate)}`)
                   : (isEn ? 'Preventive cycle every 30 days' : 'Ciclo preventivo cada 30 días')}
@@ -224,7 +224,7 @@ export const BiologicalShieldRadar: React.FC<BiologicalShieldRadarProps> = ({
               <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200/60 dark:border-blue-800">
                 <Pill className="w-4 h-4" />
               </div>
-              <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800">
+              <span className="text-2xs font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800">
                 {shieldPillars.dewormDays !== null
                   ? shieldPillars.dewormDays < 0
                     ? (isEn ? `Overdue (${Math.abs(shieldPillars.dewormDays)}d)` : `Vencido (${Math.abs(shieldPillars.dewormDays)}d)`)
@@ -236,15 +236,15 @@ export const BiologicalShieldRadar: React.FC<BiologicalShieldRadarProps> = ({
             </div>
 
             <div>
-              <span className="text-[10px] font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
+              <span className="text-2xs font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase block">
                 {isEn ? 'INTERNAL DEWORMING' : 'DESPARASITACIÓN INTERNA'}
               </span>
-              <p className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm mt-0.5 truncate">
+              <p className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm mt-0.5 break-words">
                 {shieldPillars.nextDeworm
                   ? shieldPillars.nextDeworm.name
                   : (isEn ? 'Gastrointestinal Control' : 'Control Gastrointestinal')}
               </p>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
+              <p className="text-2xs text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
                 {shieldPillars.nextDeworm
                   ? (isEn ? `Scheduled: ${formatDisplayDate(shieldPillars.nextDeworm.dueDate)}` : `Programado: ${formatDisplayDate(shieldPillars.nextDeworm.dueDate)}`)
                   : (isEn ? 'Oral protocol every 90 days' : 'Pauta oral cada 90 días')}

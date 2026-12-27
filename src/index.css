@@ -15,6 +15,24 @@
   --color-emerald-800: #086140;
   --color-emerald-900: #074f36;
   --color-emerald-950: #032c1e;
+
+  /* Grises de texto con contraste suficiente (WCAG AA) sobre blanco y sobre el fondo crema */
+  --color-stone-400: #746d67;
+  --color-stone-500: #67605a;
+
+  /* Escala de lectura: 13 px solo para etiquetas; 14-15 px para texto */
+  --text-2xs: 0.8125rem;
+  --text-2xs--line-height: 1.125rem;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+
+  /* Tamaños fijos del carnet imprimible y del panel interno */
+  --text-card-xs: 0.75rem;
+  --text-card-xs--line-height: 1rem;
+  --text-card-sm: 0.875rem;
+  --text-card-sm--line-height: 1.25rem;
 }
 
 /* Modo claro por defecto; .dark activa esquema oscuro abajo */
@@ -113,6 +131,8 @@ html {
 /* Reglas de Alto Contraste para Modo Oscuro en toda la plataforma */
 .dark {
   color-scheme: dark;
+  --color-stone-400: #b5afa9;
+  --color-stone-500: #a39c96;
 }
 
 .dark body {
@@ -151,7 +171,7 @@ html {
 }
 
 .dark .text-stone-400 {
-  color: #78716c !important; /* Más claro para mejor lectura */
+  color: #a8a29e !important; /* Más claro para mejor lectura */
 }
 
 .dark .border-stone-100,
@@ -322,4 +342,9 @@ html {
   .print-only {
     display: block !important;
   }
+}
+
+/* Los iconos conservan su tamaño cuando el texto de al lado ocupa mas lineas */
+.lucide {
+  flex-shrink: 0;
 }

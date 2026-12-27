@@ -215,7 +215,7 @@ export const TipsAndGuidesModule: React.FC = () => {
               <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder={isEn ? 'Search topics (tartar, bath, fleas, heat)...' : 'Buscar tema (sarro, baño, pulgas, calor)...'}
+                placeholder={isEn ? 'Search topic...' : 'Buscar tema...'}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-7 py-1.5 bg-white/80 dark:bg-stone-900/70 text-stone-900 dark:text-stone-100 border border-stone-200/90 dark:border-stone-700/80 rounded-xl text-xs font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
@@ -262,7 +262,7 @@ export const TipsAndGuidesModule: React.FC = () => {
               key={cat.id}
               type="button"
               onClick={() => handleSelectCategory(cat.id)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
+              className={`px-2.5 py-1 rounded-full text-2xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
                 selectedCategory === cat.id
                   ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-stone-900 dark:border-stone-100'
                   : 'bg-transparent text-stone-600 border-stone-200/90 hover:bg-stone-100/80 dark:text-stone-300 dark:border-stone-700/80 dark:hover:bg-stone-800/60'
@@ -285,7 +285,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                 🚨
               </div>
               <div className="space-y-0.5">
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                <span className="inline-flex items-center gap-1 text-2xs font-mono font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
                   <Flame className="w-3 h-3 text-rose-600" />
                   {isEn ? 'Clinical Protocol • Life-Threatening' : 'Protocolo Clínico • Riesgo Vital'}
                 </span>
@@ -294,7 +294,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                     ? 'How to act during Heatstroke? (Temperature > 104°F)'
                     : '¿Cómo actuar ante un Golpe de Calor? (Temperatura > 40°C)'}
                 </h3>
-                <p className="text-[11px] text-stone-600 dark:text-stone-300">
+                <p className="text-2xs text-stone-600 dark:text-stone-300">
                   {isEn
                     ? 'Mandatory cooling rescue sequence while heading to emergency veterinary care.'
                     : 'Secuencia obligatoria de rescate térmico mientras te diriges a urgencias veterinarias.'}
@@ -306,12 +306,12 @@ export const TipsAndGuidesModule: React.FC = () => {
           {/* 5 pasos en flujo editorial limpio */}
           <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-y-3 lg:gap-y-0 lg:divide-x divide-rose-200/70 dark:divide-rose-900/40 text-xs">
             <li className="flex items-start gap-2.5 lg:flex-col lg:gap-1.5 lg:pr-3">
-              <span className="w-6 h-6 rounded-full bg-rose-600 text-white font-extrabold flex items-center justify-center text-[11px] shrink-0">1</span>
+              <span className="w-6 h-6 rounded-full bg-rose-600 text-white font-extrabold flex items-center justify-center text-2xs shrink-0">1</span>
               <div className="min-w-0">
                 <strong className="block text-stone-900 dark:text-stone-100 font-bold text-xs leading-tight">
                   {isEn ? 'Immediate Shade' : 'Sombra Inmediata'}
                 </strong>
-                <p className="text-stone-600 dark:text-stone-400 text-[11px] leading-snug mt-0.5">
+                <p className="text-stone-600 dark:text-stone-400 text-2xs leading-snug mt-0.5">
                   {isEn
                     ? 'Move out of sunlight to a ventilated or air-conditioned area.'
                     : 'Retirar del sol a un área ventilada o climatizada.'}
@@ -320,12 +320,12 @@ export const TipsAndGuidesModule: React.FC = () => {
             </li>
 
             <li className="flex items-start gap-2.5 lg:flex-col lg:gap-1.5 lg:px-3">
-              <span className="w-6 h-6 rounded-full bg-rose-600 text-white font-extrabold flex items-center justify-center text-[11px] shrink-0">2</span>
+              <span className="w-6 h-6 rounded-full bg-rose-600 text-white font-extrabold flex items-center justify-center text-2xs shrink-0">2</span>
               <div className="min-w-0">
                 <strong className="block text-stone-900 dark:text-stone-100 font-bold text-xs leading-tight">
                   {isEn ? 'Cool Water' : 'Agua Fresca'}
                 </strong>
-                <p className="text-stone-600 dark:text-stone-400 text-[11px] leading-snug mt-0.5">
+                <p className="text-stone-600 dark:text-stone-400 text-2xs leading-snug mt-0.5">
                   {isEn ? (
                     <>Wet neck, armpits, and groin. <strong className="text-rose-800 dark:text-rose-300">NEVER use ice!</strong> Causes shock.</>
                   ) : (
@@ -336,12 +336,12 @@ export const TipsAndGuidesModule: React.FC = () => {
             </li>
 
             <li className="flex items-start gap-2.5 lg:flex-col lg:gap-1.5 lg:px-3">
-              <span className="w-6 h-6 rounded-full bg-rose-600 text-white font-extrabold flex items-center justify-center text-[11px] shrink-0">3</span>
+              <span className="w-6 h-6 rounded-full bg-rose-600 text-white font-extrabold flex items-center justify-center text-2xs shrink-0">3</span>
               <div className="min-w-0">
                 <strong className="block text-stone-900 dark:text-stone-100 font-bold text-xs leading-tight">
                   {isEn ? 'Ventilation' : 'Ventilación'}
                 </strong>
-                <p className="text-stone-600 dark:text-stone-400 text-[11px] leading-snug mt-0.5">
+                <p className="text-stone-600 dark:text-stone-400 text-2xs leading-snug mt-0.5">
                   {isEn
                     ? 'Apply damp towels and fan continuously to dissipate heat.'
                     : 'Colocar toalla húmeda y abanicar para disipar calor.'}
@@ -350,12 +350,12 @@ export const TipsAndGuidesModule: React.FC = () => {
             </li>
 
             <li className="flex items-start gap-2.5 lg:flex-col lg:gap-1.5 lg:px-3">
-              <span className="w-6 h-6 rounded-full bg-rose-600 text-white font-extrabold flex items-center justify-center text-[11px] shrink-0">4</span>
+              <span className="w-6 h-6 rounded-full bg-rose-600 text-white font-extrabold flex items-center justify-center text-2xs shrink-0">4</span>
               <div className="min-w-0">
                 <strong className="block text-stone-900 dark:text-stone-100 font-bold text-xs leading-tight">
                   {isEn ? 'Light Hydration' : 'Hidratación Leve'}
                 </strong>
-                <p className="text-stone-600 dark:text-stone-400 text-[11px] leading-snug mt-0.5">
+                <p className="text-stone-600 dark:text-stone-400 text-2xs leading-snug mt-0.5">
                   {isEn
                     ? 'Offer small sips only if swallowing voluntarily. Do not force.'
                     : 'Sorbos pequeños si traga voluntariamente. No forzar.'}
@@ -364,12 +364,12 @@ export const TipsAndGuidesModule: React.FC = () => {
             </li>
 
             <li className="flex items-start gap-2.5 lg:flex-col lg:gap-1.5 lg:pl-3">
-              <span className="w-6 h-6 rounded-full bg-rose-700 text-white font-extrabold flex items-center justify-center text-[11px] shrink-0">5</span>
+              <span className="w-6 h-6 rounded-full bg-rose-700 text-white font-extrabold flex items-center justify-center text-2xs shrink-0">5</span>
               <div className="min-w-0">
                 <strong className="block text-rose-900 dark:text-rose-200 font-bold text-xs leading-tight">
                   {isEn ? 'Urgent Transport' : 'Traslado Urgente'}
                 </strong>
-                <p className="text-stone-600 dark:text-stone-400 text-[11px] leading-snug mt-0.5">
+                <p className="text-stone-600 dark:text-stone-400 text-2xs leading-snug mt-0.5">
                   {isEn
                     ? 'Drive to the emergency vet hospital with the car A/C running.'
                     : 'Llevar al hospital veterinario con auto climatizado.'}
@@ -381,7 +381,7 @@ export const TipsAndGuidesModule: React.FC = () => {
           {/* Alerta Toxicológica sin caja blanca */}
           <div className="pt-3 border-t border-rose-200/70 dark:border-rose-900/40 flex items-start gap-2.5 text-xs">
             <Pill className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-            <p className="text-[11px] leading-relaxed text-stone-700 dark:text-stone-300">
+            <p className="text-2xs leading-relaxed text-stone-700 dark:text-stone-300">
               {isEn ? (
                 <>
                   <strong className="text-rose-900 dark:text-rose-200 font-bold">CRITICAL TOXICOLOGY ALERT:</strong> Never give acetaminophen (Tylenol), ibuprofen, or human aspirin to your dog or cat. Even tiny doses can cause fatal liver or kidney failure. If ingestion is suspected, seek emergency vet care immediately.
@@ -426,10 +426,10 @@ export const TipsAndGuidesModule: React.FC = () => {
                     </div>
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${guide.badgeColor}`}>
+                        <span className={`text-2xs font-extrabold px-2 py-0.5 rounded-md border ${guide.badgeColor}`}>
                           {guide.badge}
                         </span>
-                        <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 inline-flex items-center gap-1">
+                        <span className="text-2xs font-medium text-stone-500 dark:text-stone-400 inline-flex items-center gap-1">
                           <Clock className="w-3 h-3 text-stone-400" />
                           <strong className="font-semibold text-stone-700 dark:text-stone-200">{guide.frequency}</strong>
                         </span>
@@ -466,7 +466,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                               {isEn ? `Canine Protocol • ${petName}` : `Protocolo Canino • ${petName}`}
                             </h4>
                           </div>
-                          <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 px-2.5 py-0.5 rounded-full">
+                          <span className="text-2xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 px-2.5 py-0.5 rounded-full">
                             {guide.dogSpecific.frequency}
                           </span>
                         </div>
@@ -474,7 +474,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
                           {/* Productos */}
                           <div className="md:col-span-4 space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 block">
+                            <span className="text-2xs font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 block">
                               {isEn ? 'Recommended Products' : '¿Qué productos usar?'}
                             </span>
                             <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300">
@@ -489,20 +489,20 @@ export const TipsAndGuidesModule: React.FC = () => {
 
                           {/* Paso a paso */}
                           <div className="md:col-span-5 md:border-l md:border-stone-900/8 dark:md:border-white/10 md:pl-5 space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                            <span className="text-2xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                               {isEn ? 'Step-by-Step Application' : 'Paso a Paso de Aplicación'}
                             </span>
                             <ol className="divide-y divide-stone-900/6 dark:divide-white/8">
                               {guide.dogSpecific.steps.map((step, idx) => (
                                 <li key={idx} className="py-2 first:pt-0 last:pb-0 flex items-start gap-2.5">
-                                  <span className="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                                  <span className="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 text-2xs font-black flex items-center justify-center shrink-0 mt-0.5">
                                     {idx + 1}
                                   </span>
                                   <div className="min-w-0">
                                     <strong className="text-stone-900 dark:text-stone-100 font-bold block text-xs font-heading leading-snug">
                                       {step.title}
                                     </strong>
-                                    <p className="text-stone-600 dark:text-stone-400 text-[11px] leading-relaxed mt-0.5">
+                                    <p className="text-stone-600 dark:text-stone-400 text-2xs leading-relaxed mt-0.5">
                                       {step.desc}
                                     </p>
                                   </div>
@@ -513,11 +513,11 @@ export const TipsAndGuidesModule: React.FC = () => {
 
                           {/* Nunca hacer */}
                           <div className="md:col-span-3 border-l-2 border-rose-500/80 pl-3.5 space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                            <span className="text-2xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1">
                               <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                               {isEn ? 'Never do this' : 'Lo que NUNCA hacer'}
                             </span>
-                            <ul className="space-y-1.5 text-[11px] text-rose-950/90 dark:text-rose-200/90 leading-snug">
+                            <ul className="space-y-1.5 text-2xs text-rose-950/90 dark:text-rose-200/90 leading-snug">
                               {guide.dogSpecific.donts.map((d, idx) => (
                                 <li key={idx} className="flex items-start gap-1.5">
                                   <span className="text-rose-500 font-bold leading-snug">•</span>
@@ -539,7 +539,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                               {isEn ? 'Feline Protocol' : 'Protocolo Felino'}
                             </h4>
                           </div>
-                          <span className="text-[11px] font-bold text-indigo-800 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/60 px-2.5 py-0.5 rounded-full">
+                          <span className="text-2xs font-bold text-indigo-800 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/60 px-2.5 py-0.5 rounded-full">
                             {guide.catSpecific.frequency}
                           </span>
                         </div>
@@ -547,7 +547,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
                           {/* Productos */}
                           <div className="md:col-span-4 space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 block">
+                            <span className="text-2xs font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 block">
                               {isEn ? 'Recommended Products' : '¿Qué productos usar?'}
                             </span>
                             <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300">
@@ -562,20 +562,20 @@ export const TipsAndGuidesModule: React.FC = () => {
 
                           {/* Paso a paso */}
                           <div className="md:col-span-5 md:border-l md:border-stone-900/8 dark:md:border-white/10 md:pl-5 space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                            <span className="text-2xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                               {isEn ? 'Step-by-Step Application' : 'Paso a Paso de Aplicación'}
                             </span>
                             <ol className="divide-y divide-stone-900/6 dark:divide-white/8">
                               {guide.catSpecific.steps.map((step, idx) => (
                                 <li key={idx} className="py-2 first:pt-0 last:pb-0 flex items-start gap-2.5">
-                                  <span className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-300 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                                  <span className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-300 text-2xs font-black flex items-center justify-center shrink-0 mt-0.5">
                                     {idx + 1}
                                   </span>
                                   <div className="min-w-0">
                                     <strong className="text-stone-900 dark:text-stone-100 font-bold block text-xs font-heading leading-snug">
                                       {step.title}
                                     </strong>
-                                    <p className="text-stone-600 dark:text-stone-400 text-[11px] leading-relaxed mt-0.5">
+                                    <p className="text-stone-600 dark:text-stone-400 text-2xs leading-relaxed mt-0.5">
                                       {step.desc}
                                     </p>
                                   </div>
@@ -586,11 +586,11 @@ export const TipsAndGuidesModule: React.FC = () => {
 
                           {/* Nunca hacer */}
                           <div className="md:col-span-3 border-l-2 border-rose-500/80 pl-3.5 space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                            <span className="text-2xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1">
                               <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                               {isEn ? 'Never do this' : 'Lo que NUNCA hacer'}
                             </span>
-                            <ul className="space-y-1.5 text-[11px] text-rose-950/90 dark:text-rose-200/90 leading-snug">
+                            <ul className="space-y-1.5 text-2xs text-rose-950/90 dark:text-rose-200/90 leading-snug">
                               {guide.catSpecific.donts.map((d, idx) => (
                                 <li key={idx} className="flex items-start gap-1.5">
                                   <span className="text-rose-500 font-bold leading-snug">•</span>
@@ -611,7 +611,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                             <strong className="text-stone-900 dark:text-stone-100 font-bold block text-xs">
                               {takeaway.title}
                             </strong>
-                            <p className="text-stone-500 dark:text-stone-400 text-[11px] leading-relaxed">
+                            <p className="text-stone-500 dark:text-stone-400 text-2xs leading-relaxed">
                               {takeaway.desc}
                             </p>
                           </div>
@@ -658,7 +658,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                 </p>
               </div>
             </div>
-            <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200/80 dark:border-stone-700 shrink-0">
+            <span className="text-2xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200/80 dark:border-stone-700 shrink-0">
               AAFCO • FEDIAF
             </span>
           </div>
@@ -690,7 +690,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                         {isLabelGuide ? '🏷️' : '🛡️'}
                       </div>
                       <div className="space-y-0.5">
-                        <span className={`text-[10px] font-black uppercase tracking-wider ${
+                        <span className={`text-2xs font-black uppercase tracking-wider ${
                           isLabelGuide
                             ? 'text-emerald-700 dark:text-emerald-400'
                             : 'text-amber-700 dark:text-amber-400'
@@ -710,7 +710,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                     <ol className="divide-y divide-stone-900/6 dark:divide-white/8">
                       {guide.keyPoints.map((point, index) => (
                         <li key={index} className="py-2.5 first:pt-1 last:pb-0 flex items-start gap-2.5">
-                          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5 ${
+                          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-2xs font-black shrink-0 mt-0.5 ${
                             isLabelGuide
                               ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300'
                               : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
@@ -721,7 +721,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                             <strong className="text-xs font-bold text-stone-900 dark:text-stone-100 font-heading block leading-snug">
                               {point.title}
                             </strong>
-                            <p className="text-[11px] text-stone-600 dark:text-stone-400 leading-relaxed mt-0.5">
+                            <p className="text-2xs text-stone-600 dark:text-stone-400 leading-relaxed mt-0.5">
                               {point.desc}
                             </p>
                           </div>
@@ -731,7 +731,7 @@ export const TipsAndGuidesModule: React.FC = () => {
                   </div>
 
                   {guide.warningNote && (
-                    <div className="border-l-2 border-amber-500 pl-3 py-1 flex items-start gap-2 text-[11px] text-amber-950 dark:text-amber-200 leading-relaxed">
+                    <div className="border-l-2 border-amber-500 pl-3 py-1 flex items-start gap-2 text-2xs text-amber-950 dark:text-amber-200 leading-relaxed">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                       <span>
                         <strong className="font-bold">{isEn ? 'Prevention Guideline:' : 'Pauta de Prevención:'}</strong>{' '}

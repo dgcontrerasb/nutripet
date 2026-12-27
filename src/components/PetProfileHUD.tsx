@@ -117,27 +117,27 @@ export const PetProfileHUD: React.FC<Props> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap">
-          <span className="font-heading font-bold text-sm text-stone-900 dark:text-stone-100 truncate max-w-[110px] sm:max-w-[160px]">
+          <span className="font-heading font-bold text-sm text-stone-900 dark:text-stone-100 break-words max-w-[110px] sm:max-w-[160px]">
             {profile.name || (isEn ? 'My Pet' : 'Mi Mascota')}
           </span>
 
           {isDemoPet && (
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 shrink-0">
+            <span className="text-2xs font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 shrink-0">
               {isEn ? 'Demo' : 'Ejemplo'}
             </span>
           )}
 
           <span className="hidden md:inline text-xs text-stone-400 dark:text-stone-600">·</span>
-          <span className="hidden md:inline text-xs text-stone-500 dark:text-stone-400 truncate max-w-[180px]">
+          <span className="hidden md:inline text-xs text-stone-500 dark:text-stone-400 break-words max-w-[180px]">
             {breedDisplayName}
           </span>
 
-          <span className="text-xs text-stone-300 dark:text-stone-700">·</span>
-          <span className="text-xs font-bold text-stone-800 dark:text-stone-200 font-tabular shrink-0">
+          <span className="hidden sm:inline text-xs text-stone-300 dark:text-stone-700">·</span>
+          <span className="text-xs font-bold text-stone-800 dark:text-stone-200 font-tabular shrink-0 whitespace-nowrap">
             {currentWeightDisplay} {wUnit}
           </span>
 
-          <span className={`hidden sm:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${conditionMeta.pill}`}>
+          <span className={`hidden sm:inline-flex text-2xs font-bold px-2 py-0.5 rounded-full border shrink-0 ${conditionMeta.pill}`}>
             {conditionMeta.label}
           </span>
         </div>

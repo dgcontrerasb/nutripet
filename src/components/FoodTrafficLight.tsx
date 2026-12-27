@@ -203,8 +203,8 @@ export const FoodTrafficLight: React.FC = () => {
               }}
               placeholder={
                 isEn
-                  ? `Search food for ${petName} (chocolate, grape, apple...)`
-                  : `Buscar alimento para ${petName} (chocolate, uva, manzana...)`
+                  ? 'Search food...'
+                  : 'Buscar alimento...'
               }
               className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-stone-900/12 dark:border-white/12 bg-white dark:bg-[#161e19] text-stone-900 dark:text-stone-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 placeholder:text-stone-400 shadow-2xs transition-colors"
             />
@@ -230,12 +230,12 @@ export const FoodTrafficLight: React.FC = () => {
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 border ${
                 foodFilter === 'all'
-                  ? 'bg-[#143826] text-white border-[#143826] dark:bg-emerald-600 dark:border-emerald-600 shadow-2xs'
+                  ? 'bg-[#143826] text-white border-[#143826] dark:bg-emerald-700 dark:border-emerald-700 shadow-2xs'
                   : 'bg-white dark:bg-[#161e19] text-stone-600 dark:text-stone-300 border-stone-900/10 dark:border-white/10 hover:border-stone-900/20'
               }`}
             >
               <span>{isEn ? 'All' : 'Todos'}</span>
-              <span className="opacity-75 font-mono text-[10px] font-tabular">{counts.all}</span>
+              <span className="opacity-75 font-mono text-2xs font-tabular">{counts.all}</span>
             </button>
 
             <button
@@ -252,7 +252,7 @@ export const FoodTrafficLight: React.FC = () => {
             >
               <AlertOctagon className="w-3.5 h-3.5 shrink-0" />
               <span>{isEn ? 'Lethal' : 'Mortales'}</span>
-              <span className="opacity-75 font-mono text-[10px] font-tabular">{counts.mortal}</span>
+              <span className="opacity-75 font-mono text-2xs font-tabular">{counts.mortal}</span>
             </button>
 
             <button
@@ -269,7 +269,7 @@ export const FoodTrafficLight: React.FC = () => {
             >
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>{isEn ? 'Caution' : 'Precaución'}</span>
-              <span className="opacity-75 font-mono text-[10px] font-tabular">{counts.danger}</span>
+              <span className="opacity-75 font-mono text-2xs font-tabular">{counts.danger}</span>
             </button>
 
             <button
@@ -286,12 +286,12 @@ export const FoodTrafficLight: React.FC = () => {
             >
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>{isEn ? 'Safe' : 'Seguros'}</span>
-              <span className="opacity-75 font-mono text-[10px] font-tabular">{counts.superfood}</span>
+              <span className="opacity-75 font-mono text-2xs font-tabular">{counts.superfood}</span>
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+        <div className="flex items-center justify-between text-2xs text-stone-500 dark:text-stone-400">
           <span>
             {isEn
               ? `Showing ${visibleFoods.length} of ${filteredFoods.length} items for ${petName} (${petType === 'dog' ? 'Dog' : 'Cat'})`
@@ -312,12 +312,12 @@ export const FoodTrafficLight: React.FC = () => {
               <div className="flex items-center gap-2.5 px-1">
                 <div className={`inline-flex items-center gap-1.5 shrink-0 ${section.headerTint}`}>
                   {getCategoryMeta(section.key).icon}
-                  <h2 className="text-[11px] font-mono font-bold uppercase tracking-wider">
+                  <h2 className="text-2xs font-mono font-bold uppercase tracking-wider">
                     {section.title}
                   </h2>
                 </div>
                 <div className="h-px flex-1 bg-stone-900/8 dark:bg-white/10" aria-hidden="true" />
-                <span className="text-[10.5px] font-mono font-bold text-stone-400 dark:text-stone-500 font-tabular shrink-0">
+                <span className="text-2xs font-mono font-bold text-stone-400 dark:text-stone-500 font-tabular shrink-0">
                   {section.items.length}
                 </span>
               </div>
@@ -366,13 +366,13 @@ export const FoodTrafficLight: React.FC = () => {
                                 {food.name}
                               </span>
                               {speciesOnlyLabel && (
-                                <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+                                <span className="text-2xs font-mono font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
                                   · {speciesOnlyLabel}
                                 </span>
                               )}
                             </div>
                             {!isRowOpen && (
-                              <p className="text-xs text-stone-500 dark:text-stone-400 line-clamp-1 mt-0.5">
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                                 {food.why}
                               </p>
                             )}
@@ -381,7 +381,7 @@ export const FoodTrafficLight: React.FC = () => {
 
                         <div className="flex items-center gap-2.5 shrink-0">
                           <span
-                            className={`hidden sm:inline-flex items-center text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}`}
+                            className={`hidden sm:inline-flex items-center text-2xs font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}`}
                           >
                             {food.dangerLevel}
                           </span>
@@ -397,26 +397,26 @@ export const FoodTrafficLight: React.FC = () => {
                         <div className="px-4 sm:px-5 pb-4 pt-1 sm:pl-[68px] space-y-3 animate-fade-in">
                           {/* En móvil mostramos la píldora de nivel aquí */}
                           <span
-                            className={`sm:hidden inline-flex items-center text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}`}
+                            className={`sm:hidden inline-flex items-center text-2xs font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}`}
                           >
                             {food.dangerLevel}
                           </span>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                             <div className="space-y-1">
-                              <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                              <span className="block text-2xs font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                                 {isEn ? 'Clinical reason' : 'Motivo clínico'}
                               </span>
-                              <p className="text-xs sm:text-[13px] text-stone-800 dark:text-stone-200 leading-relaxed">
+                              <p className="text-xs text-stone-800 dark:text-stone-200 leading-relaxed">
                                 {food.why}
                               </p>
                             </div>
 
                             <div className="space-y-1 sm:border-l sm:border-stone-900/10 sm:dark:border-white/10 sm:pl-6">
-                              <span className={`block text-[10px] font-mono font-bold uppercase tracking-wider ${meta.levelText}`}>
+                              <span className={`block text-2xs font-mono font-bold uppercase tracking-wider ${meta.levelText}`}>
                                 {meta.secondLabel}
                               </span>
-                              <p className="text-xs sm:text-[13px] text-stone-800 dark:text-stone-200 leading-relaxed">
+                              <p className="text-xs text-stone-800 dark:text-stone-200 leading-relaxed">
                                 {food.symptoms}
                               </p>
                             </div>

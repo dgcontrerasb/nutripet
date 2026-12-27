@@ -97,7 +97,7 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
 
               {/* Títulos */}
               <div>
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-2xs font-extrabold uppercase tracking-wider mb-2">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
                   {isEn ? 'NutriPet Pro Free Trial' : 'Prueba Gratuita NutriPet Pro'}
                 </span>
@@ -163,7 +163,7 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
                   type="button"
                   onClick={handleGoogleLogin}
                   disabled={isLoggingIn}
-                  className="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-75"
+                  className="w-full py-3.5 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-75"
                 >
                   {isLoggingIn ? (
                     <>
@@ -207,7 +207,7 @@ export const RegistrationLockModal: React.FC<RegistrationLockModalProps> = ({ fo
               </div>
 
               {/* Pie de confianza */}
-              <div className="pt-3 border-t border-stone-100 flex items-center justify-center gap-4 text-[11px] text-stone-500">
+              <div className="pt-3 border-t border-stone-100 flex items-center justify-center gap-4 text-2xs text-stone-500">
                 <span className="flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> {isEn ? 'No Credit Card' : 'Sin Tarjeta de Crédito'}
                 </span>

@@ -153,7 +153,7 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
             <h3 className="font-editorial text-base sm:text-lg font-medium text-stone-900 dark:text-stone-100 leading-tight">
               {isEn ? 'Weight Control & Healthy Goal' : 'Control de Peso & Meta Saludable'}
             </h3>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="text-2xs text-stone-500 dark:text-stone-400">
               {isEn
                 ? `Biometric tracking and guidance for ${petName}`
                 : `Evolución biométrica y acompañamiento para ${petName}`}
@@ -236,7 +236,7 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
           <div className="flex justify-end">
             <button
               type="submit"
-              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-2xs cursor-pointer"
+              className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs shadow-2xs cursor-pointer"
             >
               {isEn ? 'Save Weight' : 'Guardar Peso'}
             </button>
@@ -338,7 +338,7 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
             )}
           </p>
 
-          <p className="text-[10px] text-stone-500 dark:text-stone-400 italic">
+          <p className="text-2xs text-stone-500 dark:text-stone-400 italic">
             {isEn ? '⚖️ FEDIAF guideline estimate.' : '⚖️ Estimación orientativa FEDIAF.'}
           </p>
         </div>
@@ -399,7 +399,7 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
                     const data = payload[0].payload;
                     return (
                       <div className="bg-stone-900 text-white p-2 rounded-xl shadow-lg border border-stone-700 text-xs space-y-0.5">
-                        <span className="font-extrabold text-stone-200 block border-b border-stone-700 pb-0.5 text-[11px]">
+                        <span className="font-extrabold text-stone-200 block border-b border-stone-700 pb-0.5 text-2xs">
                           📅 {data.date}
                         </span>
                         <div className="flex justify-between gap-3 pt-0.5">
@@ -446,7 +446,7 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
       {/* Historial de Pesajes en Filas Editoriales Compactas */}
       <div className="pt-2.5 border-t border-stone-900/8 dark:border-white/10 space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-mono font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+          <span className="text-2xs font-mono font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
             {isEn ? `Weigh-In History (${sortedWeightLogs.length})` : `Historial de Pesajes (${sortedWeightLogs.length})`}
           </span>
         </div>
@@ -463,11 +463,11 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
               >
                 {/* Fecha + nota opcional */}
                 <div className="min-w-0 flex-1">
-                  <span className="text-[11px] font-mono text-stone-600 dark:text-stone-300 font-medium block leading-tight">
+                  <span className="text-2xs font-mono text-stone-600 dark:text-stone-300 font-medium block leading-tight">
                     {formatDisplayDate(log.date)}
                   </span>
                   {log.notes && (
-                    <span className="text-[10px] text-stone-400 dark:text-stone-500 truncate italic block leading-snug">
+                    <span className="text-2xs text-stone-400 dark:text-stone-500 break-words italic block leading-snug">
                       {log.notes}
                     </span>
                   )}
@@ -477,21 +477,21 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-sm font-black text-stone-900 dark:text-stone-100 font-tabular min-w-[3.75rem] text-right">
                     {displayWeightValue(log.weightKg, lang)}{' '}
-                    <span className="text-[11px] font-bold text-stone-400">{unit}</span>
+                    <span className="text-2xs font-bold text-stone-400">{unit}</span>
                   </span>
 
                   <div className="w-[4.5rem] flex justify-end">
                     {log.diff === null ? (
-                      <span className="text-[10px] font-medium text-stone-400 bg-stone-100/80 dark:bg-stone-800/70 px-1.5 py-0.5 rounded-md font-tabular">
+                      <span className="text-2xs font-medium text-stone-400 bg-stone-100/80 dark:bg-stone-800/70 px-1.5 py-0.5 rounded-md font-tabular">
                         {isEn ? 'Initial' : 'Inicial'}
                       </span>
                     ) : log.diff < 0 ? (
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 px-1.5 py-0.5 rounded-md font-tabular">
+                      <span className="text-2xs font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 px-1.5 py-0.5 rounded-md font-tabular">
                         ↓ {Math.abs(log.diff)} {unit}
                       </span>
                     ) : log.diff > 0 ? (
                       <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md font-tabular ${
+                        className={`text-2xs font-bold px-1.5 py-0.5 rounded-md font-tabular ${
                           log.weightKg > effectiveIdealWeight
                             ? 'text-amber-700 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300'
                             : 'text-stone-700 bg-stone-100 dark:bg-stone-800 dark:text-stone-300'
@@ -500,7 +500,7 @@ export const WeightControlSection: React.FC<WeightControlSectionProps> = ({
                         ↑ +{log.diff} {unit}
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold text-stone-500 bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded-md font-tabular">
+                      <span className="text-2xs font-bold text-stone-500 bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded-md font-tabular">
                         {isEn ? '= Stable' : '= Estable'}
                       </span>
                     )}

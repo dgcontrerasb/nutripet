@@ -813,7 +813,7 @@ export default function App() {
             <div className="flex items-center gap-2.5 min-w-0">
               <NutriPetLogo size="sm" />
               <span className="hidden sm:inline text-stone-300 dark:text-stone-700">·</span>
-              <span className="hidden sm:inline text-xs font-medium text-stone-500 dark:text-stone-400 truncate">
+              <span className="hidden sm:inline text-xs font-medium text-stone-500 dark:text-stone-400 break-words">
                 {isEn ? 'Pet Nutrition & Wellness' : 'Nutrición y Bienestar Animal'}
               </span>
             </div>
@@ -886,7 +886,7 @@ export default function App() {
           <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80 space-y-2">
             <nav
               aria-label={isEn ? 'Legal links' : 'Enlaces legales'}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-stone-500 dark:text-stone-400"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs font-medium text-stone-500 dark:text-stone-400"
             >
               <Link
                 to={isEn ? '/privacy' : '/privacidad'}
@@ -925,7 +925,7 @@ export default function App() {
               </a>
             </nav>
 
-            <p className="text-[10.5px] text-stone-500 dark:text-stone-400 leading-relaxed text-left">
+            <p className="text-2xs text-stone-500 dark:text-stone-400 leading-relaxed text-left">
               {isEn ? (
                 <>
                   <strong className="text-stone-600 dark:text-stone-300">Clinical Notice:</strong> Informational resource based on FEDIAF &amp; NRC guidelines. Does not constitute a veterinary diagnosis or prescription. If you notice any abnormality, consult a licensed veterinarian.

@@ -332,12 +332,12 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                     {activePet?.name || `${DEMO_PET_PROFILE.name} (${isEn ? 'sample' : 'ejemplo'})`}
                   </span>
                   {pets.length > 1 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-stone-200/80 dark:bg-stone-700 text-stone-600 dark:text-stone-300 text-[10px] font-bold">
+                    <span className="px-1.5 py-0.2 rounded-full bg-stone-200/80 dark:bg-stone-700 text-stone-600 dark:text-stone-300 text-2xs font-bold">
                       {pets.length}
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] font-semibold text-stone-500 dark:text-stone-400 hidden xs:inline truncate max-w-[130px] sm:max-w-[170px]">
+                <span className="text-2xs font-semibold text-stone-500 dark:text-stone-400 hidden xs:inline break-words max-w-[130px] sm:max-w-[170px]">
                   {activePet
                     ? `${activePet.type === 'dog' ? (isEn ? 'Dog' : 'Perro') : (isEn ? 'Cat' : 'Gato')} · ${formatWeight(activePet.weightKg, lang)}`
                     : (isEn ? 'Register a pet' : 'Registra una mascota')}
@@ -350,10 +350,10 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
             {isDropdownOpen && (
               <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl z-50 p-2 space-y-2 animate-fade-in ring-1 ring-black/5 dark:ring-white/10">
                 <div className="px-3 pt-2 pb-1.5 flex items-center justify-between border-b border-stone-100 dark:border-stone-800">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-stone-400 dark:text-stone-500">
+                  <span className="text-2xs font-black uppercase tracking-wider text-stone-400 dark:text-stone-500">
                     {isEn ? `Your Pets (${pets.length})` : `Tus Mascotas (${pets.length})`}
                   </span>
-                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="text-2xs font-bold text-emerald-700 dark:text-emerald-400">
                     {isEn ? 'Switch profile' : 'Cambiar perfil'}
                   </span>
                 </div>
@@ -393,16 +393,16 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
-                                <span className={`text-xs font-bold block truncate ${isActive ? 'text-emerald-950 dark:text-emerald-200 font-black' : 'text-stone-800 dark:text-stone-200'}`}>
+                                <span className={`text-xs font-bold block break-words ${isActive ? 'text-emerald-950 dark:text-emerald-200 font-black' : 'text-stone-800 dark:text-stone-200'}`}>
                                   {pet.name}
                                 </span>
                                 {isActive && (
-                                  <span className="flex items-center gap-0.5 text-[9px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-900/60 px-1.5 py-0.2 rounded-full shrink-0">
+                                  <span className="flex items-center gap-0.5 text-2xs font-black text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-900/60 px-1.5 py-0.2 rounded-full shrink-0">
                                     <Check className="w-2.5 h-2.5" /> {isEn ? 'Active' : 'Activa'}
                                   </span>
                                 )}
                               </div>
-                              <span className="text-[10px] text-stone-500 dark:text-stone-400 block truncate">
+                              <span className="text-2xs text-stone-500 dark:text-stone-400 block break-words">
                                 {breed} · {formatWeight(pet.weightKg, lang)}
                               </span>
                             </div>
@@ -556,12 +556,12 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                       </div>
                       <div className="min-w-0 flex-1">
                         {user.displayName && (
-                          <p className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
+                          <p className="text-xs font-bold text-stone-900 dark:text-stone-100 break-words">
                             {user.displayName}
                           </p>
                         )}
                         {user.email && (
-                          <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                          <p className="text-2xs text-stone-500 dark:text-stone-400 break-words">
                             {user.email}
                           </p>
                         )}
@@ -571,7 +571,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
 
                   {/* Sección Preferencias */}
                   <div className="space-y-0.5">
-                    <p className="px-2.5 pt-0.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+                    <p className="px-2.5 pt-0.5 pb-1 text-2xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500">
                       {isEn ? 'Preferences' : 'Preferencias'}
                     </p>
 
@@ -594,7 +594,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                             : <Moon className="w-4 h-4 text-stone-500 dark:text-stone-400" />}
                           {isEn ? 'Appearance' : 'Apariencia'}
                         </span>
-                        <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                        <span className="text-2xs font-medium text-stone-500 dark:text-stone-400">
                           {darkMode ? (isEn ? 'Dark' : 'Oscuro') : (isEn ? 'Light' : 'Claro')}
                         </span>
                       </button>
@@ -625,7 +625,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                           <Crown className="w-4 h-4 text-amber-500" />
                           <span>{isEn ? 'My Plan' : 'Mi plan'}</span>
                         </span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                        <span className="text-2xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                           {isPro ? 'PRO' : trialDaysRemaining > 0 ? `${trialDaysRemaining}d` : 'Free'}
                         </span>
                       </button>
@@ -817,7 +817,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 <button
                   type="submit"
                   disabled={isCreatingPet}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50 flex items-center gap-2"
+                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold disabled:opacity-50 flex items-center gap-2"
                 >
                   {isCreatingPet ? (
                     <>
@@ -886,7 +886,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>{isEn ? 'Records warning' : 'Advertencia sobre el historial'}</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
+              <p className="text-2xs leading-relaxed text-amber-800 dark:text-amber-300">
                 {isEn ? (
                   <>Deleting <strong>{petToDelete.name}</strong>’s profile will permanently remove their medical records, vaccination history, weight logs, and calculated portions.</>
                 ) : (

@@ -257,12 +257,12 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
             <h3 className="text-xs font-bold uppercase tracking-wider text-stone-900 dark:text-stone-100 font-mono">
               {isEn ? 'Health & Activity' : 'Salud & Actividad'}
             </h3>
-            <p className="text-[10px] text-stone-500 dark:text-stone-400">
+            <p className="text-2xs text-stone-500 dark:text-stone-400">
               {isEn ? 'Continuous clinical tracking' : 'Monitoreo clínico continuo'}
             </p>
           </div>
         </div>
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200/80 dark:border-stone-700">
+        <span className="shrink-0 whitespace-nowrap text-2xs font-mono px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200/80 dark:border-stone-700">
           {timelineEvents.length} {isEn ? (timelineEvents.length === 1 ? 'event' : 'events') : (timelineEvents.length === 1 ? 'evento' : 'eventos')}
         </span>
       </div>
@@ -280,7 +280,7 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
       {/* Comparativa Rápida de Peso (fila dividida limpia sin sub-cajas) */}
       <div className="grid grid-cols-2 divide-x divide-stone-900/10 dark:divide-white/10 py-2 border-y border-stone-900/8 dark:border-white/10 text-center">
         <div className="pr-2">
-          <span className="text-[9px] uppercase tracking-wider font-mono text-stone-500 dark:text-stone-400 block">
+          <span className="text-2xs uppercase tracking-wider font-mono text-stone-500 dark:text-stone-400 block">
             {isEn ? 'Target Weight' : 'Peso Meta'}
           </span>
           <span className="text-xs font-bold font-tabular text-stone-800 dark:text-stone-200">
@@ -288,7 +288,7 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
           </span>
         </div>
         <div className="pl-2">
-          <span className="text-[9px] uppercase tracking-wider font-mono text-stone-500 dark:text-stone-400 block">
+          <span className="text-2xs uppercase tracking-wider font-mono text-stone-500 dark:text-stone-400 block">
             {isEn ? 'Difference' : 'Diferencia'}
           </span>
           <span className={`text-xs font-bold font-tabular ${
@@ -306,12 +306,12 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
       {/* Timeline Vertical de Eventos (lista limpia sin card-in-card, 4 por defecto) */}
       <div className="space-y-2.5 pt-1">
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 font-mono uppercase text-[10px] tracking-wider text-stone-500 dark:text-stone-400">
+          <span className="flex items-center gap-1.5 font-mono uppercase text-2xs tracking-wider text-stone-500 dark:text-stone-400">
             <Clock className="w-3 h-3" />
             {isEn ? 'Timeline' : 'Línea de Tiempo'}
           </span>
           {timelineEvents.length > 0 && (
-            <span className="text-[10px] text-stone-500 dark:text-stone-400 font-mono">
+            <span className="text-2xs text-stone-500 dark:text-stone-400 font-mono">
               {isEn ? 'Recent' : 'Recientes'}
             </span>
           )}
@@ -325,7 +325,7 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
             <p className="text-xs font-medium text-stone-700 dark:text-stone-300">
               {isEn ? 'No events logged yet' : 'Sin eventos registrados'}
             </p>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">
+            <p className="text-2xs text-stone-500 dark:text-stone-400 leading-snug">
               {isEn
                 ? 'Vet visits, vaccines, and weigh-ins you add will sync here.'
                 : 'Las consultas, vacunas y pesajes que agregues se sincronizarán aquí.'}
@@ -347,18 +347,18 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
                   {/* Fila limpia de hito clínico */}
                   <div className="space-y-0.5">
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className={`text-[8.5px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${event.badgeClass}`}>
+                      <span className={`text-2xs font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${event.badgeClass}`}>
                         {event.badgeText}
                       </span>
-                      <span className="text-[10px] font-tabular text-stone-500 dark:text-stone-400">
+                      <span className="text-2xs font-tabular text-stone-500 dark:text-stone-400">
                         {formatDate(event.date, lang)}
                       </span>
                     </div>
-                    <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 truncate">
+                    <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 break-words">
                       {event.title}
                     </p>
                     {event.subtitle && (
-                      <p className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1">
+                      <p className="text-2xs text-stone-500 dark:text-stone-400">
                         {event.subtitle}
                       </p>
                     )}
@@ -371,7 +371,7 @@ export const PetHealthTimeline: React.FC<PetHealthTimelineProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAllEvents((prev) => !prev)}
-                className="w-full text-center text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline py-1 cursor-pointer"
+                className="w-full text-center text-2xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline py-1 cursor-pointer"
               >
                 {showAllEvents
                   ? (isEn ? 'Show fewer events' : 'Ver menos eventos')

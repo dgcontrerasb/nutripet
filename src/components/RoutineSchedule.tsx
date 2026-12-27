@@ -505,7 +505,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
       {/* Cabecera editorial abierta + barra de acciones */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-stone-900/10 dark:border-white/10 print:hidden">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-[#143826] dark:text-emerald-400 font-bold mb-1">
+          <div className="flex items-center gap-2 text-2xs font-mono uppercase tracking-[0.14em] text-[#143826] dark:text-emerald-400 font-bold mb-1">
             <span>🗓️</span>
             <span>{isEn ? 'Daily Habit Planner' : 'Organizador de Rutina'}</span>
             <span className="text-stone-300 dark:text-stone-700">·</span>
@@ -567,7 +567,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
             <form onSubmit={handleAdd} className="bg-stone-50 dark:bg-stone-800/60 p-3 sm:p-4 rounded-xl border border-stone-200 dark:border-stone-700 space-y-2.5 no-print animate-fade-in print:hidden">
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <div>
-                  <label className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-300 block mb-1">
+                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
                     {isEn ? 'Category' : 'Categoría'}
                   </label>
                   <select
@@ -582,7 +582,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-300 block mb-1">
+                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
                     {isEn ? 'Time' : 'Hora'}
                   </label>
                   <input
@@ -594,7 +594,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-300 block mb-1">
+                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
                     {isEn ? 'Activity or Meal *' : 'Actividad o Toma *'}
                   </label>
                   <input
@@ -620,7 +620,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                           }
                           setNewActivity(cur);
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[9.5px] font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-2xs font-bold cursor-pointer"
                       >
                         <Sparkles className="w-3 h-3 text-emerald-600" />
                         <span>{isEn ? `Insert ${mealPortionStr}` : `Insertar ${mealPortionStr}`}</span>
@@ -629,7 +629,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   )}
                 </div>
                 <div>
-                  <label className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-300 block mb-1">
+                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
                     {isEn ? 'Short notes' : 'Notas breves'}
                   </label>
                   <input
@@ -678,7 +678,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <div>
-                  <label className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-300 block mb-1">
+                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
                     {isEn ? 'Category' : 'Categoría'}
                   </label>
                   <select
@@ -693,7 +693,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-300 block mb-1">
+                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
                     {isEn ? 'Time' : 'Hora'}
                   </label>
                   <input
@@ -706,7 +706,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-300 block mb-1">
+                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
                     {isEn ? 'Activity or Meal *' : 'Actividad o Toma *'}
                   </label>
                   <input
@@ -732,7 +732,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                           }
                           setEditingItem({ ...editingItem, activity: cur });
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[9.5px] font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-2xs font-bold cursor-pointer"
                       >
                         <Sparkles className="w-3 h-3 text-emerald-600" />
                         <span>{isEn ? `Insert ${mealPortionStr}` : `Insertar ${mealPortionStr}`}</span>
@@ -741,7 +741,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   )}
                 </div>
                 <div>
-                  <label className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-300 block mb-1">
+                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
                     {isEn ? 'Short notes' : 'Notas breves'}
                   </label>
                   <input
@@ -778,7 +778,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
             <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 rounded-xl p-3 text-xs shadow-3xs animate-fade-in print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-start sm:items-center gap-2">
                 <span className="text-sm shrink-0">⚠️</span>
-                <p className="text-amber-900 dark:text-amber-200 leading-snug font-medium text-[11px] sm:text-xs">
+                <p className="text-amber-900 dark:text-amber-200 leading-snug font-medium text-2xs sm:text-xs">
                   {isEn ? (
                     <>Meal portions are outdated (calculated: <strong className="font-extrabold text-amber-950 dark:text-amber-100">{mealPortionStr}</strong> per meal).</>
                   ) : (
@@ -789,7 +789,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
               <button
                 type="button"
                 onClick={handleUpdateAllFoodGrams}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shadow-3xs active:scale-95 transition-all cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-2xs shadow-3xs active:scale-95 transition-all cursor-pointer shrink-0"
               >
                 <Sparkles className="w-3 h-3" />
                 <span>{isEn ? `Update to ${mealPortionStr}` : `Actualizar a ${mealPortionStr}`}</span>
@@ -845,15 +845,15 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-[11px] font-tabular font-extrabold px-2 py-0.5 rounded-md shrink-0 print:bg-transparent print:px-0 print:text-black ${meta.timeClass}`}>
+                        <span className={`text-2xs font-tabular font-extrabold px-2 py-0.5 rounded-md shrink-0 print:bg-transparent print:px-0 print:text-black ${meta.timeClass}`}>
                           {item.time}
                         </span>
-                        <span className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate">
+                        <span className="text-sm font-bold text-stone-900 dark:text-stone-100 break-words">
                           {item.activity}
                         </span>
                       </div>
                       {item.notes && (
-                        <p className="text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                        <p className="text-xs text-stone-500 dark:text-stone-400 break-words mt-0.5">
                           {item.notes}
                         </p>
                       )}
@@ -878,14 +878,14 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                             handleDelete(item.id);
                             setConfirmDeleteId(null);
                           }}
-                          className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[10px] font-bold cursor-pointer"
+                          className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-2xs font-bold cursor-pointer"
                         >
                           {isEn ? 'Yes' : 'Sí'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded text-[10px] font-bold cursor-pointer"
+                          className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded text-2xs font-bold cursor-pointer"
                         >
                           No
                         </button>
@@ -930,7 +930,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
               <BookOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               {isEn ? 'Clinical Guide & Pacing' : 'Guía Clínica & Pautas'}
             </h4>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">
+            <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">
               FEDIAF / NRC
             </span>
           </div>
@@ -943,13 +943,13 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   🥣
                 </span>
                 <div className="min-w-0">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
+                  <span className="text-2xs font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
                     {isEn ? 'Per Meal' : 'Por Toma'}
                   </span>
                   <div className="text-lg font-black text-stone-900 dark:text-stone-100 font-tabular leading-tight mt-0.5">
                     {mealPortionVal} <span className="text-xs font-semibold text-stone-400">{pUnit}</span>
                   </div>
-                  <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold block">
+                  <span className="text-2xs text-emerald-700 dark:text-emerald-400 font-semibold block">
                     {isEn ? `${result.mealsPerDay} meals/day` : `${result.mealsPerDay} tomas/día`}
                   </span>
                 </div>
@@ -960,13 +960,13 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   💧
                 </span>
                 <div className="min-w-0">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
+                  <span className="text-2xs font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
                     {isEn ? 'Water Goal' : 'Agua Diaria'}
                   </span>
                   <div className="text-lg font-black text-stone-900 dark:text-stone-100 font-tabular leading-tight mt-0.5">
                     {waterRange.text} <span className="text-xs font-semibold text-stone-400">{waterRange.unit}</span>
                   </div>
-                  <span className="text-[11px] text-sky-700 dark:text-sky-400 font-semibold flex items-center gap-0.5">
+                  <span className="text-2xs text-sky-700 dark:text-sky-400 font-semibold flex items-center gap-0.5">
                     <Droplets className="w-3 h-3 shrink-0" />
                     {isEn ? '~1 fl oz/lb' : '50-60 ml/kg'}
                   </span>
@@ -1037,7 +1037,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
                   {isEn ? 'Hygiene & Coat Protocol' : 'Higiene & Manto'}
                 </span>
               </div>
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300">
+              <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300">
                 {profile.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino')}
               </span>
             </div>
@@ -1065,7 +1065,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
               </li>
             </ul>
 
-            <p className="text-[11px] text-teal-700 dark:text-teal-400 font-medium pt-0.5">
+            <p className="text-2xs text-teal-700 dark:text-teal-400 font-medium pt-0.5">
               {isEn
                 ? '💡 Link grooming days in Vaccines & Alerts for automatic reminders.'
                 : '💡 Vincula los días de aseo en Vacunas & Alertas para recibir recordatorios.'}

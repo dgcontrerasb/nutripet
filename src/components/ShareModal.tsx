@@ -123,7 +123,7 @@ ${qrLink}
           <button
             type="button"
             onClick={handleWhatsAppShare}
-            className="w-full py-3.5 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md shadow-[#25D366]/20 transition-all cursor-pointer active:scale-98"
+            className="w-full py-3.5 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-[#062b17] font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md shadow-[#25D366]/20 transition-all cursor-pointer active:scale-98"
           >
             <MessageCircle className="w-5 h-5 fill-current" />
             <span>{isEn ? 'Send via WhatsApp' : 'Enviar por WhatsApp'}</span>
@@ -155,7 +155,7 @@ ${qrLink}
           </button>
         </div>
 
-        <p className="text-[11px] text-center text-stone-400 pt-1">
+        <p className="text-2xs text-center text-stone-400 pt-1">
           {isEn
             ? '🐾 The digital QR passport allows anyone to securely access your pet’s emergency details.'
             : '🐾 El pasaporte digital QR permite a cualquier persona acceder de forma segura a los datos de emergencia de tu mascota.'}

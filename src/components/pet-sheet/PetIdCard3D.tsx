@@ -131,7 +131,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
           >
             {/* Badge Centrado */}
             <div className="flex justify-center">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-card-xs font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>{isEn ? '🏅 Official Clinical ID Card' : '🏅 Credencial Clínica Oficial'}</span>
               </span>
@@ -151,13 +151,13 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
                 <h2 className="font-editorial text-2xl font-semibold text-stone-900 dark:text-stone-100 leading-tight">
                   {formData.name}
                 </h2>
-                <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <p className="text-card-xs font-bold text-emerald-800 dark:text-emerald-300">
                   {fullBreedName}
                 </p>
               </div>
 
               <div className="flex items-center justify-center gap-1.5 flex-wrap pt-0.5">
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                <span className="text-card-xs font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
                   {formData.type === 'dog'
                     ? (isEn ? '🐶 Canine' : '🐶 Canino')
                     : (isEn ? '🐱 Feline' : '🐱 Felino')}{' '}
@@ -167,7 +167,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
                     : (isEn ? 'Male ♂️' : 'Macho ♂️')}
                 </span>
                 {weightStatus && (
-                  <span className={`text-[9.5px] font-extrabold px-2 py-0.5 rounded-full border ${weightStatus.color}`}>
+                  <span className={`text-card-xs font-extrabold px-2 py-0.5 rounded-full border ${weightStatus.color}`}>
                     {weightStatus.label}
                   </span>
                 )}
@@ -177,28 +177,28 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
             {/* 4 Atributos Oficiales en Cuadrícula Compacta */}
             <div className="grid grid-cols-2 gap-2 text-left pt-1">
               <div className="p-2 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
+                <span className="text-card-xs font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
                   {isEn ? 'Age' : 'Edad'}
                 </span>
-                <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 truncate">
+                <span className="text-card-xs font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 break-words">
                   {autoAge || (isEn ? `${formData.ageMonths} ${formData.ageMonths === 1 ? 'month' : 'months'}` : `${formData.ageMonths} meses`)}
                 </span>
-                <span className="text-[9.5px] text-stone-400 block truncate">
+                <span className="text-card-xs text-stone-400 block break-words">
                   {isEn ? 'DOB:' : 'Nac:'} {formData.birthDate || 'N/A'}
                 </span>
               </div>
 
               <div className="p-2 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
+                <span className="text-card-xs font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
                   {isEn ? 'Weight / Goal' : 'Peso / Meta'}
                 </span>
-                <span className="text-sm font-black font-tabular text-stone-900 dark:text-stone-100 block mt-0.5 truncate">
+                <span className="text-card-sm font-black font-tabular text-stone-900 dark:text-stone-100 block mt-0.5 break-words">
                   {formatWeight(formData.weightKg, lang)}{' '}
-                  <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                  <span className="text-card-xs font-semibold text-stone-500 dark:text-stone-400">
                     / {formatWeight(effectiveIdealWeight, lang)}
                   </span>
                 </span>
-                <span className="text-[9.5px] text-stone-400 block truncate">
+                <span className="text-card-xs text-stone-400 block break-words">
                   {formData.neutered
                     ? (isEn ? '✅ Spayed/Neutered' : '✅ Esterilizado')
                     : (isEn ? 'Not neutered' : 'Sin esterilizar')}
@@ -206,27 +206,27 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
               </div>
 
               <div className="p-2 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
+                <span className="text-card-xs font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
                   Microchip ISO
                 </span>
-                <span className="text-xs font-mono font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 truncate">
+                <span className="text-card-xs font-mono font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 break-words">
                   {formData.microchip || (isEn ? 'Unregistered' : 'Sin registro')}
                 </span>
-                <span className="text-[9.5px] text-stone-400 block truncate">
+                <span className="text-card-xs text-stone-400 block break-words">
                   {isEn ? 'Official ID' : 'ID Oficial'}
                 </span>
               </div>
 
               <div className="p-2 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
+                <span className="text-card-xs font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
                   {isEn ? 'Veterinarian' : 'Veterinario'}
                 </span>
-                <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 truncate">
+                <span className="text-card-xs font-extrabold text-stone-900 dark:text-stone-100 block mt-0.5 break-words">
                   {vetName}
                 </span>
                 <a
                   href={`tel:${vetPhone}`}
-                  className="text-[9.5px] font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-0.5 truncate"
+                  className="text-card-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-0.5 break-words"
                 >
                   <Phone className="w-2.5 h-2.5 shrink-0" /> {vetPhone}
                 </a>
@@ -238,7 +238,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFlipped(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 font-bold text-[11px] transition-all cursor-pointer active:scale-95"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 font-bold text-card-xs transition-all cursor-pointer active:scale-95"
               >
                 <RotateCw className="w-3 h-3 text-rose-600" />
                 <span>{isEn ? '🔄 Flip to SOS Card' : '🔄 Girar Ficha SOS'}</span>
@@ -250,7 +250,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
               <button
                 type="button"
                 onClick={onOpenExportModal}
-                className="flex-1 bg-[#143826] hover:bg-[#1a4a32] text-white py-2 px-3 rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                className="flex-1 bg-[#143826] hover:bg-[#1a4a32] text-white py-2 px-3 rounded-xl text-card-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
               >
                 <QrCode className="w-3.5 h-3.5 shrink-0" />
                 <span>{isEn ? 'View QR Card' : 'Ver Ficha QR'}</span>
@@ -259,7 +259,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
               <button
                 type="button"
                 onClick={() => isDemo ? window.dispatchEvent(new Event('nutripet_open_add_pet')) : onStartEdit()}
-                className="bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 py-2 px-3 rounded-xl text-xs font-bold border border-stone-200 dark:border-stone-700 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shrink-0"
+                className="bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 py-2 px-3 rounded-xl text-card-xs font-bold border border-stone-200 dark:border-stone-700 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shrink-0"
               >
                 <Edit3 className="w-3.5 h-3.5 shrink-0" />
                 <span>{isDemo ? (isEn ? 'Register my pet' : 'Registrar mi mascota') : (isEn ? 'Edit' : 'Editar')}</span>
@@ -275,7 +275,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
           >
             {/* Título Superior */}
             <div className="text-center pb-1 border-b border-stone-100 dark:border-stone-800">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-900/60 text-[10px] font-mono font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-900/60 text-card-xs font-mono font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
                 <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />
                 <span>{isEn ? `SOS CARD MODE • ${formData.name}` : `MODO FICHA SOS • ${formData.name}`}</span>
               </span>
@@ -284,16 +284,16 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
             {/* Llamada Directa Veterinario */}
             <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-emerald-200/80 dark:border-emerald-800/60 space-y-1.5 text-left">
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 block">
+                <span className="text-card-xs font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 block">
                   {isEn ? '🩺 Veterinarian' : '🩺 Veterinario'}
                 </span>
-                <p className="text-xs font-extrabold text-stone-900 dark:text-stone-100 truncate">
+                <p className="text-card-xs font-extrabold text-stone-900 dark:text-stone-100 break-words">
                   {vetName}
                 </p>
               </div>
               <a
                 href={`tel:${vetPhone}`}
-                className="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-tabular font-extrabold text-xs sm:text-[13px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                className="w-full py-1.5 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-tabular font-extrabold text-card-xs sm:text-[13px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
               >
                 <Phone className="w-3.5 h-3.5" />
                 <span>{isEn ? `Call (${vetPhone})` : `Llamar (${vetPhone})`}</span>
@@ -303,16 +303,16 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
             {/* Llamada Directa Tutor */}
             <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-900/50 border border-emerald-200/80 dark:border-emerald-800/60 space-y-1.5 text-left">
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 block">
+                <span className="text-card-xs font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 block">
                   {isEn ? '👤 Responsible Owner' : '👤 Tutor Responsable'}
                 </span>
-                <p className="text-xs font-extrabold text-stone-900 dark:text-stone-100 truncate">
+                <p className="text-card-xs font-extrabold text-stone-900 dark:text-stone-100 break-words">
                   {ownerName}
                 </p>
               </div>
               <a
                 href={`tel:${ownerPhone}`}
-                className="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-tabular font-extrabold text-xs sm:text-[13px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                className="w-full py-1.5 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-tabular font-extrabold text-card-xs sm:text-[13px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
               >
                 <Phone className="w-3.5 h-3.5" />
                 <span>{isEn ? `Call Owner (${ownerPhone})` : `Llamar Tutor (${ownerPhone})`}</span>
@@ -321,13 +321,13 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
 
             {/* Alerta Médica Alergia */}
             <div className="p-2.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/70 text-left space-y-0.5">
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-600 text-white text-[8.5px] font-black uppercase">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-600 text-white text-card-xs font-black uppercase">
                 {isEn ? 'Medical Alert' : 'Alerta Médica'}
               </span>
-              <p className="text-xs font-black text-rose-950 dark:text-rose-200">
+              <p className="text-card-xs font-black text-rose-950 dark:text-rose-200">
                 {isEn ? `Allergy: ${allergyText}` : `Alergia: ${allergyText}`}
               </p>
-              <p className="text-[10px] text-rose-800 dark:text-rose-300 leading-tight">
+              <p className="text-card-xs text-rose-800 dark:text-rose-300 leading-tight">
                 {emergencyContactText
                   ? (isEn ? `Backup contact: ${emergencyContactText}` : `Contacto respaldo: ${emergencyContactText}`)
                   : (isEn ? 'Avoid feeding this protein' : 'Evitar suministrar esta proteína')}
@@ -336,7 +336,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
 
             {/* Mini QR de Emergencia */}
             <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-900/40 border border-stone-200/80 dark:border-stone-800">
-              <div className="text-left text-[10px] text-stone-500">
+              <div className="text-left text-card-xs text-stone-500">
                 <span className="font-bold text-stone-800 dark:text-stone-200 block">
                   {isEn ? 'SOS QR Passport' : 'Pasaporte QR SOS'}
                 </span>
@@ -360,7 +360,7 @@ export const PetIdCard3D: React.FC<PetIdCard3DProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFlipped(false)}
-                className="w-full py-1.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                className="w-full py-1.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-bold text-card-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               >
                 <RotateCw className="w-3 h-3 text-emerald-600" />
                 <span>{isEn ? 'Back to ID Card' : 'Volver a Credencial'}</span>

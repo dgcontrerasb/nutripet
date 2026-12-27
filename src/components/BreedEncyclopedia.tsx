@@ -84,7 +84,7 @@ export const BreedEncyclopedia: React.FC = () => {
 
       {/* 1. CABECERA EDITORIAL ABIERTA */}
       <header className="pb-5 border-b border-stone-900/10 dark:border-white/10 space-y-1 no-print">
-        <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-[#143826] dark:text-emerald-400 font-bold mb-1">
+        <div className="flex items-center gap-2 text-2xs font-mono uppercase tracking-[0.14em] text-[#143826] dark:text-emerald-400 font-bold mb-1">
           <span>🧬</span>
           <span>{isEn ? 'Breed Nutrition Reference' : 'Enciclopedia por Raza'}</span>
           <span className="text-stone-300 dark:text-stone-700">·</span>
@@ -127,12 +127,12 @@ export const BreedEncyclopedia: React.FC = () => {
           {/* Controles de filtro + buscador */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold">
+              <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold">
                 {isEn
                   ? `Directory (${filteredBreedsList.length})`
                   : `Directorio (${filteredBreedsList.length})`}
               </span>
-              <div className="flex items-center gap-1 text-[11px] font-bold">
+              <div className="flex items-center gap-1 text-2xs font-bold">
                 <button
                   type="button"
                   onClick={() => setBreedTypeFilter('all')}
@@ -177,7 +177,7 @@ export const BreedEncyclopedia: React.FC = () => {
                 type="text"
                 value={breedSearchQuery}
                 onChange={(e) => setBreedSearchQuery(e.target.value)}
-                placeholder={isEn ? 'Search breed or risk...' : 'Buscar raza o predisposición...'}
+                placeholder={isEn ? 'Search breed...' : 'Buscar raza...'}
                 className="w-full pl-9 pr-8 py-2 bg-white dark:bg-[#1a231d] text-stone-900 dark:text-stone-100 border border-stone-200 dark:border-stone-700/80 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
               />
               {breedSearchQuery && (
@@ -201,7 +201,7 @@ export const BreedEncyclopedia: React.FC = () => {
                 <p className="text-xs font-semibold text-stone-500 dark:text-stone-400">
                   {isEn ? 'No matching breeds found' : 'No se encontraron razas'}
                 </p>
-                <p className="text-[11px] text-stone-400">
+                <p className="text-2xs text-stone-400">
                   {isEn
                     ? 'Try another breed name or clear the filter.'
                     : 'Prueba con otro nombre o limpia el filtro.'}
@@ -236,7 +236,7 @@ export const BreedEncyclopedia: React.FC = () => {
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className={`text-xs sm:text-sm font-bold truncate block ${
+                          <span className={`text-xs sm:text-sm font-bold break-words block ${
                             isSelected
                               ? 'text-[#143826] dark:text-emerald-300'
                               : 'text-stone-900 dark:text-stone-100'
@@ -244,12 +244,12 @@ export const BreedEncyclopedia: React.FC = () => {
                             {b.name}
                           </span>
                           {isActivePetBreed && (
-                            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 shrink-0">
+                            <span className="text-2xs font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 shrink-0">
                               ★ {petName}
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
+                        <span className="text-2xs text-stone-500 dark:text-stone-400 block break-words">
                           {b.typicalWeight} · {getLocalizedSizeCategory(b.sizeCategory, lang)}
                         </span>
                       </div>
@@ -265,7 +265,7 @@ export const BreedEncyclopedia: React.FC = () => {
             )}
           </div>
 
-          <div className="pt-2 border-t border-stone-900/8 dark:border-white/10 text-[11px] text-stone-400 flex items-center justify-between">
+          <div className="pt-2 border-t border-stone-900/8 dark:border-white/10 text-2xs text-stone-400 flex items-center justify-between">
             <span>{isEn ? 'Susceptibility reference' : 'Consulta de susceptibilidad'}</span>
             <span className="font-mono text-emerald-700 dark:text-emerald-400 font-bold">FEDIAF</span>
           </div>
@@ -292,12 +292,12 @@ export const BreedEncyclopedia: React.FC = () => {
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 {isCurrentActivePet ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300">
+                  <span className="inline-flex items-center gap-1 text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300">
                     <Star className="w-3 h-3 fill-current" />
                     {isEn ? `${petName}'s Breed` : `Raza de ${petName}`}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  <span className="inline-flex items-center gap-1 text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                     <BookOpen className="w-3 h-3" />
                     {isEn ? 'Informational Reference' : 'Consulta Informativa'}
                   </span>
@@ -366,7 +366,7 @@ export const BreedEncyclopedia: React.FC = () => {
             {detailTab === 'health' && (
               <div className="space-y-5 animate-fade-in">
                 <div>
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 block mb-2.5">
+                  <span className="text-2xs font-mono font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 block mb-2.5">
                     {isEn
                       ? 'Recorded Genetic Susceptibility'
                       : 'Susceptibilidad Genética Registrada'}
@@ -386,7 +386,7 @@ export const BreedEncyclopedia: React.FC = () => {
                 </div>
 
                 <div className="border-l-2 border-emerald-500 pl-3.5 py-1 space-y-1">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <div className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                     <Info className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       {isEn ? 'Recommended Nutritional Focus' : 'Enfoque Nutricional Recomendado'}
@@ -419,7 +419,7 @@ export const BreedEncyclopedia: React.FC = () => {
                         <span className="text-base" aria-hidden="true">
                           {isSuperPremium ? '🏆' : '✨'}
                         </span>
-                        <span className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                        <span className={`text-2xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                           isSuperPremium
                             ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300'
                             : 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
@@ -477,7 +477,7 @@ export const BreedEncyclopedia: React.FC = () => {
           </div>
 
           {/* Descargo Médico al Pie (sin caja) */}
-          <p className="pt-4 border-t border-stone-900/8 dark:border-white/10 text-[11px] text-stone-500 dark:text-stone-400 italic leading-relaxed">
+          <p className="pt-4 border-t border-stone-900/8 dark:border-white/10 text-2xs text-stone-500 dark:text-stone-400 italic leading-relaxed">
             📌{' '}
             {isEn
               ? 'Informational sheet based on FEDIAF / NRC standards. Every pet should be evaluated individually during a veterinary consultation.'

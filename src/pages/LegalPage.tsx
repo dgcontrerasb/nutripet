@@ -111,7 +111,7 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
       {/* Contenido legal editorial */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         <div className="mb-6">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-800 dark:text-emerald-400">
+          <p className="text-2xs font-bold uppercase tracking-widest text-emerald-800 dark:text-emerald-400">
             {isEn ? 'Legal & Transparency · Global' : 'Marco Legal y Transparencia · Global'}
           </p>
           <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
@@ -501,7 +501,7 @@ export const LegalPage: React.FC<{ initialSection?: LegalSection }> = ({ initial
               <button
                 type="button"
                 onClick={openCookieSettings}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#143826] hover:bg-[#1a4932] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#143826] hover:bg-[#1a4932] dark:bg-emerald-700 dark:hover:bg-emerald-800 text-white transition-colors cursor-pointer shrink-0"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 {isEn ? 'Change cookie preferences' : 'Cambiar preferencias'}

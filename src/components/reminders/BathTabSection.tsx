@@ -66,7 +66,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
                 <Droplets className="w-5 h-5 text-emerald-300" />
               </span>
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300/90 block">
+                <span className="text-2xs font-mono font-bold uppercase tracking-wider text-emerald-300/90 block">
                   {isEn ? 'DERMATOLOGY & COAT' : 'DERMATOLOGÍA & MANTO'}
                 </span>
                 <h4 className="font-heading font-extrabold text-base sm:text-lg text-white">
@@ -77,7 +77,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
 
             <div className="flex flex-wrap gap-2.5 pt-1">
               <div className="bg-emerald-950/50 rounded-xl px-3 py-1.5 border border-emerald-500/20 text-xs">
-                <span className="text-emerald-200/80 block text-[10px] font-mono uppercase font-bold">
+                <span className="text-emerald-200/80 block text-2xs font-mono uppercase font-bold">
                   {isEn ? 'Last Bath' : 'Último Baño'}
                 </span>
                 <strong className="text-white font-extrabold text-xs">
@@ -92,7 +92,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
               </div>
 
               <div className="bg-emerald-950/50 rounded-xl px-3 py-1.5 border border-emerald-500/20 text-xs">
-                <span className="text-emerald-200/80 block text-[10px] font-mono uppercase font-bold">
+                <span className="text-emerald-200/80 block text-2xs font-mono uppercase font-bold">
                   {isEn ? 'Next Bath' : 'Próximo Baño'}
                 </span>
                 <strong className="text-amber-300 font-extrabold text-xs">
@@ -119,7 +119,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
 
       <div className="p-4 sm:p-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 shadow-2xs space-y-3">
         <div>
-          <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
+          <span className="text-2xs font-mono font-bold tracking-wider text-stone-400 uppercase block">
             {isEn ? 'QUICK GROOMING SCHEDULE' : 'AGENDA RÁPIDA DE PELUQUERÍA'}
           </span>
           <h5 className="text-xs font-extrabold text-stone-900 dark:text-stone-100 mt-0.5">
@@ -205,7 +205,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
         <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 p-4 sm:p-5 space-y-3.5 shadow-2xs">
           <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
             <div>
-              <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
+              <span className="text-2xs font-mono font-bold tracking-wider text-stone-400 uppercase block">
                 {isEn ? 'UPCOMING SCHEDULE' : 'AGENDA PRÓXIMA'}
               </span>
               <h5 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-sm">
@@ -248,7 +248,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
                           )}
                         </button>
                         <div>
-                          <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border bg-blue-50 text-blue-800 border-blue-200/90">
+                          <span className="text-2xs font-extrabold uppercase px-2 py-0.5 rounded-md border bg-blue-50 text-blue-800 border-blue-200/90">
                             {isEn ? '🛁 Bath' : '🛁 Baño'}
                           </span>
                           <h4 className={`font-heading font-black text-stone-900 dark:text-stone-100 text-sm mt-1 ${rem.completed ? 'line-through text-stone-400' : ''}`}>
@@ -256,7 +256,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
                           </h4>
                         </div>
                       </div>
-                      <span className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border ${urgency.color}`}>
+                      <span className={`text-2xs font-bold px-2.5 py-1 rounded-lg border ${urgency.color}`}>
                         {urgency.label}
                       </span>
                     </div>
@@ -283,14 +283,14 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
                                 onDeleteReminder(rem.id);
                                 setConfirmDeleteId(null);
                               }}
-                              className="px-2 py-0.5 bg-red-600 text-white rounded-md text-[10px] font-bold cursor-pointer"
+                              className="px-2 py-0.5 bg-red-600 text-white rounded-md text-2xs font-bold cursor-pointer"
                             >
                               {isEn ? 'Yes' : 'Sí'}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2 py-0.5 bg-stone-200 text-stone-700 rounded-md text-[10px] font-bold cursor-pointer"
+                              className="px-2 py-0.5 bg-stone-200 text-stone-700 rounded-md text-2xs font-bold cursor-pointer"
                             >
                               No
                             </button>
@@ -318,7 +318,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
         <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 p-4 sm:p-5 space-y-3.5 shadow-2xs">
           <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
             <div>
-              <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
+              <span className="text-2xs font-mono font-bold tracking-wider text-stone-400 uppercase block">
                 {isEn ? 'DERMATOLOGY LOG' : 'BITÁCORA DERMATOLÓGICA'}
               </span>
               <h5 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-sm">
@@ -353,7 +353,7 @@ export const BathTabSection: React.FC<BathTabSectionProps> = ({
                   <div key={log.id} className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-3">
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/80 uppercase">
+                        <span className="text-2xs font-extrabold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/80 uppercase">
                           {typeName}
                         </span>
                         <span className="text-xs font-mono font-bold text-stone-900 dark:text-stone-100">{formatDisplayDate(log.date)}</span>

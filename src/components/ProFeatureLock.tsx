@@ -61,7 +61,7 @@ export const ProFeatureLock: React.FC<ProFeatureLockProps> = ({
 
       {/* Título y Descripción */}
       <div className="max-w-lg mx-auto space-y-2 relative z-10">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 dark:bg-amber-400/10 text-amber-800 dark:text-amber-300 text-[10px] font-black uppercase tracking-wider border border-amber-500/30">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 dark:bg-amber-400/10 text-amber-800 dark:text-amber-300 text-2xs font-black uppercase tracking-wider border border-amber-500/30">
           <Crown className="w-3.5 h-3.5 text-amber-500" />
           <span>{isEn ? 'NutriPet Pro Exclusive Feature' : 'Función Exclusiva NutriPet Pro'}</span>
         </div>
@@ -79,7 +79,7 @@ export const ProFeatureLock: React.FC<ProFeatureLockProps> = ({
           {resolvedBenefits.map((benefit, idx) => (
             <span
               key={idx}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 text-[11px] sm:text-xs text-stone-700 dark:text-stone-300 shadow-2xs"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 text-2xs sm:text-xs text-stone-700 dark:text-stone-300 shadow-2xs"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>{benefit}</span>
@@ -98,7 +98,7 @@ export const ProFeatureLock: React.FC<ProFeatureLockProps> = ({
           <Sparkles className="w-4 h-4 text-amber-200 shrink-0" />
           <span>{resolvedCtaText}</span>
           <span className="inline-block w-1 h-1 rounded-full bg-amber-200/80" />
-          <span className="font-tabular font-medium text-amber-100 text-[11px] sm:text-xs">{resolvedPriceText}</span>
+          <span className="font-tabular font-medium text-amber-100 text-2xs sm:text-xs">{resolvedPriceText}</span>
         </button>
       </div>
     </div>

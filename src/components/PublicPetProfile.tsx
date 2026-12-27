@@ -91,10 +91,10 @@ export const PublicPetProfile: React.FC = () => {
             {errorText || (isEn ? 'This pet’s digital passport is not active or has been renewed.' : 'El pasaporte digital de esta mascota no se encuentra activo o ha sido renovado.')}
           </p>
           <div className="pt-2 border-t border-stone-100 dark:border-stone-800 text-left bg-stone-50 dark:bg-stone-850 p-3 rounded-xl space-y-1">
-            <span className="text-[10px] font-bold text-stone-500 uppercase block">
+            <span className="text-2xs font-bold text-stone-500 uppercase block">
               {isEn ? 'Are you the pet owner?' : '¿Eres el tutor de la mascota?'}
             </span>
-            <p className="text-[11px] text-stone-600 dark:text-stone-300">
+            <p className="text-2xs text-stone-600 dark:text-stone-300">
               {isEn ? (
                 <>Sign in to NutriPet and open <strong>Health ID & Medical Card</strong> to activate the public QR code or generate a new one with consent.</>
               ) : (
@@ -104,7 +104,7 @@ export const PublicPetProfile: React.FC = () => {
           </div>
           <Link 
             to={isEn ? '/en/portions' : '/'} 
-            className="inline-block w-full py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-xl text-xs transition-colors"
+            className="inline-block w-full py-3 bg-emerald-700 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors"
           >
             {isEn ? 'Go to NutriPet Home' : 'Ir a NutriPet Inicio'}
           </Link>
@@ -136,11 +136,11 @@ export const PublicPetProfile: React.FC = () => {
         <div className="p-4 sm:p-5 border-b border-dashed border-stone-200 dark:border-stone-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <NutriPetLogo size="xs" />
-            <span className="text-[9px] font-mono font-bold tracking-widest uppercase text-stone-400 dark:text-stone-500 bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded">
+            <span className="text-2xs font-mono font-bold tracking-widest uppercase text-stone-400 dark:text-stone-500 bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded">
               EMERGENCY ID
             </span>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 text-[10px] font-mono font-black uppercase tracking-wider flex items-center gap-1.5">
+          <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 text-2xs font-mono font-black uppercase tracking-wider flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             ID: #{card.publicToken ? card.publicToken.slice(0, 8).toUpperCase() : 'PASS-2026'}
           </span>
@@ -160,10 +160,10 @@ export const PublicPetProfile: React.FC = () => {
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="font-heading font-black text-2xl text-stone-900 dark:text-white leading-tight truncate">
+            <h1 className="font-heading font-black text-2xl text-stone-900 dark:text-white leading-tight break-words">
               {card.name}
             </h1>
-            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 truncate">
+            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 break-words">
               {card.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino')} • {card.breedName || (isEn ? 'Certified Breed' : 'Raza Certificada')}
             </p>
           </div>
@@ -172,7 +172,7 @@ export const PublicPetProfile: React.FC = () => {
         {/* C) Rejilla 2x2 de Datos Biométricos */}
         <div className="grid grid-cols-2 gap-2 px-4 sm:px-5 py-2">
           <div className="bg-stone-50 dark:bg-stone-850 p-2 rounded-xl text-center border border-stone-200/60 dark:border-stone-800">
-            <span className="text-[9px] font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
+            <span className="text-2xs font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
               {isEn ? 'CURRENT WEIGHT' : 'PESO ACTUAL'}
             </span>
             <span className="text-xs sm:text-sm font-extrabold text-stone-800 dark:text-stone-100 font-tabular mt-0.5 block">
@@ -181,16 +181,16 @@ export const PublicPetProfile: React.FC = () => {
           </div>
 
           <div className="bg-stone-50 dark:bg-stone-850 p-2 rounded-xl text-center border border-stone-200/60 dark:border-stone-800">
-            <span className="text-[9px] font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
+            <span className="text-2xs font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
               {isEn ? 'AGE / SEX' : 'EDAD / SEXO'}
             </span>
-            <span className="text-xs sm:text-sm font-extrabold text-stone-800 dark:text-stone-100 mt-0.5 block truncate">
+            <span className="text-xs sm:text-sm font-extrabold text-stone-800 dark:text-stone-100 mt-0.5 block break-words">
               {edad} · {sexo}
             </span>
           </div>
 
           <div className="bg-stone-50 dark:bg-stone-850 p-2 rounded-xl text-center border border-stone-200/60 dark:border-stone-800">
-            <span className="text-[9px] font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
+            <span className="text-2xs font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
               {isEn ? 'SPAYED / NEUTERED' : 'ESTERILIZADO'}
             </span>
             <span className="text-xs sm:text-sm font-extrabold text-stone-800 dark:text-stone-100 mt-0.5 block">
@@ -199,10 +199,10 @@ export const PublicPetProfile: React.FC = () => {
           </div>
 
           <div className="bg-stone-50 dark:bg-stone-850 p-2 rounded-xl text-center border border-stone-200/60 dark:border-stone-800">
-            <span className="text-[9px] font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
+            <span className="text-2xs font-mono font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
               MICROCHIP ISO
             </span>
-            <span className="text-xs sm:text-sm font-mono font-bold text-stone-800 dark:text-stone-100 mt-0.5 block truncate">
+            <span className="text-xs sm:text-sm font-mono font-bold text-stone-800 dark:text-stone-100 mt-0.5 block break-words">
               {microchip}
             </span>
           </div>
@@ -212,7 +212,7 @@ export const PublicPetProfile: React.FC = () => {
         {card.shareHealthEmergencyInfo && (card.allergies || card.knownDiseases) && (
           <div className="mx-4 sm:mx-5 my-2 p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/80 flex items-start gap-2.5">
             <span className="text-base shrink-0">⚠️</span>
-            <div className="text-[11px] leading-snug text-amber-950 dark:text-amber-200 font-medium">
+            <div className="text-2xs leading-snug text-amber-950 dark:text-amber-200 font-medium">
               <strong className="font-bold">{isEn ? 'Medical Alert:' : 'Alerta Médica:'}</strong>{' '}
               {[
                 card.allergies ? `${isEn ? 'Allergies' : 'Alergias'}: ${card.allergies}` : null,
@@ -278,7 +278,7 @@ export const PublicPetProfile: React.FC = () => {
                   </span>
                 </a>
               ) : (
-                <div className="py-2 px-3 rounded-xl bg-stone-50 dark:bg-stone-850 text-stone-600 dark:text-stone-400 text-[11px] text-center border border-stone-200/60 dark:border-stone-800">
+                <div className="py-2 px-3 rounded-xl bg-stone-50 dark:bg-stone-850 text-stone-600 dark:text-stone-400 text-2xs text-center border border-stone-200/60 dark:border-stone-800">
                   {isEn ? 'Attending Veterinarian' : 'Veterinario Tratante'}: {card.veterinarian}
                 </div>
               )}
@@ -287,7 +287,7 @@ export const PublicPetProfile: React.FC = () => {
         </div>
 
         {/* F) Pie de Tarjeta */}
-        <div className="px-4 pb-4 pt-2 text-center text-[9.5px] text-stone-400 dark:text-stone-500 border-t border-stone-100 dark:border-stone-800 leading-tight">
+        <div className="px-4 pb-4 pt-2 text-center text-2xs text-stone-400 dark:text-stone-500 border-t border-stone-100 dark:border-stone-800 leading-tight">
           {isEn
             ? 'Emergency Passport verified by NutriPet. Details authorized by the owner for rescue assistance.'
             : 'Pasaporte de Emergencia verificado por NutriPet. Datos autorizados por el tutor para fines de auxilio.'}
@@ -306,7 +306,7 @@ export const PublicPetProfile: React.FC = () => {
         <button
           type="button"
           onClick={() => setLang(isEn ? 'es' : 'en')}
-          className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-emerald-500 transition-colors cursor-pointer"
+          className="text-2xs font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-emerald-500 transition-colors cursor-pointer"
         >
           {isEn ? 'ES' : 'EN'}
         </button>

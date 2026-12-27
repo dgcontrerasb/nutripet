@@ -332,7 +332,7 @@ export const MedicalHistory: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveSubTab('records')}
-            className={`pb-2.5 -mb-px border-b-2 text-xs sm:text-[13px] transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            className={`pb-2.5 -mb-px border-b-2 text-xs transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeSubTab === 'records'
                 ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300 font-bold'
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium'
@@ -345,7 +345,7 @@ export const MedicalHistory: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveSubTab('weights')}
-            className={`pb-2.5 -mb-px border-b-2 text-xs sm:text-[13px] transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            className={`pb-2.5 -mb-px border-b-2 text-xs transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeSubTab === 'weights'
                 ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300 font-bold'
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium'
@@ -418,7 +418,7 @@ export const MedicalHistory: React.FC = () => {
                       key={f.id}
                       type="button"
                       onClick={() => setFilterType(f.id)}
-                      className={`shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                      className={`shrink-0 px-2.5 py-1 rounded-full text-2xs font-semibold transition-all cursor-pointer border flex items-center gap-1.5 ${
                         isSelected
                           ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100'
                           : 'bg-white/80 dark:bg-stone-900/60 text-stone-600 dark:text-stone-300 border-stone-200/80 dark:border-stone-800 hover:bg-white dark:hover:bg-stone-800'
@@ -426,7 +426,7 @@ export const MedicalHistory: React.FC = () => {
                     >
                       <span>{f.label}</span>
                       <span
-                        className={`text-[10px] font-mono font-bold leading-none ${
+                        className={`text-2xs font-mono font-bold leading-none ${
                           isSelected
                             ? 'text-white/75 dark:text-stone-900/70'
                             : 'text-stone-400 dark:text-stone-500'
@@ -447,7 +447,7 @@ export const MedicalHistory: React.FC = () => {
                   aria-label={isEn ? 'More filters' : 'Ver más filtros'}
                   className={`shrink-0 w-7 h-7 rounded-full border transition-all flex items-center justify-center ${
                     canScrollRight
-                      ? 'bg-white/95 dark:bg-stone-900/95 border-emerald-500/60 dark:border-emerald-600/60 text-[#143826] dark:text-emerald-400 hover:bg-[#143826] hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white cursor-pointer active:scale-90'
+                      ? 'bg-white/95 dark:bg-stone-900/95 border-emerald-500/60 dark:border-emerald-700/60 text-[#143826] dark:text-emerald-400 hover:bg-[#143826] hover:text-white dark:hover:bg-emerald-700 dark:hover:text-white cursor-pointer active:scale-90'
                       : 'bg-white/40 dark:bg-stone-900/40 border-stone-200/40 dark:border-stone-800/40 text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-30'
                   }`}
                   title={canScrollRight ? (isEn ? 'More filters' : 'Ver más filtros') : undefined}
@@ -504,14 +504,14 @@ export const MedicalHistory: React.FC = () => {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className={`text-[10.5px] font-bold uppercase tracking-wider ${badge.tag}`}>
+                              <span className={`text-2xs font-bold uppercase tracking-wider ${badge.tag}`}>
                                 {badge.label}
                               </span>
-                              <span className="text-[11px] font-mono text-stone-400 dark:text-stone-500">
+                              <span className="text-2xs font-mono text-stone-400 dark:text-stone-500">
                                 · {formatDisplayDate(record.date)}
                               </span>
                             </div>
-                            <h4 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-[14.5px] leading-snug break-words mt-0.5">
+                            <h4 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-sm leading-snug break-words mt-0.5">
                               {record.title}
                             </h4>
                           </div>
@@ -526,14 +526,14 @@ export const MedicalHistory: React.FC = () => {
                                       deleteMedicalRecord(record.id);
                                       setConfirmDeleteRecordId(null);
                                     }}
-                                    className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer"
+                                    className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-2xs font-bold cursor-pointer"
                                   >
                                     {isEn ? 'Delete' : 'Sí'}
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteRecordId(null)}
-                                    className="px-1.5 py-0.5 text-stone-600 dark:text-stone-300 rounded text-[11px] font-semibold cursor-pointer"
+                                    className="px-1.5 py-0.5 text-stone-600 dark:text-stone-300 rounded text-2xs font-semibold cursor-pointer"
                                   >
                                     No
                                   </button>
@@ -556,7 +556,7 @@ export const MedicalHistory: React.FC = () => {
                         {(record.veterinarian || record.diagnosis || record.notes) && (
                           <div className="space-y-1 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
                             {record.veterinarian && (
-                              <p className="truncate">
+                              <p className="break-words">
                                 <span className="font-semibold text-stone-400 dark:text-stone-500">
                                   {isEn ? 'Vet: ' : 'Vet: '}
                                 </span>
@@ -600,14 +600,14 @@ export const MedicalHistory: React.FC = () => {
                 <h3 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-base flex items-center gap-2 flex-wrap">
                   <span>{isEn ? `${pet.name}’s Weight History` : `Evolución del Peso de ${pet.name}`}</span>
                   {isDemo && (
-                    <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                    <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
                       {isEn ? 'Demo preview' : 'Vista de ejemplo'}
                     </span>
                   )}
                 </h3>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[10.5px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 hidden sm:inline">
+                <span className="text-2xs font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 hidden sm:inline">
                   {isEn ? 'Current' : 'Actual'}
                 </span>
                 <span className="text-sm font-black font-heading font-tabular text-[#143826] dark:text-emerald-400">
@@ -633,11 +633,11 @@ export const MedicalHistory: React.FC = () => {
                   return (
                     <div key={log.id} className="py-2.5 flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <span className="text-[11px] font-mono font-medium text-stone-500 dark:text-stone-400 block">
+                        <span className="text-2xs font-mono font-medium text-stone-500 dark:text-stone-400 block">
                           {formatDisplayDate(log.date)}
                         </span>
                         {log.notes && (
-                          <p className="text-xs text-stone-600 dark:text-stone-300 truncate mt-0.5">
+                          <p className="text-xs text-stone-600 dark:text-stone-300 break-words mt-0.5">
                             {log.notes}
                           </p>
                         )}
@@ -650,20 +650,20 @@ export const MedicalHistory: React.FC = () => {
 
                         {prevLog ? (
                           diff === 0 ? (
-                            <span className="text-[10.5px] font-semibold text-stone-400 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-full">
+                            <span className="text-2xs font-semibold text-stone-400 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-full">
                               {isEn ? '= Stable' : '= Estable'}
                             </span>
                           ) : diff > 0 ? (
-                            <span className="text-[10.5px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full font-tabular">
+                            <span className="text-2xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full font-tabular">
                               ↑ +{diff.toFixed(1)} {wUnit}
                             </span>
                           ) : (
-                            <span className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full font-tabular">
+                            <span className="text-2xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full font-tabular">
                               ↓ -{Math.abs(diff).toFixed(1)} {wUnit}
                             </span>
                           )
                         ) : (
-                          <span className="text-[10.5px] font-medium text-stone-400 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-full">
+                          <span className="text-2xs font-medium text-stone-400 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-full">
                             {isEn ? 'Initial' : 'Inicial'}
                           </span>
                         )}
@@ -677,14 +677,14 @@ export const MedicalHistory: React.FC = () => {
                                   deleteWeightLog(log.id);
                                   setConfirmDeleteWeightId(null);
                                 }}
-                                className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer"
+                                className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-2xs font-bold cursor-pointer"
                               >
                                 {isEn ? 'Yes' : 'Sí'}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteWeightId(null)}
-                                className="px-1.5 py-0.5 text-stone-600 dark:text-stone-300 rounded text-[11px] font-semibold cursor-pointer"
+                                className="px-1.5 py-0.5 text-stone-600 dark:text-stone-300 rounded text-2xs font-semibold cursor-pointer"
                               >
                                 No
                               </button>
@@ -812,7 +812,7 @@ export const MedicalHistory: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer shadow-2xs"
+                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-2xs"
                 >
                   {isEn ? 'Save Record' : 'Guardar en Expediente'}
                 </button>
@@ -891,7 +891,7 @@ export const MedicalHistory: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer shadow-2xs"
+                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-2xs"
                 >
                   {isEn ? 'Save Weight' : 'Guardar Peso'}
                 </button>

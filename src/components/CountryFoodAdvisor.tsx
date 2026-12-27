@@ -286,9 +286,9 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
               title={isEn ? 'Select your country or region' : 'Selecciona tu país'}
             >
               <CountryFlag code={effectiveCountry} />
-              <span className="sm:hidden font-mono text-[11px]">{effectiveCountry}</span>
+              <span className="sm:hidden font-mono text-2xs">{effectiveCountry}</span>
               <span className="hidden sm:inline truncate max-w-[160px]">{currentCountryObj.name}</span>
-              <span className="hidden sm:inline text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
+              <span className="hidden sm:inline text-2xs font-mono font-bold px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
                 {currentCountryObj.currency}
               </span>
               <ChevronDown
@@ -303,7 +303,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                 className="absolute right-0 top-full mt-1.5 w-60 sm:w-64 bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-700 rounded-2xl shadow-xl z-50 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-100 max-h-72 overflow-y-auto"
                 role="listbox"
               >
-                <div className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 border-b border-stone-100 dark:border-stone-800 mb-1">
+                <div className="px-2.5 py-1 text-2xs font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 border-b border-stone-100 dark:border-stone-800 mb-1">
                   {isEn ? 'Select your region' : 'Selecciona tu país'}
                 </div>
                 {availableCountries.map((country) => {
@@ -330,7 +330,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span
-                          className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                          className={`text-2xs font-mono font-bold px-1.5 py-0.5 rounded ${
                             isSelected
                               ? 'bg-white/15 text-emerald-100'
                               : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
@@ -359,8 +359,8 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={
                   isEn
-                    ? 'Search brand or protein...'
-                    : 'Buscar marca o proteína...'
+                    ? 'Search brand...'
+                    : 'Buscar marca...'
                 }
                 className="w-full h-9 pl-8 pr-7 bg-white/80 dark:bg-stone-900/70 border border-stone-200/90 dark:border-stone-700/80 rounded-xl text-xs font-medium text-stone-800 dark:text-stone-200 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-900 focus:ring-1 focus:ring-emerald-500 focus:outline-hidden transition-all"
               />
@@ -399,7 +399,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] sm:text-xs text-stone-500 dark:text-stone-400 leading-snug">
+            <span className="text-2xs sm:text-xs text-stone-500 dark:text-stone-400 leading-snug">
               {isEn
                 ? 'Clinical protocol for safely combining dry kibble with fresh/BARF food.'
                 : 'Protocolo clínico para combinar croquetas con comida natural o BARF.'}
@@ -562,7 +562,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                     <h2 className="text-sm sm:text-base font-heading font-extrabold text-stone-900 dark:text-stone-100 leading-snug">
                       {isEn ? 'The 4 Clinical Golden Rules' : 'Las 4 Reglas Clínicas de Oro'}
                     </h2>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
+                    <span className="text-2xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
                       {isEn ? 'Timing, Ratios & Toppers' : 'Horarios, Proporciones & Mezclas'}
                     </span>
                   </div>
@@ -587,7 +587,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                       {gr.icon}
                     </div>
                     <div className="min-w-0 space-y-1">
-                      <span className="font-mono text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
+                      <span className="font-mono text-2xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
                         {isEn ? `Rule #${idx + 1}` : `Regla #${idx + 1}`}
                       </span>
                       <h3 className="font-heading font-extrabold text-xs sm:text-sm text-stone-900 dark:text-stone-100 leading-snug">
@@ -620,7 +620,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                     <h2 className="text-sm sm:text-base font-heading font-extrabold text-stone-900 dark:text-stone-100 leading-snug">
                       {isEn ? 'Safe Mixing Traffic Light' : 'Semáforo de Mezclas Seguras'}
                     </h2>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                    <span className="text-2xs font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
                       {isEn ? 'Gastric Compatibility' : 'Compatibilidad Gástrica'}
                     </span>
                   </div>
@@ -672,7 +672,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                         </div>
 
                         <span
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider border ${
+                          className={`text-2xs font-black px-2 py-0.5 rounded-full uppercase tracking-wider border ${
                             isSafe
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
                               : isCaution
@@ -700,7 +700,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                         </strong>
                         {mix.howTo}
                       </p>
-                      <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-relaxed">
+                      <p className="text-2xs text-stone-500 dark:text-stone-400 leading-relaxed">
                         {mix.details}
                       </p>
                     </div>
@@ -727,7 +727,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                     <h2 className="text-sm sm:text-base font-heading font-extrabold text-stone-900 dark:text-stone-100 leading-snug">
                       {isEn ? '7-Day Gradual Transition Protocol' : 'Protocolo de Transición (7 Días)'}
                     </h2>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60">
+                    <span className="text-2xs font-bold px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60">
                       {isEn ? 'Step by Step' : 'Paso a Paso'}
                     </span>
                   </div>
@@ -788,7 +788,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10.5px] font-mono font-bold text-stone-500 dark:text-stone-400">
+                        <span className="text-2xs font-mono font-bold text-stone-500 dark:text-stone-400">
                           {phase.days}
                         </span>
                         <span className="text-xs font-black text-emerald-700 dark:text-emerald-400 font-tabular">
@@ -798,7 +798,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
                       <div className="w-full bg-stone-200/80 dark:bg-stone-800 rounded-full h-1.5 overflow-hidden">
                         <div className="bg-emerald-600 h-1.5 rounded-full" style={{ width: `${phase.pct}%` }} />
                       </div>
-                      <p className="text-[11px] text-stone-600 dark:text-stone-400 leading-relaxed font-tabular">
+                      <p className="text-2xs text-stone-600 dark:text-stone-400 leading-relaxed font-tabular">
                         {phase.text}
                       </p>
                     </div>
@@ -893,19 +893,19 @@ const TierAccordion: React.FC<TierAccordionProps> = ({
                 {title}
               </h2>
               <span
-                className={`text-[9.5px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-md border shrink-0 ${badgeStyles[accent]}`}
+                className={`text-2xs font-bold px-1.5 sm:px-2 py-0.5 rounded-md border shrink-0 ${badgeStyles[accent]}`}
               >
                 {badgeText}
               </span>
             </div>
-            <p className="text-[11px] sm:text-xs text-stone-500 dark:text-stone-400 leading-snug">
+            <p className="text-2xs sm:text-xs text-stone-500 dark:text-stone-400 leading-snug">
               {description}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 pt-1 sm:pt-0">
-          <span className="text-[11px] font-mono font-bold text-stone-500 dark:text-stone-400 font-tabular">
+          <span className="text-2xs font-mono font-bold text-stone-500 dark:text-stone-400 font-tabular">
             <span className="sm:hidden">{brands.length}</span>
             <span className="hidden sm:inline">{countLabel}</span>
           </span>
@@ -953,13 +953,13 @@ const BrandRow: React.FC<{ brand: PetFoodBrand; isEn: boolean }> = ({ brand, isE
             {brand.name}
           </h3>
           <span
-            className="text-[11px] text-stone-500 dark:text-stone-400 shrink-0"
+            className="text-2xs text-stone-500 dark:text-stone-400 shrink-0"
             title={petBadgeLabel}
           >
             {brand.appliesTo === 'both' ? '🐶🐱' : brand.appliesTo === 'dog' ? '🐶' : '🐱'}
           </span>
         </div>
-        <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">
+        <p className="text-2xs text-stone-500 dark:text-stone-400 leading-snug">
           <span className="font-semibold text-stone-700 dark:text-stone-300">
             {isEn ? 'Protein:' : 'Proteína:'}
           </span>{' '}
@@ -969,7 +969,7 @@ const BrandRow: React.FC<{ brand: PetFoodBrand; isEn: boolean }> = ({ brand, isE
 
       {/* Ventajas Clínicas completas */}
       <div className="md:col-span-5 space-y-0.5">
-        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
+        <span className="text-2xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
           {isEn ? 'Clinical Highlights' : 'Ventajas Clínicas'}
         </span>
         <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
@@ -979,10 +979,10 @@ const BrandRow: React.FC<{ brand: PetFoodBrand; isEn: boolean }> = ({ brand, isE
 
       {/* Mix con Alimento Natural */}
       <div className="md:col-span-4 border-l-2 border-emerald-500/45 pl-3 space-y-0.5">
-        <span className="text-[10px] font-bold text-stone-700 dark:text-stone-300 block">
+        <span className="text-2xs font-bold text-stone-700 dark:text-stone-300 block">
           {isEn ? '🥩 Fresh / BARF Mixing' : '🥩 Mix con Alimento Natural'}
         </span>
-        <p className="text-[11.5px] text-stone-600 dark:text-stone-400 leading-relaxed">
+        <p className="text-2xs text-stone-600 dark:text-stone-400 leading-relaxed">
           {brand.mixGuidelines}
         </p>
       </div>

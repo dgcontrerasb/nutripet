@@ -134,7 +134,7 @@ export const PetEditForm: React.FC<PetEditFormProps> = ({
                   <button
                     type="button"
                     onClick={() => setFormData(prev => prev ? { ...prev, photoUrl: undefined } : null)}
-                    className="block text-[10px] text-red-600 dark:text-red-400 hover:underline mt-1"
+                    className="block text-2xs text-red-600 dark:text-red-400 hover:underline mt-1"
                   >
                     {isEn ? 'Remove photo' : 'Eliminar foto'}
                   </button>
@@ -218,7 +218,7 @@ export const PetEditForm: React.FC<PetEditFormProps> = ({
             <div>
               <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1 flex items-center justify-between">
                 <span>{isEn ? 'Birth Date' : 'Fecha de Nacimiento'}</span>
-                {autoAge && <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-extrabold">{autoAge}</span>}
+                {autoAge && <span className="text-2xs text-emerald-700 dark:text-emerald-400 font-extrabold">{autoAge}</span>}
               </label>
               <input
                 type="date"
@@ -432,7 +432,7 @@ export const PetEditForm: React.FC<PetEditFormProps> = ({
           <button
             type="submit"
             disabled={isSavingPet}
-            className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md cursor-pointer flex items-center gap-1.5 disabled:opacity-75"
+            className="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md cursor-pointer flex items-center gap-1.5 disabled:opacity-75"
           >
             {isSavingPet ? (
               <>

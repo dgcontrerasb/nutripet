@@ -508,15 +508,15 @@ export const RemindersModule: React.FC = () => {
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-heading font-extrabold text-base sm:text-lg text-stone-900 dark:text-stone-100 truncate">
+              <h3 className="font-heading font-extrabold text-base sm:text-lg text-stone-900 dark:text-stone-100 break-words">
                 {isEn ? 'Vaccines & Reminders' : 'Vacunas & Notificaciones'}
               </h3>
               {isDemo && (
-                <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
                   {isEn ? 'Sample preview' : 'Vista de ejemplo'}
                 </span>
               )}
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
+              <span className="text-2xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
                 {pendingHealthCount === 0
                   ? (isEn ? 'All caught up' : 'Al día')
                   : isEn
@@ -524,7 +524,7 @@ export const RemindersModule: React.FC = () => {
                   : `${pendingHealthCount} pendiente${pendingHealthCount === 1 ? '' : 's'}`}
               </span>
             </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 font-medium">
+            <p className="text-2xs text-stone-500 dark:text-stone-400 font-medium">
               {isEn
                 ? 'Vaccines, deworming, and grooming schedule.'
                 : 'Control preventivo de vacunas, desparasitación e higiene.'}
@@ -544,7 +544,7 @@ export const RemindersModule: React.FC = () => {
             }`}
           >
             <LayoutList className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">
+            <span className="break-words">
               <span className="sm:hidden">{isEn ? 'Vaccines' : 'Vacunas'}</span>
               <span className="hidden sm:inline">{isEn ? 'Vaccines & Health' : 'Vacunas & Salud'}</span>
             </span>
@@ -560,7 +560,7 @@ export const RemindersModule: React.FC = () => {
             }`}
           >
             <Droplets className="w-3.5 h-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
-            <span className="truncate">
+            <span className="break-words">
               <span className="sm:hidden">{isEn ? 'Hygiene' : 'Higiene'}</span>
               <span className="hidden sm:inline">{isEn ? 'Bath & Grooming' : 'Baño & Grooming'}</span>
             </span>
@@ -576,7 +576,7 @@ export const RemindersModule: React.FC = () => {
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-            <span className="truncate">{isEn ? 'Calendar' : 'Calendario'}</span>
+            <span className="break-words">{isEn ? 'Calendar' : 'Calendario'}</span>
           </button>
         </div>
 
@@ -590,7 +590,7 @@ export const RemindersModule: React.FC = () => {
               title={isEn ? 'Download all reminders (.ics) for Google, Apple or Outlook' : 'Descargar todos los recordatorios (.ics) para Google, Apple u Outlook'}
             >
               <Calendar className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400 shrink-0" />
-              <span className="truncate">
+              <span className="break-words">
                 <span className="sm:hidden">{isEn ? 'Sync all' : 'Todos (.ics)'}</span>
                 <span className="hidden sm:inline">{isEn ? 'Sync all (.ics)' : 'Sincronizar todos (.ics)'}</span>
               </span>
@@ -618,7 +618,7 @@ export const RemindersModule: React.FC = () => {
             className="w-full sm:w-auto justify-center bg-[#143826] hover:bg-[#1a4a32] text-white px-2.5 sm:px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 shrink-0 active:scale-95 cursor-pointer min-w-0"
           >
             <Plus className="w-4 h-4 shrink-0" />
-            <span className="truncate">
+            <span className="break-words">
               <span className="sm:hidden">{isEn ? '+ Reminder' : '+ Recordatorio'}</span>
               <span className="hidden sm:inline">
                 {isDemo
@@ -719,7 +719,7 @@ export const RemindersModule: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setFilter('pending')}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200/80 dark:border-red-900/70 hover:bg-red-100 dark:hover:bg-red-950 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-2xs font-bold px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200/80 dark:border-red-900/70 hover:bg-red-100 dark:hover:bg-red-950 transition-colors cursor-pointer"
                     >
                       <AlertTriangle className="w-3 h-3 shrink-0" />
                       <span>
@@ -840,7 +840,7 @@ export const RemindersModule: React.FC = () => {
 
                             <div className="space-y-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${themeBadge.cls}`}>
+                                <span className={`text-2xs font-extrabold uppercase px-2 py-0.5 rounded-md border ${themeBadge.cls}`}>
                                   {themeBadge.label}
                                 </span>
                                 <h4 className={`font-heading font-bold text-stone-900 dark:text-stone-100 text-sm leading-tight ${rem.completed ? 'line-through text-stone-400 dark:text-stone-500' : ''}`}>
@@ -856,7 +856,7 @@ export const RemindersModule: React.FC = () => {
                                     </span>
                                   )}
                                   {rem.notes && (
-                                    <span className="text-stone-500 dark:text-stone-400 italic text-[11px]">
+                                    <span className="text-stone-500 dark:text-stone-400 italic text-2xs">
                                       • {rem.notes}
                                     </span>
                                   )}
@@ -865,7 +865,7 @@ export const RemindersModule: React.FC = () => {
                             </div>
                           </div>
 
-                          <span className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border shrink-0 ${urgency.color}`}>
+                          <span className={`text-2xs font-bold px-2.5 py-1 rounded-lg border shrink-0 ${urgency.color}`}>
                             {urgency.label}
                           </span>
                         </div>
@@ -899,21 +899,21 @@ export const RemindersModule: React.FC = () => {
 
                             {isConfirming ? (
                               <div className="flex items-center gap-1 bg-red-50 dark:bg-red-950/60 px-2 py-1 rounded-lg border border-red-200 dark:border-red-900">
-                                <span className="text-[10px] font-bold text-red-700 dark:text-red-300">{isEn ? 'Delete?' : '¿Borrar?'}</span>
+                                <span className="text-2xs font-bold text-red-700 dark:text-red-300">{isEn ? 'Delete?' : '¿Borrar?'}</span>
                                 <button
                                   type="button"
                                   onClick={() => {
                                     deleteReminder(rem.id);
                                     setConfirmDeleteId(null);
                                   }}
-                                  className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded-md text-[10px] font-bold cursor-pointer"
+                                  className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded-md text-2xs font-bold cursor-pointer"
                                 >
                                   {isEn ? 'Yes' : 'Sí'}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-md text-[10px] font-bold cursor-pointer"
+                                  className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-md text-2xs font-bold cursor-pointer"
                                 >
                                   No
                                 </button>
@@ -941,7 +941,7 @@ export const RemindersModule: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowClearAllModal(true)}
-                    className="text-[11px] font-bold text-stone-400 hover:text-red-600 transition-colors flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                    className="text-2xs font-bold text-stone-400 hover:text-red-600 transition-colors flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" />
                     <span>{isEn ? 'Clear reminder list' : 'Vaciar lista de recordatorios'}</span>

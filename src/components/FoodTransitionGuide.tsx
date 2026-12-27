@@ -167,14 +167,14 @@ export const FoodTransitionGuide: React.FC<FoodTransitionGuideProps> = ({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm leading-tight truncate">
+              <h3 className="font-heading font-black text-stone-900 dark:text-stone-100 text-xs sm:text-sm leading-tight break-words">
                 {isEn ? '7-Day Rule: Food Transition Guide' : 'Regla de los 7 Días: Transición de Alimento'}
               </h3>
-              <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+              <span className="text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                 {isEn ? 'Digestive Care' : 'Cuidado Digestivo'}
               </span>
             </div>
-            <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+            <p className="text-2xs text-stone-500 dark:text-stone-400 mt-0.5 break-words">
               {isEn
                 ? `Gradual switch for ${resolvedPetName} without vomiting or diarrhea`
                 : `Cambio gradual para ${resolvedPetName} sin vómitos ni diarrea`}
@@ -207,7 +207,7 @@ export const FoodTransitionGuide: React.FC<FoodTransitionGuideProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10.5px] font-black text-stone-900 dark:text-stone-100 font-heading">
+                    <span className="text-2xs font-black text-stone-900 dark:text-stone-100 font-heading">
                       {step.days}
                     </span>
                     {step.newFoodPct === 100 && (
@@ -227,15 +227,15 @@ export const FoodTransitionGuide: React.FC<FoodTransitionGuideProps> = ({
                     />
                   </div>
 
-                  <div className="flex justify-between text-[9px] font-extrabold mb-1">
+                  <div className="flex justify-between text-2xs font-extrabold mb-1">
                     <span className="text-stone-400">{step.oldFoodPct}% {isEn ? 'Old' : 'Ant.'}</span>
                     <span className="text-emerald-700 dark:text-emerald-400">{step.newFoodPct}% {isEn ? 'New' : 'Nuevo'}</span>
                   </div>
                 </div>
 
                 <div className="pt-1 border-t border-stone-200/50 dark:border-stone-800/80">
-                  <h4 className="text-[10px] font-black text-stone-800 dark:text-stone-200 leading-tight">{step.title}</h4>
-                  <p className="text-[9px] text-stone-500 dark:text-stone-400 mt-0.5 leading-snug line-clamp-2">{step.desc}</p>
+                  <h4 className="text-2xs font-black text-stone-800 dark:text-stone-200 leading-tight">{step.title}</h4>
+                  <p className="text-2xs text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">{step.desc}</p>
                 </div>
               </div>
             ))}
@@ -245,7 +245,7 @@ export const FoodTransitionGuide: React.FC<FoodTransitionGuideProps> = ({
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-gradient-to-r from-emerald-50/70 to-teal-50/70 dark:from-emerald-950/30 dark:to-teal-950/30 border border-emerald-200/70 dark:border-emerald-800/50 p-2.5 rounded-xl">
             <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 min-w-0">
               <AlertCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <p className="text-[10px] leading-tight text-stone-600 dark:text-stone-300">
+              <p className="text-2xs leading-tight text-stone-600 dark:text-stone-300">
                 {isEn
                   ? 'If loose stools occur, hold the current ratio for 2 extra days.'
                   : 'Si presenta heces blandas, mantén la misma proporción por 2 días más.'}
@@ -256,10 +256,10 @@ export const FoodTransitionGuide: React.FC<FoodTransitionGuideProps> = ({
               type="button"
               onClick={handleProgramTransition}
               disabled={addedSchedule}
-              className={`w-full sm:w-auto px-3 py-1.5 rounded-lg text-[10.5px] font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 shadow-2xs ${
+              className={`w-full sm:w-auto px-3 py-1.5 rounded-lg text-2xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 shadow-2xs ${
                 addedSchedule 
                   ? 'bg-emerald-700 text-white' 
-                  : 'bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95'
+                  : 'bg-emerald-700 hover:bg-emerald-800 text-white active:scale-95'
               }`}
             >
               {addedSchedule ? (

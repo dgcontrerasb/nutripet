@@ -223,7 +223,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                     </button>
                   ))}
                 </div>
-                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 mt-1">
+                <span className="text-2xs font-bold text-amber-700 dark:text-amber-300 mt-1">
                   {rating === 5 && (isEn ? 'Excellent, I love it!' : '¡Excelente, me encanta!')}
                   {rating === 4 && (isEn ? 'Very good' : 'Muy buena')}
                   {rating === 3 && (isEn ? 'Good / Acceptable' : 'Buena / Aceptable')}
@@ -256,7 +256,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                     {isEn ? 'Comments or Suggestions' : 'Comentarios o Sugerencias'}
                   </label>
                   <span
-                    className={`text-[11px] font-bold tabular-nums ${
+                    className={`text-2xs font-bold tabular-nums ${
                       comment.length >= MAX_COMMENT_LENGTH
                         ? 'text-red-500'
                         : comment.length >= MAX_COMMENT_LENGTH - 50
@@ -291,7 +291,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-all active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-all active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
                   <>

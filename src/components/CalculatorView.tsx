@@ -143,7 +143,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                     {profile.name || (isEn ? 'My Pet' : 'Mi Mascota')}
                   </h1>
                   {isProfileEmpty && (
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-200 border border-amber-300/30">
+                    <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-200 border border-amber-300/30">
                       {isEn ? 'Demo preview' : 'Vista de ejemplo'}
                     </span>
                   )}
@@ -151,17 +151,17 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                     <button
                       type="button"
                       onClick={onOpenBiometricsEditor}
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/12 hover:bg-white/20 text-amber-200 border border-white/15 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-2xs font-semibold px-2 py-0.5 rounded-full bg-white/12 hover:bg-white/20 text-amber-200 border border-white/15 transition-colors cursor-pointer"
                     >
                       <span>{isEn ? 'Estimated profile · Adjust' : 'Perfil estimado · Ajustar'}</span>
                       <ChevronRight className="w-3 h-3" />
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] sm:text-xs text-emerald-100/85 leading-snug">
+                <p className="text-2xs sm:text-xs text-emerald-100/85 leading-snug">
                   {selectedBreedInfo ? selectedBreedInfo.name : (profile.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino'))}
                   {' · '}
-                  <strong className="font-tabular text-white font-semibold">{formatWeight(profile.weightKg, lang)}</strong>
+                  <strong className="font-tabular text-white font-semibold whitespace-nowrap">{formatWeight(profile.weightKg, lang)}</strong>
                 </p>
               </div>
             </div>
@@ -182,7 +182,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           <div className="px-4 sm:px-6 pt-4 pb-4 space-y-4">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
               <div className="space-y-1 min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+                <div className="inline-flex items-center gap-1.5 text-2xs font-mono font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
                   <Award className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                   <span>
                     {isEn ? 'Official Daily Ration · FEDIAF / NRC' : 'Ración Diaria Oficial · FEDIAF / NRC'}
@@ -288,7 +288,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                 <div className="flex items-center gap-2.5">
                   <Droplets className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                   <div className="flex flex-wrap items-baseline gap-x-1.5">
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
                       {isEn ? 'Daily water:' : 'Agua diaria:'}
                     </span>
                     <span className="font-tabular text-sm font-extrabold text-stone-900 dark:text-stone-100">
@@ -317,25 +317,25 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
               {showTechnicalDetails && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 sm:divide-x divide-stone-900/10 dark:divide-white/10 pt-3 border-t border-dashed border-stone-900/10 dark:border-white/10 animate-fade-in">
                   <div className="sm:pr-4 flex sm:block items-baseline justify-between">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                    <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                       {isEn ? 'Daily Energy (MER)' : 'Calorías diarias (MER)'}
                     </span>
                     <span className="font-tabular text-sm sm:text-base font-extrabold text-emerald-700 dark:text-emerald-400">
-                      {result.mer} <span className="text-[11px] font-normal text-stone-500">kcal/d</span>
+                      {result.mer} <span className="text-2xs font-normal text-stone-500">kcal/d</span>
                     </span>
                   </div>
 
                   <div className="sm:px-4 flex sm:block items-baseline justify-between">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                    <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                       {isEn ? 'Resting Energy (RER)' : 'Metabolismo basal (RER)'}
                     </span>
                     <span className="font-tabular text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100">
-                      {result.rer} <span className="text-[11px] font-normal text-stone-500">kcal</span>
+                      {result.rer} <span className="text-2xs font-normal text-stone-500">kcal</span>
                     </span>
                   </div>
 
                   <div className="sm:pl-4 flex sm:block items-baseline justify-between">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                    <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                       {isEn ? 'Metabolic Basis' : 'Base metabólica'}
                     </span>
                     <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200">
@@ -445,12 +445,12 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                   <h2 className="font-heading font-extrabold text-sm sm:text-base text-stone-900 dark:text-stone-100 leading-tight">
                     {isEn ? 'Biometric & Metabolic Profile' : 'Perfil Biométrico y Metabólico'}
                   </h2>
-                  <p className="text-[11px] sm:text-xs text-stone-500 dark:text-stone-400">
+                  <p className="text-2xs sm:text-xs text-stone-500 dark:text-stone-400">
                     {isEn ? `Adjust ${profile.name}’s real physiological data` : `Ajusta los datos fisiológicos reales de ${profile.name}`}
                   </p>
                 </div>
                 {profile.isEstimatedProfile && !isProfileEmpty && (
-                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                  <span className="text-2xs font-bold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
                     {isEn ? 'Estimated profile · Adjust' : 'Perfil estimado · Ajustar'}
                   </span>
                 )}
@@ -511,7 +511,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                               onOpenQuickCreatePet(profile.type);
                             }
                           }}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 text-2xs font-bold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition-colors cursor-pointer"
                         >
                           <Camera className="w-3 h-3 text-stone-500 dark:text-stone-400" />
                           {profile.photoUrl
@@ -522,7 +522,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           <button
                             type="button"
                             onClick={onRemovePhoto}
-                            className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
+                            className="text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" /> {isEn ? 'Remove' : 'Quitar'}
                           </button>
@@ -579,7 +579,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                 <div className="space-y-3">
                   {/* Peso Actual + Esterilizado en la misma fila */}
                   <div className="space-y-1">
-                    <label className="block text-[10.5px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    <label className="block text-2xs font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                       {isEn ? 'Current Weight & Status' : 'Peso Actual y Estado'}
                     </label>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -642,7 +642,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                   {/* Edad + Actividad en 2 columnas */}
                   {!isProfileEmpty && (
                     <div className="space-y-1">
-                      <span className="block text-[10.5px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                      <span className="block text-2xs font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                         {isEn ? 'Age & Activity' : 'Edad y Actividad'}
                       </span>
                       <div className="grid grid-cols-2 gap-2 text-xs">
@@ -681,7 +681,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                   {!isProfileEmpty && (
                     <div className="space-y-2.5">
                       <div className="space-y-1">
-                        <span className="block text-[10.5px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                        <span className="block text-2xs font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                           {isEn ? 'Body Condition' : 'Condición Corporal'}
                         </span>
                         <div className="grid grid-cols-3 gap-1.5 text-xs">
@@ -720,7 +720,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                       <div className="space-y-1">
                         <label
                           htmlFor="ideal-weight-input"
-                          className="block text-[10.5px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400"
+                          className="block text-2xs font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400"
                         >
                           {isEn ? 'Target Weight (optional)' : 'Peso Meta (opcional)'}
                         </label>
@@ -754,7 +754,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                               setProfile(prev => ({ ...prev, idealWeightKg: suggestedIdealWeightKg }));
                               setIdealWeightInputText(String(displayWeightValue(suggestedIdealWeightKg, lang)));
                             }}
-                            className="text-[11px] font-bold text-[#143826] dark:text-emerald-400 hover:underline cursor-pointer"
+                            className="text-2xs font-bold text-[#143826] dark:text-emerald-400 hover:underline cursor-pointer"
                           >
                             {isEn
                               ? `Suggest (${formatWeight(suggestedIdealWeightKg, lang)})`
@@ -767,7 +767,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                                 setIdealWeightInputText('');
                                 setProfile(prev => ({ ...prev, idealWeightKg: undefined }));
                               }}
-                              className="text-[11px] font-semibold text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 underline cursor-pointer"
+                              className="text-2xs font-semibold text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 underline cursor-pointer"
                             >
                               {isEn ? 'Auto' : 'Automático'}
                             </button>
@@ -846,7 +846,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                       {isEn ? 'Breed-Specific Nutrition · ' : 'Nutrición Específica · '}
                       <span className="text-emerald-700 dark:text-emerald-400">{selectedBreedInfo.name}</span>
                     </h3>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    <span className="text-2xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                       FEDIAF / NRC
                     </span>
                   </div>
@@ -860,7 +860,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           className={`space-y-2.5 ${idx > 0 ? 'md:pl-5 pt-4 md:pt-0 border-t md:border-t-0 border-stone-900/8 dark:border-white/10' : ''}`}
                         >
                           <span
-                            className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                            className={`inline-block text-2xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                               isSuper
                                 ? 'bg-[#143826] text-white'
                                 : 'bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200'
@@ -877,7 +877,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                             {tier.brands.map((brand, bIdx) => (
                               <span
                                 key={bIdx}
-                                className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-[11px] font-bold text-stone-800 dark:text-stone-200"
+                                className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-2xs font-bold text-stone-800 dark:text-stone-200"
                               >
                                 {brand}
                               </span>

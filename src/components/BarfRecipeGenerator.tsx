@@ -604,7 +604,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
             )}
           </p>
         </div>
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-[11px] font-mono font-bold text-emerald-800 dark:text-emerald-300 shrink-0 self-start sm:self-center font-tabular">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-2xs font-mono font-bold text-emerald-800 dark:text-emerald-300 shrink-0 self-start sm:self-center font-tabular">
           <Scale className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
           <span>
             {isEn
@@ -693,7 +693,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center flex-wrap gap-1.5">
-                          <span className={`text-[9.5px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${
+                          <span className={`text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${
                             recipe.category === 'BARF'
                               ? 'bg-rose-50 text-rose-800 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60'
                               : recipe.category === 'Cocida'
@@ -702,7 +702,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                           }`}>
                             {getCategoryLabel(recipe.category, lang)}
                           </span>
-                          <span className="text-[10px] font-medium text-stone-500 dark:text-stone-400">
+                          <span className="text-2xs font-medium text-stone-500 dark:text-stone-400">
                             {recipe.petType === 'both'
                               ? isEn
                                 ? '🐶 & 🐱'
@@ -716,7 +716,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                               : '🐱 Felinos'}
                           </span>
                           {allergyHits.length > 0 && (
-                            <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60">
+                            <span className="inline-flex items-center gap-0.5 text-2xs font-bold px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60">
                               ⚠️ {isEn ? 'Allergy' : 'Alergia'}
                             </span>
                           )}
@@ -729,7 +729,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                         }`}>
                           {recipe.name}
                         </h3>
-                        <p className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                        <p className="text-2xs text-stone-500 dark:text-stone-400 leading-relaxed">
                           {recipe.description}
                         </p>
                       </div>
@@ -746,11 +746,11 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                   <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center text-sm shrink-0">
                     🧪
                   </span>
-                  <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs uppercase tracking-wider truncate">
+                  <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-xs uppercase tracking-wider break-words">
                     {isEn ? 'Customize with Your Ingredients' : 'Personalizar con tus Ingredientes'}
                   </h3>
                 </div>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 shrink-0">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-2xs font-bold text-emerald-800 dark:text-emerald-300 shrink-0">
                   <ShieldCheck className="w-3 h-3 shrink-0" />
                   <span>{isEn ? 'Toxic Guard' : 'Filtro Tóxico'}</span>
                 </span>
@@ -765,7 +765,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
               {/* Chips rápidos de ingredientes seguros verificados */}
               <div className="space-y-2.5">
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                  <span className="text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                     {isEn ? 'Safe Proteins' : 'Proteínas seguras'}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -776,7 +776,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                           key={chip.id}
                           type="button"
                           onClick={() => handleToggleQuickChip(chip)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold border transition-all cursor-pointer ${
                             active
                               ? 'bg-stone-900 text-white border-stone-900 dark:bg-emerald-700 dark:border-emerald-600'
                               : 'bg-transparent hover:bg-stone-100/80 dark:hover:bg-stone-800/60 text-stone-700 dark:text-stone-300 border-stone-200/90 dark:border-stone-700'
@@ -791,7 +791,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                  <span className="text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                     {isEn ? 'Safe Veggies, Carbs & Fats' : 'Vegetales, Fibra y Grasas seguras'}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -802,7 +802,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                           key={chip.id}
                           type="button"
                           onClick={() => handleToggleQuickChip(chip)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold border transition-all cursor-pointer ${
                             active
                               ? 'bg-stone-900 text-white border-stone-900 dark:bg-emerald-700 dark:border-emerald-600'
                               : 'bg-transparent hover:bg-stone-100/80 dark:hover:bg-stone-800/60 text-stone-700 dark:text-stone-300 border-stone-200/90 dark:border-stone-700'
@@ -851,7 +851,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                             ? `Recipe Blocked: Unsafe Ingredients for ${pet.name}`
                             : `Receta Bloqueada: Ingredientes Peligrosos para ${pet.name}`}
                         </p>
-                        <p className="text-[11px] text-red-800/90 dark:text-red-300/90 leading-snug">
+                        <p className="text-2xs text-red-800/90 dark:text-red-300/90 leading-snug">
                           {isEn
                             ? 'NutriPet will never calculate portions for toxic foods or registered allergens.'
                             : 'NutriPet nunca calcula gramajes para alimentos tóxicos ni alérgenos registrados.'}
@@ -859,7 +859,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                       </div>
                     </div>
 
-                    <ul className="divide-y divide-red-200/70 dark:divide-red-900/40 text-[11px]">
+                    <ul className="divide-y divide-red-200/70 dark:divide-red-900/40 text-2xs">
                       {safetyReport.blocked.map((item, idx) => (
                         <li key={`${item.rule.id}-${idx}`} className="py-1.5 first:pt-0 last:pb-0 space-y-0.5">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -869,7 +869,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                                 ({isEn ? item.rule.labelEn : item.rule.labelEs})
                               </span>
                             </span>
-                            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-600 text-white shrink-0">
+                            <span className="text-2xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-600 text-white shrink-0">
                               {item.rule.severity === 'mortal'
                                 ? isEn
                                   ? 'Lethal / Toxic'
@@ -891,7 +891,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                             <span className="font-extrabold text-red-900 dark:text-red-100">
                               ⚠️ {item.raw}
                             </span>
-                            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-600 text-white shrink-0">
+                            <span className="text-2xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-600 text-white shrink-0">
                               {isEn ? 'Pet Allergy' : 'Alergia Registrada'}
                             </span>
                           </div>
@@ -907,7 +907,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                     <button
                       type="button"
                       onClick={handleRemoveUnsafeIngredients}
-                      className="w-full py-1.5 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="w-full py-1.5 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-2xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5 shrink-0" />
                       <span>
@@ -925,7 +925,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
                 {/* AVISO FAIL-CLOSED: Ingredientes no verificados */}
                 {!safetyReport.hasCriticalRisk && safetyReport.unknown.length > 0 && (
-                  <div className="border-l-2 border-amber-500 pl-3 py-1 text-[11px] text-amber-950 dark:text-amber-200 flex items-start gap-2">
+                  <div className="border-l-2 border-amber-500 pl-3 py-1 text-2xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                     <p className="leading-snug">
                       {isEn ? (
@@ -945,7 +945,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
                 {/* RESUMEN POSITIVO: Ingredientes seguros verificados */}
                 {safetyReport.canGenerate && (
-                  <div className="border-l-2 border-emerald-500 pl-3 py-1 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+                  <div className="border-l-2 border-emerald-500 pl-3 py-1 text-2xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <div className="leading-snug space-y-0.5">
                       <p className="font-semibold">
@@ -970,7 +970,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                   className={`w-full py-2 font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 ${
                     safetyReport.hasCriticalRisk
                       ? 'bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800 cursor-not-allowed'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                      : 'bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                   }`}
                 >
                   {safetyReport.hasCriticalRisk ? (
@@ -1032,7 +1032,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                     <button
                       type="button"
                       onClick={handleShareWhatsApp}
-                      className="shrink-0 px-3 py-1.5 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
+                      className="shrink-0 px-3 py-1.5 bg-[#25D366] hover:bg-[#20ba59] text-[#062b17] rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
                       title={isEn ? 'Share via WhatsApp' : 'Enviar por WhatsApp'}
                     >
                       <Share2 className="w-3.5 h-3.5 shrink-0" />
@@ -1049,11 +1049,11 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                     </div>
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center flex-wrap gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-[10.5px] font-bold text-stone-700 dark:text-stone-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-2xs font-bold text-stone-700 dark:text-stone-200">
                           <span>{pet.type === 'dog' ? '🐶' : '🐱'}</span>
                           <span>{pet.name} • {formattedPetWeight}</span>
                         </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 text-2xs font-mono font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                           <ShieldCheck className="w-3 h-3 shrink-0" />
                           <span>FEDIAF &amp; NRC</span>
                         </span>
@@ -1072,7 +1072,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                   </div>
 
                   <div className="sm:text-right shrink-0 pl-15 sm:pl-0">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 block font-bold">
+                    <span className="text-2xs font-mono uppercase tracking-wider text-stone-400 block font-bold">
                       {isEn ? 'Total Ration' : 'Ración Total'}
                     </span>
                     <span className="font-heading font-black text-lg sm:text-xl text-emerald-700 dark:text-emerald-400 block leading-tight font-tabular">
@@ -1133,7 +1133,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                           <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 leading-snug block">
                             {isEn ? 'Primary Lean Protein:' : 'Proteína Magra Principal:'} {customPrimaryProtein}
                           </span>
-                          <span className="text-[11px] text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
+                          <span className="text-2xs text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
                             {isEn
                               ? 'Gently steam or boil in plain water with no salt or seasonings.'
                               : 'Cocción suave al vapor o en agua hirviendo sin sal ni condimentos.'}
@@ -1144,7 +1144,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                         <span className="text-emerald-700 dark:text-emerald-400 font-black text-base block leading-none font-tabular">
                           {displayPortionValue(customProteinGrams, lang)} {pUnit}
                         </span>
-                        <span className="text-[10.5px] font-semibold text-stone-400 block mt-0.5 font-tabular">
+                        <span className="text-2xs font-semibold text-stone-400 block mt-0.5 font-tabular">
                           {proteinPct}%
                         </span>
                       </div>
@@ -1160,7 +1160,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                           <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100 leading-snug block">
                             {isEn ? 'Vegetables & Digestive Fiber:' : 'Vegetales y Fibra Digestiva:'} {customVeggies}
                           </span>
-                          <span className="text-[11px] text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
+                          <span className="text-2xs text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
                             {isEn
                               ? 'Steam and mash into a fine puree for optimal intestinal absorption.'
                               : 'Hervir al vapor y triturar en puré fino para máxima absorción intestinal.'}
@@ -1171,7 +1171,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                         <span className="text-emerald-700 dark:text-emerald-400 font-black text-base block leading-none font-tabular">
                           {displayPortionValue(customVeggieGrams, lang)} {pUnit}
                         </span>
-                        <span className="text-[10.5px] font-semibold text-stone-400 block mt-0.5 font-tabular">
+                        <span className="text-2xs font-semibold text-stone-400 block mt-0.5 font-tabular">
                           {vegPct}%
                         </span>
                       </div>
@@ -1189,7 +1189,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                               ? `Healthy Fatty Acids (${customFatsLabel})`
                               : `Ácidos Grasos y Salud (${customFatsLabel})`}
                           </span>
-                          <span className="text-[11px] text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
+                          <span className="text-2xs text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
                             {isEn
                               ? 'Always add raw at room temperature right before serving.'
                               : 'Añadir siempre en crudo y a temperatura ambiente justo antes de servir.'}
@@ -1200,7 +1200,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                         <span className="text-emerald-700 dark:text-emerald-400 font-black text-base block leading-none font-tabular">
                           {displayPortionValue(customFatsGrams, lang)} {pUnit}
                         </span>
-                        <span className="text-[10.5px] font-semibold text-stone-400 block mt-0.5 font-tabular">
+                        <span className="text-2xs font-semibold text-stone-400 block mt-0.5 font-tabular">
                           {fatPct}%
                         </span>
                       </div>
@@ -1236,7 +1236,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                         </>
                       )}
                     </p>
-                    <p className="text-[11px] text-amber-900/80 dark:text-amber-300/80">
+                    <p className="text-2xs text-amber-900/80 dark:text-amber-300/80">
                       {isEn
                         ? 'These FEDIAF/NRC guidelines are for reference and do not replace a board-certified veterinary nutritionist’s formulation.'
                         : 'Estas pautas FEDIAF/NRC son orientativas y no reemplazan la formulación de un médico veterinario nutricionista.'}
@@ -1261,7 +1261,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center flex-wrap gap-2">
-                          <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border shrink-0 ${
+                          <span className={`text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md border shrink-0 ${
                             currentRecipe.category === 'BARF'
                               ? 'bg-rose-50 text-rose-800 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60'
                               : currentRecipe.category === 'Cocida'
@@ -1270,7 +1270,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                           }`}>
                             {getCategoryLabel(currentRecipe.category, lang)}
                           </span>
-                          <span className="text-[11px] text-stone-500 dark:text-stone-400 font-medium leading-snug">
+                          <span className="text-2xs text-stone-500 dark:text-stone-400 font-medium leading-snug">
                             {currentRecipe.cookingMethod}
                           </span>
                         </div>
@@ -1285,7 +1285,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                       <button
                         type="button"
                         onClick={handleCopyRecipe}
-                        className="shrink-0 px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 border border-stone-200/70 dark:border-stone-700"
+                        className="shrink-0 px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-xl text-2xs font-bold transition-all cursor-pointer flex items-center gap-1 border border-stone-200/70 dark:border-stone-700"
                         title={isEn ? 'Copy recipe text' : 'Copiar texto de la receta'}
                       >
                         <Copy className="w-3.5 h-3.5 shrink-0" />
@@ -1296,7 +1296,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                       <button
                         type="button"
                         onClick={handleShareWhatsApp}
-                        className="shrink-0 px-2.5 py-1.5 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                        className="shrink-0 px-2.5 py-1.5 bg-[#25D366] hover:bg-[#20ba59] text-[#062b17] rounded-xl text-2xs font-bold transition-all cursor-pointer flex items-center gap-1"
                         title={isEn ? 'Share via WhatsApp' : 'Enviar por WhatsApp'}
                       >
                         <Share2 className="w-3.5 h-3.5 shrink-0" />
@@ -1305,7 +1305,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                     </div>
                   </div>
 
-                  <p className="text-xs sm:text-[13px] text-stone-600 dark:text-stone-400 leading-relaxed">
+                  <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
                     {currentRecipe.description}
                   </p>
                 </div>
@@ -1358,11 +1358,11 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                           className="py-2.5 flex items-center justify-between gap-3"
                         >
                           <div className="flex-1 min-w-0 pr-2">
-                            <span className="text-xs sm:text-[13px] font-bold text-stone-900 dark:text-stone-100 leading-snug block">
+                            <span className="text-xs font-bold text-stone-900 dark:text-stone-100 leading-snug block">
                               {ing.name}
                             </span>
                             {ing.note && (
-                              <span className="text-[11px] text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
+                              <span className="text-2xs text-stone-500 dark:text-stone-400 leading-snug block mt-0.5">
                                 {ing.note}
                               </span>
                             )}
@@ -1371,7 +1371,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                             <span className="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-400 block leading-none">
                               {displayPortionValue(exactGrams, lang)} {pUnit}
                             </span>
-                            <span className="text-[10.5px] font-medium text-stone-400 block mt-0.5">
+                            <span className="text-2xs font-medium text-stone-400 block mt-0.5">
                               {ing.percentage}%
                             </span>
                           </div>
@@ -1383,7 +1383,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
                 {/* Beneficios Clínicos (franja abierta con borde esmeralda) */}
                 <div className="border-l-2 border-emerald-500 pl-3.5 py-0.5 space-y-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block">
+                  <span className="text-2xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block">
                     {isEn ? 'Clinical Menu Benefits' : 'Beneficios Clínicos del Menú'}
                   </span>
                   <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700 dark:text-stone-300">
@@ -1406,7 +1406,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                   <ol className="divide-y divide-stone-900/6 dark:divide-white/8 text-xs text-stone-700 dark:text-stone-300">
                     {currentRecipe.instructions.map((step, idx) => (
                       <li key={idx} className="py-2.5 first:pt-1 last:pb-0 flex items-start gap-3">
-                        <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                        <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-black text-2xs flex items-center justify-center shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
                         <span className="leading-relaxed">{step}</span>
@@ -1416,7 +1416,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                 </div>
 
                 {/* Aviso de Salud NutriPet (callout editorial al pie) */}
-                <div className="border-l-2 border-amber-500 pl-3.5 py-1 text-[11px] text-amber-950 dark:text-amber-200 flex items-start gap-2">
+                <div className="border-l-2 border-amber-500 pl-3.5 py-1 text-2xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                   <p className="leading-relaxed">
                     {isEn ? (

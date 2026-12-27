@@ -338,7 +338,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
             <div>
-              <h3 className="font-heading font-extrabold text-sm sm:text-base text-white">
+              <h3 className="font-heading font-extrabold text-card-sm sm:text-base text-white">
                 {isEn ? 'Health ID & Official Medical Card' : 'Carnet de Salud & Ficha Médica Oficial'}
               </h3>
               <p className="text-[11px] text-stone-400">
@@ -354,7 +354,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
               type="button"
               onClick={handleDownloadPdf}
               disabled={isExporting}
-              className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-extrabold shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-card-xs font-extrabold shadow-sm transition-colors cursor-pointer disabled:opacity-50"
             >
               {isExporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
               <span>{isExporting ? (isEn ? 'Generating PDF...' : 'Generando PDF...') : (isEn ? 'Download PDF' : 'Descargar PDF')}</span>
@@ -362,7 +362,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
             <button
               type="button"
               onClick={handleShareWhatsApp}
-              className="flex items-center gap-1.5 px-3 py-2 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-xl text-xs font-extrabold shadow-sm transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 bg-[#25D366] hover:bg-[#20ba59] text-[#062b17] rounded-xl text-card-xs font-extrabold shadow-sm transition-colors cursor-pointer"
             >
               <MessageCircle className="w-3.5 h-3.5 fill-current" />
               <span>WhatsApp</span>
@@ -410,7 +410,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
 
           {/* Mensaje de error de exportación PDF si ocurre */}
           {pdfError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center justify-between no-print">
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-card-xs flex items-center justify-between no-print">
               <div className="flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                 <span>{pdfError}</span>
@@ -430,7 +430,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div className="flex items-center gap-2">
                 <QrCode className="w-5 h-5 text-emerald-600" />
-                <h4 className="font-heading font-extrabold text-stone-900 text-sm">
+                <h4 className="font-heading font-extrabold text-stone-900 text-card-sm">
                   {isEn ? 'Emergency QR Passport (Public)' : 'Pasaporte QR de Emergencia (Público)'}
                 </h4>
               </div>
@@ -441,14 +441,14 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
               </span>
             </div>
 
-            <p className="text-xs text-stone-600 leading-relaxed">
+            <p className="text-card-xs text-stone-600 leading-relaxed">
               {isEn
                 ? 'Choose which details are publicly visible when someone scans your pet’s collar or tag QR code. For privacy, data is stored separately under a secure token.'
                 : 'Configura qué datos deseas que sean visibles públicamente al escanear el código QR del collar o placa. Por privacidad, los datos se almacenan de forma aislada y bajo un token seguro.'}
             </p>
 
             {/* Opciones de Consentimiento */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-stone-50 p-3 rounded-xl border border-stone-200">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-card-xs bg-stone-50 p-3 rounded-xl border border-stone-200">
               <label className="flex items-center gap-2 cursor-pointer font-medium text-stone-800">
                 <input 
                   type="checkbox" 
@@ -487,10 +487,10 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                   type="button"
                   onClick={() => handleSavePublicQr(!qrActive)}
                   disabled={isSavingQr || isLoadingQr}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-card-xs font-bold transition-colors cursor-pointer ${
                     qrActive 
                       ? 'bg-rose-100 text-rose-800 hover:bg-rose-200 border border-rose-300' 
-                      : 'bg-emerald-600 text-white hover:bg-emerald-500 shadow-sm'
+                      : 'bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm'
                   }`}
                 >
                   {isSavingQr ? (
@@ -511,7 +511,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                   type="button"
                   onClick={() => handleSavePublicQr()}
                   disabled={isSavingQr || isLoadingQr}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 rounded-xl text-card-xs font-semibold transition-colors cursor-pointer"
                 >
                   {isSavingQr ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                   <span>{isEn ? 'Save Changes' : 'Guardar Cambios'}</span>
@@ -521,7 +521,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
 
             {/* Mensajes de Estado */}
             {qrStatusMsg && (
-              <div className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
+              <div className={`p-3 rounded-xl text-card-xs flex items-center gap-2 border ${
                 qrStatusMsg.type === 'success' 
                   ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' 
                   : 'bg-red-50 text-red-900 border border-red-200'
@@ -560,14 +560,14 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                 <div className="flex-1">
                   <NutriPetLogo size="sm" />
                   <h1 className="text-2xl font-black text-stone-900 mt-1">{activePet.name}</h1>
-                  <p className="text-sm text-emerald-800 font-bold">
+                  <p className="text-card-sm text-emerald-800 font-bold">
                     {activePet.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino')} • {breedName}
                   </p>
                 </div>
               </div>
 
               {/* Datos Generales */}
-              <div className="space-y-1.5 text-xs">
+              <div className="space-y-1.5 text-card-xs">
                 <div className="flex justify-between border-b border-stone-100 py-1">
                   <span className="text-stone-500 font-bold">{isEn ? 'Age:' : 'Edad:'}</span>
                   <span className="font-bold text-stone-800">{calculateAge()}</span>
@@ -597,7 +597,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
               </div>
 
               {/* Sección de Salud, Alergias y Enfermedades Conocidas */}
-              <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl space-y-1.5 text-xs">
+              <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl space-y-1.5 text-card-xs">
                 <div className="flex items-center gap-1.5 font-bold text-amber-900 text-[11px] uppercase tracking-wider border-b border-amber-200/60 pb-1">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
                   <span>{isEn ? 'Health History & Allergies' : 'Historial de Salud & Alergias'}</span>

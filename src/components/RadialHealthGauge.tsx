@@ -100,16 +100,16 @@ export const RadialHealthGauge: React.FC<RadialHealthGaugeProps> = ({
 
       {/* Información Lateral */}
       <div className="min-w-0 flex-1 space-y-0.5">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block truncate">
+        <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block break-words">
           {label}
         </span>
         {sublabel && (
-          <span className="text-sm font-bold text-stone-900 dark:text-stone-100 font-tabular block truncate">
+          <span className="text-sm font-bold text-stone-900 dark:text-stone-100 font-tabular block break-words">
             {sublabel}
           </span>
         )}
         {statusText && (
-          <span className={`inline-block text-[10px] font-medium px-2 py-0.5 rounded-md ${scheme.badgeBg}`}>
+          <span className={`inline-block text-2xs font-medium px-2 py-0.5 rounded-md ${scheme.badgeBg}`}>
             {statusText}
           </span>
         )}

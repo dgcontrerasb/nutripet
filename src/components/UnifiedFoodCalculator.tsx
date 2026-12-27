@@ -325,10 +325,10 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
             className="flex items-center gap-1.5 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 px-2.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
           >
             <CountryFlag code={curr.flagCode} className="w-4 h-3" />
-            <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400 uppercase hidden xs:inline">
+            <span className="text-2xs font-bold text-stone-500 dark:text-stone-400 uppercase hidden xs:inline">
               {isEn ? 'Currency:' : 'Moneda:'}
             </span>
-            <span className="text-[11px] font-extrabold text-stone-800 dark:text-stone-200">
+            <span className="text-2xs font-extrabold text-stone-800 dark:text-stone-200">
               {curr.code} ({curr.symbol})
             </span>
             <ChevronDown className={`w-3.5 h-3.5 text-stone-400 transition-transform ${isCurrencyMenuOpen ? 'rotate-180' : ''}`} />
@@ -351,7 +351,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
                       handleCurrencyChange(code);
                       setIsCurrencyMenuOpen(false);
                     }}
-                    className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-2xs font-bold transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold'
                         : 'text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -369,11 +369,11 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
 
       {/* Selector de Esquema de Alimentación (en modo distilled ya vive arriba en la banda protagonista) */}
       {!distilled && (
-        <div className="grid grid-cols-3 gap-1.5 p-1 bg-stone-100/80 dark:bg-stone-800/80 rounded-xl text-[11px] font-bold">
+        <div className="grid grid-cols-3 gap-1.5 p-1 bg-stone-100/80 dark:bg-stone-800/80 rounded-xl text-2xs font-bold">
           <button
             type="button"
             onClick={() => handleDietSelect('kibble')}
-            className={`py-2 px-1.5 rounded-lg transition-all text-center truncate cursor-pointer ${
+            className={`py-2 px-1.5 rounded-lg transition-all text-center break-words cursor-pointer ${
               currentDiet === 'kibble'
                 ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
                 : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
@@ -384,7 +384,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => handleDietSelect('mixed')}
-            className={`py-2 px-1.5 rounded-lg transition-all text-center truncate cursor-pointer ${
+            className={`py-2 px-1.5 rounded-lg transition-all text-center break-words cursor-pointer ${
               currentDiet === 'mixed'
                 ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
                 : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
@@ -395,7 +395,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => handleDietSelect('barf')}
-            className={`py-2 px-1.5 rounded-lg transition-all text-center truncate cursor-pointer ${
+            className={`py-2 px-1.5 rounded-lg transition-all text-center break-words cursor-pointer ${
               currentDiet === 'barf'
                 ? 'bg-white dark:bg-stone-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-extrabold border border-stone-200/80 dark:border-stone-700'
                 : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
@@ -413,12 +413,12 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           {!distilled && currentDiet === 'kibble' && (
             <div className="py-2.5 px-3 sm:p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between">
               <div>
-                <span className="text-[9px] sm:text-[10px] uppercase font-bold text-emerald-800 dark:text-emerald-300 block">
+                <span className="text-2xs uppercase font-bold text-emerald-800 dark:text-emerald-300 block">
                   {isEn ? 'Total Daily Portion' : 'Ración Diaria Total'}
                 </span>
                 <div className="text-lg sm:text-2xl font-black text-emerald-950 dark:text-emerald-200 font-tabular leading-tight">
                   <AnimatedCounter value={displayPortionValue(activeDailyKibble, lang)} decimals={isEn ? 1 : 0} />{' '}
-                  <span className="text-[11px] sm:text-xs font-normal text-stone-500 font-sans">
+                  <span className="text-2xs sm:text-xs font-normal text-stone-500 font-sans">
                     {isEn
                       ? `${pUnit} / day (2 meals of ${displayPortionValue(activeDailyKibble / 2, lang)} ${pUnit})`
                       : `${pUnit} / día (2 tomas de ${Math.round(activeDailyKibble / 2)}${pUnit})`}
@@ -426,7 +426,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <span className="text-[9px] sm:text-[10px] text-stone-400 block">{isEn ? 'Bag size' : 'Saco comprado'}</span>
+                <span className="text-2xs text-stone-400 block">{isEn ? 'Bag size' : 'Saco comprado'}</span>
                 <span className="text-xs sm:text-sm font-bold font-tabular text-stone-800 dark:text-stone-200">{bagWeightUnitVal} {wUnit}</span>
               </div>
             </div>
@@ -436,33 +436,33 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           {!distilled && currentDiet === 'mixed' && (
             <div className="grid grid-cols-2 gap-2">
               <div className="py-2 px-2.5 sm:p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 text-center flex flex-col justify-center">
-                <span className="text-[9px] sm:text-[10px] font-bold text-emerald-800 dark:text-emerald-300 block uppercase tracking-tight">
+                <span className="text-2xs font-bold text-emerald-800 dark:text-emerald-300 block uppercase tracking-tight">
                   {isEn ? '🥣 Kibble (50%)' : '🥣 Croquetas (50%)'}
                 </span>
                 <div className="my-0.5 leading-none">
                   <span className="text-base sm:text-xl font-black text-stone-900 dark:text-stone-100 font-tabular">
                     <AnimatedCounter value={displayPortionValue(activeDailyKibble, lang)} decimals={isEn ? 1 : 0} />
                   </span>
-                  <span className="text-[10px] sm:text-xs font-bold text-stone-600 dark:text-stone-300 ml-1">
+                  <span className="text-2xs sm:text-xs font-bold text-stone-600 dark:text-stone-300 ml-1">
                     {pUnit} / {isEn ? 'day' : 'día'}
                   </span>
                 </div>
-                <span className="text-[8.5px] sm:text-[9px] text-stone-500 leading-none">{isEn ? 'Dry food' : 'Pienso seco'}</span>
+                <span className="text-2xs text-stone-500 leading-none">{isEn ? 'Dry food' : 'Pienso seco'}</span>
               </div>
 
               <div className="py-2 px-2.5 sm:p-3 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 text-center flex flex-col justify-center">
-                <span className="text-[9px] sm:text-[10px] font-bold text-stone-700 dark:text-stone-300 block uppercase tracking-tight">
+                <span className="text-2xs font-bold text-stone-700 dark:text-stone-300 block uppercase tracking-tight">
                   {isEn ? '🥩 Fresh Meat (50%)' : '🥩 Carne Fresca (50%)'}
                 </span>
                 <div className="my-0.5 leading-none">
                   <span className="text-base sm:text-xl font-black text-stone-900 dark:text-stone-100 font-tabular">
                     <AnimatedCounter value={displayPortionValue(activeDailyFresh, lang)} decimals={isEn ? 1 : 0} />
                   </span>
-                  <span className="text-[10px] sm:text-xs font-bold text-stone-600 dark:text-stone-300 ml-1">
+                  <span className="text-2xs sm:text-xs font-bold text-stone-600 dark:text-stone-300 ml-1">
                     {pUnit} / {isEn ? 'day' : 'día'}
                   </span>
                 </div>
-                <span className="text-[8.5px] sm:text-[9px] text-stone-500 leading-none">{isEn ? 'Whole food' : 'Comida natural'}</span>
+                <span className="text-2xs text-stone-500 leading-none">{isEn ? 'Whole food' : 'Comida natural'}</span>
               </div>
             </div>
           )}
@@ -471,12 +471,12 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           {!distilled && currentDiet === 'barf' && (
             <div className="py-2.5 px-3 sm:p-3.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
               <div>
-                <span className="text-[9px] sm:text-[10px] uppercase font-bold text-stone-700 dark:text-stone-300 block">
+                <span className="text-2xs uppercase font-bold text-stone-700 dark:text-stone-300 block">
                   {isEn ? 'Daily Fresh Portion' : 'Ración Diaria Fresca'}
                 </span>
                 <div className="text-lg sm:text-2xl font-black text-stone-900 dark:text-stone-100 font-tabular leading-tight">
                   <AnimatedCounter value={displayPortionValue(activeDailyFresh, lang)} decimals={isEn ? 1 : 0} />{' '}
-                  <span className="text-[11px] sm:text-xs font-normal text-stone-500 font-sans">
+                  <span className="text-2xs sm:text-xs font-normal text-stone-500 font-sans">
                     {isEn
                       ? `${pUnit} / day (2 meals of ${displayPortionValue(activeDailyFresh / 2, lang)} ${pUnit})`
                       : `${pUnit} / día (2 tomas de ${Math.round(activeDailyFresh / 2)}${pUnit})`}
@@ -484,7 +484,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <span className="text-[9px] sm:text-[10px] text-stone-400 block">{isEn ? 'Batch size' : 'Lote preparado'}</span>
+                <span className="text-2xs text-stone-400 block">{isEn ? 'Batch size' : 'Lote preparado'}</span>
                 <span className="text-xs sm:text-sm font-bold font-tabular text-stone-800 dark:text-stone-200">{freshBatchUnitVal} {wUnit}</span>
               </div>
             </div>
@@ -493,13 +493,13 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           {/* Selector Rápido del Tamaño de Saco Real */}
           {currentDiet !== 'barf' ? (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] text-stone-400 font-semibold shrink-0">{isEn ? 'Your bag:' : 'Tu saco:'}</span>
+              <span className="text-2xs text-stone-400 font-semibold shrink-0">{isEn ? 'Your bag:' : 'Tu saco:'}</span>
               {bagSizes.map((size) => (
                 <button
                   key={size}
                   type="button"
                   onClick={() => setBagWeightUnitVal(size)}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer shrink-0 ${
+                  className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition-all cursor-pointer shrink-0 ${
                     bagWeightUnitVal === size
                       ? 'bg-[#143826] text-white shadow-2xs'
                       : 'bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-600 dark:text-stone-300'
@@ -511,13 +511,13 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] text-stone-400 font-semibold shrink-0">{isEn ? 'Your batch:' : 'Tu lote:'}</span>
+              <span className="text-2xs text-stone-400 font-semibold shrink-0">{isEn ? 'Your batch:' : 'Tu lote:'}</span>
               {batchSizes.map((size) => (
                 <button
                   key={size}
                   type="button"
                   onClick={() => setFreshBatchUnitVal(size)}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer shrink-0 ${
+                  className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition-all cursor-pointer shrink-0 ${
                     freshBatchUnitVal === size
                       ? 'bg-[#143826] text-white shadow-2xs'
                       : 'bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-600 dark:text-stone-300'
@@ -544,14 +544,14 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
                   : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center'
               }
             >
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block sm:mb-1">
+              <span className="text-2xs font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block sm:mb-1">
                 {isEn ? 'Bag Duration' : 'Duración del Saco'}
               </span>
               <div className="text-right sm:text-left">
                 <span className={`${distilled ? 'text-xl sm:text-2xl' : 'text-base'} font-extrabold text-stone-900 dark:text-stone-100 font-tabular block leading-tight`}>
                   <AnimatedCounter value={durationDaysInt} /> {isEn ? 'days' : 'días'}
                 </span>
-                <span className="text-[11px] text-stone-500 dark:text-stone-400">~{durationMonths} {isEn ? 'months' : 'meses'}</span>
+                <span className="text-2xs text-stone-500 dark:text-stone-400">~{durationMonths} {isEn ? 'months' : 'meses'}</span>
               </div>
             </div>
 
@@ -562,14 +562,14 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
                   : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center'
               }
             >
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block sm:mb-1">
+              <span className="text-2xs font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block sm:mb-1">
                 {isEn ? 'Daily Cost' : 'Costo Diario'}
               </span>
               <div className="text-right sm:text-left">
                 <span className={`${distilled ? 'text-xl sm:text-2xl text-emerald-700 dark:text-emerald-400' : 'text-base text-stone-900 dark:text-stone-100'} font-extrabold font-tabular block leading-tight`}>
                   {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? costPerDay : Math.round(costPerDay)} decimals={costDecimals} locale={priceLocale} />
                 </span>
-                <span className="text-[11px] text-stone-500 dark:text-stone-400">{isEn ? 'Est. spend' : 'Gasto diario'}</span>
+                <span className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? 'Est. spend' : 'Gasto diario'}</span>
               </div>
             </div>
 
@@ -580,20 +580,20 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
                   : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 text-center'
               }
             >
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block sm:mb-1">
+              <span className="text-2xs font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block sm:mb-1">
                 {isEn ? 'Monthly Budget' : 'Presupuesto Mensual'}
               </span>
               <div className="text-right sm:text-left">
                 <span className={`${distilled ? 'text-xl sm:text-2xl' : 'text-base'} font-extrabold text-stone-900 dark:text-stone-100 font-tabular block leading-tight`}>
                   {curr.symbol}<AnimatedCounter value={costDecimals > 0 ? monthlyBudget : Math.round(monthlyBudget)} decimals={costDecimals} locale={priceLocale} />
                 </span>
-                <span className="text-[11px] text-stone-500 dark:text-stone-400">{isEn ? '30.4 days' : '30.4 días'}</span>
+                <span className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? '30.4 days' : '30.4 días'}</span>
               </div>
             </div>
           </div>
 
           {/* Fecha Estimada */}
-          <div className={distilled ? 'text-xs text-stone-600 dark:text-stone-300 flex items-start sm:items-center gap-2' : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 text-[11px] text-stone-700 dark:text-stone-300 flex items-center gap-2'}>
+          <div className={distilled ? 'text-xs text-stone-600 dark:text-stone-300 flex items-start sm:items-center gap-2' : 'p-2.5 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 text-2xs text-stone-700 dark:text-stone-300 flex items-center gap-2'}>
             <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>
               {isEn ? (
@@ -624,7 +624,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
         <div className="space-y-4 animate-fade-in">
           {/* Actividad Física que sí cambia los gramos */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 flex items-center gap-1.5">
+            <label className="text-2xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 flex items-center gap-1.5">
               <Activity className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               {isEn ? `${petName}’s Daily Activity Level` : `Nivel de Actividad Diaria de ${petName}`}
             </label>
@@ -640,7 +640,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
               >
                 <div className="text-sm mb-0.5">🛋️</div>
                 <div className="text-xs font-bold">{isEn ? 'Low / Calm' : 'Sedentario'}</div>
-                <div className="text-[9px] text-stone-500 dark:text-stone-400">{isEn ? '-12% calories' : '-12% calorías'}</div>
+                <div className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? '-12% calories' : '-12% calorías'}</div>
               </button>
 
               <button
@@ -654,7 +654,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
               >
                 <div className="text-sm mb-0.5">🐕</div>
                 <div className="text-xs font-bold">{isEn ? 'Moderate' : 'Moderado'}</div>
-                <div className="text-[9px] text-stone-500 dark:text-stone-400">{isEn ? 'Standard ration' : 'Ración normal'}</div>
+                <div className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? 'Standard ration' : 'Ración normal'}</div>
               </button>
 
               <button
@@ -668,7 +668,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
               >
                 <div className="text-sm mb-0.5">⚡</div>
                 <div className="text-xs font-bold">{isEn ? 'Very Active' : 'Muy Activo'}</div>
-                <div className="text-[9px] text-stone-500 dark:text-stone-400">{isEn ? '+15% calories' : '+15% calorías'}</div>
+                <div className="text-2xs text-stone-500 dark:text-stone-400">{isEn ? '+15% calories' : '+15% calorías'}</div>
               </button>
             </div>
           </div>
@@ -676,7 +676,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
           {/* Precios de Compra */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+              <label className="text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                 {isEn ? `Kibble Bag Price (${curr.code})` : `Precio Saco Croquetas (${curr.code})`}
               </label>
               <div className="relative">
@@ -691,7 +691,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+              <label className="text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                 {isEn ? `Fresh Meat per lb (${curr.code})` : `Precio x Kilo Carne Fresca (${curr.code})`}
               </label>
               <div className="relative">

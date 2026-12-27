@@ -181,7 +181,7 @@ export const ReminderModals: React.FC<ReminderModalsProps> = ({
                   })}
                   className="w-full px-3 py-2.5 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden text-sm font-bold"
                 />
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+                <p className="text-2xs text-stone-500 dark:text-stone-400 mt-1">
                   {isEn
                     ? `Suggested: ${formatDisplayDate(confirmQuickTemplate.calculatedDate)} (+${confirmQuickTemplate.days} days)`
                     : `Sugerido: ${formatDisplayDate(confirmQuickTemplate.calculatedDate)} (+${confirmQuickTemplate.days} días)`}
@@ -506,7 +506,7 @@ export const ReminderModals: React.FC<ReminderModalsProps> = ({
               </div>
 
               <div className="p-3 bg-stone-50 dark:bg-stone-900/40 rounded-2xl border border-stone-200 dark:border-stone-800 space-y-1">
-                <span className="text-stone-500 dark:text-stone-400 block text-[11px]">
+                <span className="text-stone-500 dark:text-stone-400 block text-2xs">
                   {isEn ? '⏰ Next Automatic Reminder:' : '⏰ Próximo Recordatorio Automático:'}
                 </span>
                 <p className="font-bold text-teal-800 dark:text-teal-300">
@@ -699,7 +699,7 @@ export const ReminderModals: React.FC<ReminderModalsProps> = ({
 
                   {completingReminderState.logBathHistory && (
                     <div className="pl-6 pt-1 space-y-1">
-                      <label className="block text-[11px] font-bold text-teal-900 dark:text-teal-300">
+                      <label className="block text-2xs font-bold text-teal-900 dark:text-teal-300">
                         {isEn ? 'Shampoo / Product Used:' : 'Shampoo / Producto Usado:'}
                       </label>
                       <input

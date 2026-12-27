@@ -272,7 +272,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
                         }`}
                       >
                         {plan.badge && (
-                          <span className="absolute right-3 top-3 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                          <span className="absolute right-3 top-3 rounded-full bg-amber-100 px-2.5 py-1 text-2xs font-bold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
                             {plan.badge}
                           </span>
                         )}
@@ -374,7 +374,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
                   </div>
                   <p className="shrink-0 text-right text-xl font-black text-stone-950 dark:text-white">
                     {amount}
-                    <span className="block text-[10px] font-medium text-stone-500 dark:text-stone-400">
+                    <span className="block text-2xs font-medium text-stone-500 dark:text-stone-400">
                       {isEn ? 'Total due today' : 'Total a pagar hoy'}
                     </span>
                   </p>
@@ -442,7 +442,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
                 ? `You will be redirected to ${paymentMethod}’s secure checkout to complete payment.`
                 : `Se abrirá el sitio seguro de ${paymentMethod} para completar el pago.`}
             </p>
-            <p className="mt-1 text-center text-[11px] text-stone-400 dark:text-stone-500">
+            <p className="mt-1 text-center text-2xs text-stone-400 dark:text-stone-500">
               {isEn ? (
                 <>
                   By continuing you agree to our{' '}

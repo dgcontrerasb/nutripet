@@ -736,9 +736,9 @@ export const SpotlightTour: React.FC<Props> = ({
           <div className="p-3.5 sm:p-4.5 space-y-2.5 sm:space-y-3">
             {/* Cabecera compacta: Badge temático + Saltar */}
             <div className="flex items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800 pb-2 sm:pb-2.5">
-              <div className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800/80 text-[9.5px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 min-w-0">
+              <div className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800/80 text-2xs font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 min-w-0">
                 <Sparkles className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span className="truncate">{step.badge}</span>
+                <span className="break-words">{step.badge}</span>
               </div>
 
               <button
@@ -762,7 +762,7 @@ export const SpotlightTour: React.FC<Props> = ({
                   <h3 className="font-editorial font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100 leading-snug">
                     {step.title}
                   </h3>
-                  <p className="text-[11.5px] sm:text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-normal">
+                  <p className="text-2xs sm:text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-normal">
                     {step.description}
                   </p>
                 </div>
@@ -773,7 +773,7 @@ export const SpotlightTour: React.FC<Props> = ({
                 {step.highlights.map((h, i) => (
                   <div
                     key={i}
-                    className="p-2 rounded-lg bg-stone-50 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 flex items-start gap-1.5 text-[11px] text-stone-700 dark:text-stone-300"
+                    className="p-2 rounded-lg bg-stone-50 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 flex items-start gap-1.5 text-2xs text-stone-700 dark:text-stone-300"
                   >
                     <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <span className="leading-snug font-medium">{h}</span>
@@ -785,7 +785,7 @@ export const SpotlightTour: React.FC<Props> = ({
             {/* Pie de navegación sin desborde en móvil */}
             <div className="flex items-center justify-between gap-2 pt-2 sm:pt-2.5 border-t border-stone-100 dark:border-stone-800">
               {/* Contador compacto en móvil */}
-              <span className="sm:hidden text-[11px] font-mono font-bold text-stone-400 dark:text-stone-500">
+              <span className="sm:hidden text-2xs font-mono font-bold text-stone-400 dark:text-stone-500">
                 {safeStepIndex + 1} / {visibleSteps.length}
               </span>
 
@@ -804,7 +804,7 @@ export const SpotlightTour: React.FC<Props> = ({
                     title={isEn ? `Go to step ${idx + 1}` : `Ir al paso ${idx + 1}`}
                   />
                 ))}
-                <span className="text-[9.5px] font-mono font-bold text-stone-400 dark:text-stone-500 ml-1">
+                <span className="text-2xs font-mono font-bold text-stone-400 dark:text-stone-500 ml-1">
                   {isEn ? `Step ${safeStepIndex + 1} of ${visibleSteps.length}` : `${safeStepIndex + 1}/${visibleSteps.length}`}
                 </span>
               </div>

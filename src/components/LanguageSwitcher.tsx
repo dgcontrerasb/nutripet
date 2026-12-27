@@ -23,7 +23,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ compact = fa
         onClick={() => setLanguage('es')}
         aria-pressed={lang === 'es'}
         title="Español (Métrico · LATAM)"
-        className={`px-2 py-1 rounded-lg text-[10.5px] font-black tracking-wide transition-all cursor-pointer ${
+        className={`px-2 py-1 rounded-lg text-2xs font-black tracking-wide transition-all cursor-pointer ${
           lang === 'es'
             ? 'bg-white dark:bg-stone-900 text-emerald-700 dark:text-emerald-400 shadow-2xs'
             : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
@@ -36,7 +36,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ compact = fa
         onClick={() => setLanguage('en')}
         aria-pressed={lang === 'en'}
         title="English (Imperial · US & Global)"
-        className={`px-2 py-1 rounded-lg text-[10.5px] font-black tracking-wide transition-all cursor-pointer ${
+        className={`px-2 py-1 rounded-lg text-2xs font-black tracking-wide transition-all cursor-pointer ${
           lang === 'en'
             ? 'bg-white dark:bg-stone-900 text-emerald-700 dark:text-emerald-400 shadow-2xs'
             : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'

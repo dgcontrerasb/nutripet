@@ -247,14 +247,14 @@ export const RemindersCalendar: React.FC<Props> = ({
         <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800 pb-3">
             <div>
-              <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
+              <span className="text-2xs font-mono font-bold tracking-wider text-stone-400 uppercase block">
                 {isEn ? 'ACTIVE CLINICAL SCHEDULE' : 'CRONOGRAMA CLÍNICO ACTIVO'}
               </span>
               <div className="flex items-center gap-2 mt-0.5">
                 <h3 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-base">
                   {isEn ? 'Upcoming Boosters & Health Milestones' : 'Próximos Refuerzos & Hitos de Salud'}
                 </h3>
-                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
+                <span className="text-2xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
                   {reminders.filter(r => !r.completed).length} {isEn ? 'active' : 'activos'}
                 </span>
               </div>
@@ -274,7 +274,7 @@ export const RemindersCalendar: React.FC<Props> = ({
           {selectedDayReminders.length > 0 && (
             <div className="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                <span className="text-2xs font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                   {isEn
                     ? `📅 Selected: ${formatDisplayDate(selectedDateStr)} (${selectedDayReminders.length} event${selectedDayReminders.length > 1 ? 's' : ''})`
                     : `📅 Seleccionado: ${formatDisplayDate(selectedDateStr)} (${selectedDayReminders.length} evento${selectedDayReminders.length > 1 ? 's' : ''})`}
@@ -295,7 +295,7 @@ export const RemindersCalendar: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() => handleWhatsAppFallback(ev)}
-                        className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                        className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 px-2.5 py-1 rounded-lg text-2xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
                       >
                         <MessageCircle className="w-3 h-3" /> WhatsApp
                       </button>
@@ -353,7 +353,7 @@ export const RemindersCalendar: React.FC<Props> = ({
 
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${badge.bg}`}>
+                            <span className={`text-2xs font-extrabold uppercase px-2 py-0.5 rounded-md border ${badge.bg}`}>
                               {badge.icon} {badge.label}
                             </span>
                             <h4 className={`font-heading font-black text-stone-900 dark:text-stone-100 text-sm leading-tight ${rem.completed ? 'line-through text-stone-400 dark:text-stone-500' : ''}`}>
@@ -369,7 +369,7 @@ export const RemindersCalendar: React.FC<Props> = ({
                                 </span>
                               )}
                               {rem.notes && (
-                                <span className="italic text-[11px] text-stone-500 dark:text-stone-400">
+                                <span className="italic text-2xs text-stone-500 dark:text-stone-400">
                                   • {rem.notes}
                                 </span>
                               )}
@@ -378,7 +378,7 @@ export const RemindersCalendar: React.FC<Props> = ({
                         </div>
                       </div>
 
-                      <span className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border shrink-0 ${countdown.cls}`}>
+                      <span className={`text-2xs font-bold px-2.5 py-1 rounded-lg border shrink-0 ${countdown.cls}`}>
                         {countdown.text}
                       </span>
                     </div>
@@ -402,18 +402,18 @@ export const RemindersCalendar: React.FC<Props> = ({
 
                         {isConfirming ? (
                           <div className="flex items-center gap-1 bg-red-50 dark:bg-red-950/60 px-2 py-1 rounded-xl border border-red-200 dark:border-red-900">
-                            <span className="text-[10px] font-bold text-red-700 dark:text-red-300">{isEn ? 'Delete?' : '¿Borrar?'}</span>
+                            <span className="text-2xs font-bold text-red-700 dark:text-red-300">{isEn ? 'Delete?' : '¿Borrar?'}</span>
                             <button
                               type="button"
                               onClick={() => handleDelete(rem.id)}
-                              className="px-2 py-0.5 bg-red-600 text-white rounded-md text-[10px] font-bold cursor-pointer"
+                              className="px-2 py-0.5 bg-red-600 text-white rounded-md text-2xs font-bold cursor-pointer"
                             >
                               {isEn ? 'Yes' : 'Sí'}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-md text-[10px] font-bold cursor-pointer"
+                              className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-md text-2xs font-bold cursor-pointer"
                             >
                               No
                             </button>
@@ -444,7 +444,7 @@ export const RemindersCalendar: React.FC<Props> = ({
           {/* Header del Mini-Calendario */}
           <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-2.5">
             <div>
-              <span className="text-[10px] font-mono font-bold tracking-wider text-stone-400 uppercase block">
+              <span className="text-2xs font-mono font-bold tracking-wider text-stone-400 uppercase block">
                 {isEn ? 'MONTHLY RADAR' : 'RADAR MENSUAL'}
               </span>
               <h4 className="font-heading font-extrabold text-sm text-stone-900 dark:text-stone-100">
@@ -456,7 +456,7 @@ export const RemindersCalendar: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={jumpToToday}
-                className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-[11px] transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-2xs transition-colors cursor-pointer"
               >
                 {isEn ? 'Today' : 'Hoy'}
               </button>
@@ -483,7 +483,7 @@ export const RemindersCalendar: React.FC<Props> = ({
           <div className="space-y-1">
             <div className="grid grid-cols-7 gap-1 text-center">
               {daysOfWeek.map(d => (
-                <div key={d} className="py-1 text-[10px] font-mono font-bold text-stone-400 uppercase">
+                <div key={d} className="py-1 text-2xs font-mono font-bold text-stone-400 uppercase">
                   {d}
                 </div>
               ))}
@@ -541,7 +541,7 @@ export const RemindersCalendar: React.FC<Props> = ({
           </div>
 
           {/* Leyenda compacta de puntos */}
-          <div className="flex items-center justify-center gap-3 pt-1 border-t border-stone-100 dark:border-stone-800 text-[10px] text-stone-500 dark:text-stone-400 font-medium flex-wrap">
+          <div className="flex items-center justify-center gap-3 pt-1 border-t border-stone-100 dark:border-stone-800 text-2xs text-stone-500 dark:text-stone-400 font-medium flex-wrap">
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-purple-500" /> {isEn ? 'Vaccine' : 'Vacuna'}
             </span>
@@ -562,7 +562,7 @@ export const RemindersCalendar: React.FC<Props> = ({
           <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-4 shadow-2xs space-y-2.5">
             <div className="flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-[10px] font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase">
+              <span className="text-2xs font-mono font-bold tracking-wider text-stone-500 dark:text-stone-400 uppercase">
                 {isEn ? 'QUICK HEALTH TEMPLATES' : 'PLANTILLAS RÁPIDAS DE SALUD'}
               </span>
             </div>

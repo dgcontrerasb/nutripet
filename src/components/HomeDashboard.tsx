@@ -249,7 +249,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
         <div className="space-y-1">
           {formattedToday && (
-            <p className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 capitalize">
+            <p className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 capitalize">
               {formattedToday}
             </p>
           )}
@@ -304,17 +304,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 truncate">
+                <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 break-words">
                   {profile.name}
                 </h2>
                 {isProfileEmpty && (
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                  <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
                     {isEn ? 'Demo preview' : 'Ejemplo'}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
-                {breedLabel} · <span className="font-tabular font-semibold text-stone-700 dark:text-stone-200">{formatWeight(profile.weightKg, lang)}</span>
+              <p className="text-xs text-stone-500 dark:text-stone-400 break-words">
+                {breedLabel} · <span className="font-tabular font-semibold whitespace-nowrap text-stone-700 dark:text-stone-200">{formatWeight(profile.weightKg, lang)}</span>
                 {' · '}
                 {dietLabel}
               </p>
@@ -338,11 +338,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* KPI 1: Ración diaria */}
           <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+              <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
                 <Utensils className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>{isEn ? 'Daily ration' : 'Ración de hoy'}</span>
               </span>
-              <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+              <span className="text-2xs font-semibold text-stone-500 dark:text-stone-400">
                 {result.mealsPerDay} {isEn ? 'meals/day' : 'tomas/día'}
               </span>
             </div>
@@ -363,7 +363,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
           {/* KPI 2: Agua diaria */}
           <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+            <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
               <Droplets className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               <span>{isEn ? 'Daily hydration' : 'Agua diaria'}</span>
             </span>
@@ -383,12 +383,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* KPI 3: Próximo cuidado / Vacunas */}
           <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+              <span className="text-2xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
                 <CalendarClock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>{isEn ? 'Next care' : 'Próximo cuidado'}</span>
               </span>
               {!isProOrTrial && (
-                <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
+                <span className="inline-flex items-center gap-0.5 text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
                   <Lock className="w-2.5 h-2.5" />
                   <span>PRO</span>
                 </span>
@@ -397,7 +397,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
             {nextReminder ? (
               <div>
-                <p className="text-sm font-bold text-stone-900 dark:text-stone-100 line-clamp-1">
+                <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
                   {nextReminder.name}
                 </p>
                 <p
@@ -508,10 +508,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <section className="rounded-2xl bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 overflow-hidden">
           <div className="px-4 sm:px-6 py-3.5 border-b border-stone-900/8 dark:border-white/10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate">
+              <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 break-words">
                 {isEn ? `First steps with ${profile.name}` : `Primeros pasos con ${profile.name}`}
               </h2>
-              <span className="font-tabular text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full shrink-0">
+              <span className="font-tabular text-2xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full shrink-0">
                 {completedCount}/{checklistItems.length}
               </span>
             </div>
@@ -551,7 +551,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       >
                         {item.title}
                       </p>
-                      <p className="text-[11px] sm:text-xs text-stone-500 dark:text-stone-400 truncate">
+                      <p className="text-2xs sm:text-xs text-stone-500 dark:text-stone-400 break-words">
                         {item.subtitle}
                       </p>
                     </div>
@@ -592,7 +592,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     <Icon className="w-4.5 h-4.5" />
                   </div>
                   {isLockedPro && (
-                    <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
+                    <span className="inline-flex items-center gap-0.5 text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
                       <Lock className="w-2.5 h-2.5" />
                       <span>PRO</span>
                     </span>

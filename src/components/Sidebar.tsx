@@ -136,12 +136,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             />
             {showText && (
-              <span className="leading-snug flex-1 min-w-0 text-left truncate">
+              <span className="leading-snug flex-1 min-w-0 text-left break-words">
                 {isEn ? 'Home' : 'Inicio'}
               </span>
             )}
             {!showText && (
-              <div className="absolute left-14 scale-0 group-hover:scale-100 opacity-0 group-hover:opacity-100 transition-all bg-stone-900 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow-md z-40 pointer-events-none select-none">
+              <div className="absolute left-14 scale-0 group-hover:scale-100 opacity-0 group-hover:opacity-100 transition-all bg-stone-900 text-white text-2xs font-semibold px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow-md z-40 pointer-events-none select-none">
                 {isEn ? 'Home' : 'Inicio'}
               </div>
             )}
@@ -155,7 +155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             {showText ? (
               <div className="px-2.5 pb-0.5 select-none">
-                <span className="text-[10px] font-bold tracking-widest uppercase block text-stone-400 dark:text-stone-500">
+                <span className="text-2xs font-bold tracking-widest uppercase block text-stone-400 dark:text-stone-500">
                   {sec.title}
                 </span>
               </div>
@@ -194,14 +194,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     />
 
                     {showText && (
-                      <span className="leading-snug flex-1 min-w-0 text-left truncate">
+                      <span className="leading-snug flex-1 min-w-0 text-left break-words">
                         {item.label}
                       </span>
                     )}
 
                     {showText && isLockedPro && (
                       <span
-                        className={`inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0 ${
+                        className={`inline-flex items-center gap-0.5 text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0 ${
                           isActive
                             ? 'bg-amber-100/90 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border-amber-300/80 dark:border-amber-700/70'
                             : 'bg-amber-50/80 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/50'
@@ -213,10 +213,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     )}
 
                     {!showText && (
-                      <div className="absolute left-14 scale-0 group-hover:scale-100 opacity-0 group-hover:opacity-100 transition-all bg-stone-900 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow-md z-40 pointer-events-none select-none flex items-center gap-1.5">
+                      <div className="absolute left-14 scale-0 group-hover:scale-100 opacity-0 group-hover:opacity-100 transition-all bg-stone-900 text-white text-2xs font-semibold px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow-md z-40 pointer-events-none select-none flex items-center gap-1.5">
                         <span>{item.label}</span>
                         {isLockedPro && (
-                          <span className="text-[9px] font-bold uppercase text-amber-300">PRO</span>
+                          <span className="text-2xs font-bold uppercase text-amber-300">PRO</span>
                         )}
                       </div>
                     )}
@@ -255,7 +255,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={() => handleSelectTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors cursor-pointer relative ${
+                className={`flex flex-col items-center justify-center gap-0.5 text-2xs font-semibold transition-colors cursor-pointer relative ${
                   isActive
                     ? isLockedPro
                       ? 'text-amber-600 dark:text-amber-400 font-bold'
@@ -269,7 +269,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span className="absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full bg-amber-500" />
                   )}
                 </span>
-                <span className="truncate max-w-[64px] leading-tight">{item.label}</span>
+                <span className="break-words max-w-[64px] leading-tight">{item.label}</span>
               </button>
             );
           })}
@@ -278,7 +278,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={() => setIsMobileOpen(true)}
             aria-label={isEn ? 'More sections' : 'Más secciones'}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-2xs font-semibold transition-colors cursor-pointer ${
               isMobileOpen
                 ? 'text-emerald-700 dark:text-emerald-400 font-bold'
                 : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
@@ -349,7 +349,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={isEn ? 'Rate & Feedback' : 'Calificar y Opinión'}
               >
                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                <span className="truncate">{isEn ? 'Feedback' : 'Opinión'}</span>
+                <span className="break-words">{isEn ? 'Feedback' : 'Opinión'}</span>
               </button>
             ) : (
               <button
@@ -394,9 +394,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span className="text-base">{petType === 'dog' ? '🐶' : '🐱'}</span>
                     )}
                   </div>
-                  <div className="truncate">
-                    <span className="text-xs font-bold text-stone-900 dark:text-stone-100 block leading-tight truncate">{petName}</span>
-                    <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold block uppercase tracking-wider">
+                  <div className="break-words">
+                    <span className="text-xs font-bold text-stone-900 dark:text-stone-100 block leading-tight break-words">{petName}</span>
+                    <span className="text-2xs text-emerald-700 dark:text-emerald-400 font-semibold block uppercase tracking-wider">
                       {isEn ? 'NutriPet OTB' : 'NutriPet OTB'}
                     </span>
                   </div>
@@ -427,7 +427,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className="w-full py-2 px-2.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                    <span className="truncate">{isEn ? 'Feedback' : 'Opinión'}</span>
+                    <span className="break-words">{isEn ? 'Feedback' : 'Opinión'}</span>
                   </button>
                 </div>
               )}
