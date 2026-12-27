@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { BTN_LINE } from './salud/ui';
@@ -55,6 +55,7 @@ export function openCookieSettings(): void {
 
 export const CookieConsentBanner: React.FC = () => {
   const { isEn } = useLanguage();
+  const { pathname } = useLocation();
   const [visible, setVisible] = useState<boolean>(false);
   const [hasExistingChoice, setHasExistingChoice] = useState<boolean>(false);
 
@@ -78,7 +79,8 @@ export const CookieConsentBanner: React.FC = () => {
     };
   }, []);
 
-  if (!visible) return null;
+  // En la pantalla de entrada taparía el botón de Google: se pregunta al pasar a la app. Mientras, la analítica sigue apagada.
+  if (!visible || /\/(sign-in|sing-in|login)\/?$/.test(pathname)) return null;
 
   const handleSelect = (choice: CookieConsentChoice) => {
     applyCookieConsent(choice);

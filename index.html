@@ -93,17 +93,21 @@
         0%, 65%, 100% { transform: scale(1); opacity: 1; }
         35% { transform: scale(0.55); opacity: 0.45; }
       }
-      /* Entrada de la app instalada: la silueta del icono da paso al perro y al gato */
-      .app-intro { display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; background: #f4efe6; animation: intro-out 300ms 1500ms ease-in forwards; }
+      /* Entrada de la app instalada. Una cosa cada vez: silueta quieta (la misma de la pantalla del celular),
+         aparece el nombre, pausa, se va todo y solo entonces se ve la app. */
+      .app-intro { --mark: min(35vw, 10rem); --ease: cubic-bezier(0.22, 1, 0.36, 1); display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; background: #f4efe6; }
       .app-intro.play { display: flex; }
       .app-intro.dark { background: #1c241f; }
-      .app-intro > .intro-mark { position: absolute; width: 8rem; height: auto; animation: intro-mark 420ms 150ms ease-in forwards; }
-      .app-intro .pets { animation: intro-pets 450ms 480ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
-      .app-intro > .intro-logo { position: absolute; bottom: calc(3rem + env(safe-area-inset-bottom)); width: 10rem; height: auto; animation: pets-show 300ms 600ms ease-out backwards; }
-      .app-intro.dark > .intro-mark, .app-intro.dark > .intro-logo { filter: invert(1) hue-rotate(180deg); }
-      @keyframes intro-mark { to { opacity: 0; transform: scale(0.5); } }
-      @keyframes intro-pets { from { opacity: 0; transform: scale(0.3); } }
-      @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
+      .app-intro div { position: relative; width: var(--mark); }
+      .app-intro img { display: block; height: auto; }
+      .app-intro .intro-mark { width: 100%; animation: intro-mark 900ms 500ms var(--ease) both; }
+      .app-intro .intro-word { position: absolute; left: 50%; top: calc(100% - 0.75rem); width: calc(var(--mark) * 1.25); margin-left: calc(var(--mark) * -0.625); animation: intro-word 900ms 750ms var(--ease) both; }
+      .app-intro.dark img { filter: invert(1) hue-rotate(180deg); }
+      .app-intro.leave { animation: intro-fade 450ms 300ms ease-in-out forwards; }
+      .app-intro.leave div { animation: intro-fade 300ms ease-in-out forwards; }
+      @keyframes intro-mark { from { transform: none; } to { transform: translateY(-2rem); } }
+      @keyframes intro-word { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: none; } }
+      @keyframes intro-fade { to { opacity: 0; } }
       @media (prefers-reduced-motion: reduce) { .pets, .pets img, .pets span::before { animation: none !important; } }
     </style>
   </head>
@@ -117,12 +121,10 @@
       </div>
     </div>
     <div class="app-intro" aria-hidden="true">
-      <img class="intro-mark" src="/silueta-mascota.webp" alt="" width="390" height="381" />
-      <div class="pets">
-        <span><img src="/alimentos/perro.webp" alt="" width="360" height="360" /></span>
-        <span><img src="/alimentos/gato.webp" alt="" width="360" height="360" /></span>
+      <div>
+        <img class="intro-mark" src="/iconos/silueta.webp" alt="" width="480" height="474" />
+        <img class="intro-word" src="/iconos/nombre.webp" alt="" width="600" height="185" />
       </div>
-      <img class="intro-logo" src="/logo.png" alt="" width="1600" height="491" />
     </div>
     <script>
       (function () {
@@ -143,7 +145,15 @@
         } catch (e) { play = false; }
         if (!play) { intro.remove(); return; }
         intro.classList.add('play');
-        setTimeout(function () { intro.remove(); }, 1850);
+        var start = Date.now();
+        // Se va cuando ya se leyó y la app está lista detrás (8 s como mucho)
+        var timer = setInterval(function () {
+          var time = Date.now() - start;
+          if (time < 2400 || (time < 8000 && document.querySelector('#root .pets-page'))) return;
+          clearInterval(timer);
+          intro.classList.add('leave');
+          setTimeout(function () { intro.remove(); }, 800);
+        }, 100);
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

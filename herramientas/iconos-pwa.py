@@ -12,7 +12,6 @@ IPHONES = [(375, 667, 2), (414, 896, 2), (375, 812, 3), (390, 844, 3), (393, 852
 logo = Image.open("public/logo.png").convert("RGBA")
 perro = logo.crop((150, 30, 545, 425)); perro = perro.crop(perro.getchannel("A").getbbox())
 negro = Image.new("RGBA", perro.size, (17, 17, 17, 255)); negro.putalpha(perro.getchannel("A")); perro = negro
-logo = logo.crop(logo.getchannel("A").getbbox())
 
 def centrar(figura, ancho, alto, tam):
     f = figura.resize((round(tam), round(tam * figura.height / figura.width)), Image.LANCZOS)
@@ -23,10 +22,19 @@ def centrar(figura, ancho, alto, tam):
 def guardar(imagen, nombre):
     imagen.quantize(64).save(SALIDA / nombre, optimize=True)
 
+# Piezas de la entrada animada (index.html): la silueta y el nombre por separado
+perro.resize((480, round(480 * perro.height / perro.width)), Image.LANCZOS).save(SALIDA / "silueta.webp", quality=90)
+nombre = Image.open("public/logo.png").convert("RGBA").crop((590, 130, 1460, 415))
+nombre = nombre.crop(nombre.getchannel("A").getbbox())
+nombre = nombre.resize((600, round(600 * nombre.height / nombre.width)), Image.LANCZOS)
+nombre.save(SALIDA / "nombre.webp", quality=90)
+print(f"    <!-- silueta 480 x {round(480 * perro.height / perro.width)}, nombre 600 x {nombre.height} -->")
+
+# La silueta mide lo mismo en todos para que enlace con la entrada animada
 for n in (192, 512):
-    guardar(centrar(perro, n, n, n * 0.7), f"icono-{n}.png")
-    guardar(centrar(perro, n, n, n * 0.52), f"icono-recortable-{n}.png")  # Android lo recorta en círculo
+    guardar(centrar(perro, n, n, n * 0.56), f"icono-{n}.png")
+    guardar(centrar(perro, n, n, n * 0.56), f"icono-recortable-{n}.png")  # Android lo recorta en círculo
 guardar(centrar(perro, 180, 180, 180 * 0.68), "icono-iphone.png")
 for w, h, d in IPHONES:
-    guardar(centrar(logo, w * d, h * d, w * d * 0.56), f"apertura-{w * d}x{h * d}.png")
+    guardar(centrar(perro, w * d, h * d, min(w * 0.35, 160) * d), f"apertura-{w * d}x{h * d}.png")
     print(f'    <link rel="apple-touch-startup-image" media="(device-width: {w}px) and (device-height: {h}px) and (-webkit-device-pixel-ratio: {d}) and (orientation: portrait)" href="/iconos/apertura-{w * d}x{h * d}.png" />')
