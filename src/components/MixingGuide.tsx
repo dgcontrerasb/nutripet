@@ -45,7 +45,7 @@ export const MixingGuide: React.FC<{ pet: PetProfile; petName: string }> = ({ pe
           {phases.map(({ days, pct, image }) => {
             const fresh = Math.round((dailyGrams * pct) / 100);
             return (
-              <li key={pct} className="rounded-3xl bg-[#f4efe6] dark:bg-[#1c241f] px-2.5 pt-2 pb-4 text-center">
+              <li key={pct} className="pb-3 text-center">
                 <FoodPicture foodId={image} className="mx-auto h-34 w-34 lg:h-48 lg:w-48" />
                 <h3 className="text-base font-extrabold text-stone-900 dark:text-stone-100">{days}</h3>
                 <p className="mt-1 text-[0.9375rem] leading-snug text-stone-800 dark:text-stone-200">
@@ -79,13 +79,13 @@ export const MixingGuide: React.FC<{ pet: PetProfile; petName: string }> = ({ pe
             return (
               <li
                 key={mix.type}
-                className={`rounded-3xl p-4 ${forbidden ? 'bg-[#fdeae8] dark:bg-[#3a1a18] lg:col-span-2' : 'border border-stone-200 dark:border-stone-800'}`}
+                className={`rounded-3xl p-4 ${forbidden ? 'border-2 border-[#c0281f] dark:border-[#ffb4ac] lg:col-span-2' : 'border border-stone-200 dark:border-stone-800'}`}
               >
                 <div className="flex items-center gap-3.5">
                   {mix.image && (
                     <FoodPicture
                       foodId={mix.image}
-                      className={`h-24 w-24 shrink-0 rounded-2xl p-1 ${forbidden ? '' : 'bg-[#f4efe6] dark:bg-[#1c241f]'}`}
+                      className="h-26 w-26 shrink-0"
                     />
                   )}
                   <div className="min-w-0">

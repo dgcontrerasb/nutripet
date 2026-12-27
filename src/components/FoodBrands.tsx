@@ -20,12 +20,13 @@ const COMPARE_PARAM = 'comparar';
 
 const heading = 'font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100';
 
-const TIER_LOOK: Record<FoodTier, { bag: string; tile: string }> = {
-  top_recommended: { bag: 'bolsa_super', tile: 'bg-[#e9ebee] dark:bg-[#262b31]' },
-  natural_premium: { bag: 'bolsa_natural', tile: 'bg-[#f7e6df] dark:bg-[#38241d]' },
-  excellent_value: { bag: 'bolsa_valor', tile: 'bg-[#fbecd3] dark:bg-[#362a16]' },
-  budget_friendly: { bag: 'bolsa_economica', tile: 'bg-[#eceae5] dark:bg-[#2a2925]' },
-  emergency_only: { bag: 'bolsa_economica', tile: 'bg-[#eceae5] dark:bg-[#2a2925]' }
+/** Oro, plata, bronce y papel: de mayor a menor gama. */
+const TIER_BAG: Record<FoodTier, string> = {
+  top_recommended: 'bolsa_super',
+  natural_premium: 'bolsa_natural',
+  excellent_value: 'bolsa_valor',
+  budget_friendly: 'bolsa_economica',
+  emergency_only: 'bolsa_economica'
 };
 
 const PROTEIN_IMAGE: Record<ProteinId, string> = {
@@ -88,7 +89,7 @@ const BrandBag: React.FC<{ brand: PetFoodBrand; className?: string }> = ({ brand
   const size = short.length > 24 || longest > 11 ? 'text-[5.4cqw]' : short.length > 13 || longest > 8 ? 'text-[6.8cqw]' : 'text-[8.4cqw]';
   return (
     <span className={`relative block shrink-0 @container ${className}`} aria-hidden="true">
-      <FoodPicture foodId={TIER_LOOK[brand.tier].bag} className="h-full w-full" />
+      <FoodPicture foodId={TIER_BAG[brand.tier]} className="h-full w-full" />
       <span className="absolute inset-x-[27%] top-[32%] flex h-[36%] items-center justify-center rounded-[3cqw] bg-[#fbf7ee] px-[2cqw] text-center">
         <span className={`font-heading font-extrabold leading-[1.08] text-[#1c1917] ${size}`}>{short}</span>
       </span>
@@ -227,7 +228,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
       <div ref={topRef} className="-mt-3 scroll-mt-20">
         {backButton}
         <div className="mt-1 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
-          <header className={`rounded-[2rem] px-5 pt-4 pb-6 text-center ${TIER_LOOK[opened.tier].tile}`}>
+          <header className="px-5 pb-2 text-center">
             <BrandBag brand={opened} className="mx-auto h-56 w-56 lg:h-72 lg:w-72" />
             <h2 className="mt-1 font-heading text-[1.75rem] font-extrabold leading-[1.1] text-balance break-words text-stone-900 dark:text-stone-100">{short}</h2>
             {line && <p className="mt-1 text-base text-stone-800 dark:text-stone-200">{line}</p>}
@@ -235,7 +236,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
           </header>
           <div className="mt-6 space-y-6 lg:mt-1">
             {allergyNote(opened) && (
-              <div className="rounded-2xl bg-[#fdeae8] dark:bg-[#3a1a18] px-4 py-3.5">
+              <div className="border-l-2 border-[#c0281f] dark:border-[#ffb4ac] pl-3.5">
                 {allergyNote(opened)}
                 <p className="mt-1 text-sm text-stone-800 dark:text-stone-200">
                   {isEn ? 'Check the full label and ask your veterinarian before giving it.' : 'Revisa la etiqueta completa y pregúntale a tu veterinario antes de dársela.'}
@@ -288,7 +289,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
         <div className="mx-auto max-w-4xl">
           <div className="grid grid-cols-2 gap-3 sm:gap-6">
             {compared.map(brand => (
-              <div key={brand.id} className={`flex flex-col items-center rounded-3xl px-2 pt-2 pb-4 text-center ${TIER_LOOK[brand.tier].tile}`}>
+              <div key={brand.id} className="flex flex-col items-center pb-2 text-center">
                 <BrandBag brand={brand} className="h-36 w-36 sm:h-52 sm:w-52" />
                 <h2 className="font-heading text-lg sm:text-2xl font-extrabold leading-tight break-words text-stone-900 dark:text-stone-100">{splitName(brand.name).short}</h2>
               </div>
@@ -297,7 +298,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
           {compared.some(b => allergyRisk(b.proteinSource, allergies)) && (
             <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-6">
               {compared.map(brand => (
-                <div key={brand.id} className={allergyNote(brand) ? 'rounded-2xl bg-[#fdeae8] dark:bg-[#3a1a18] p-3' : ''}>{allergyNote(brand)}</div>
+                <div key={brand.id} className={allergyNote(brand) ? 'border-l-2 border-[#c0281f] dark:border-[#ffb4ac] pl-3' : ''}>{allergyNote(brand)}</div>
               ))}
             </div>
           )}
@@ -357,7 +358,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
           <select
             value={country}
             onChange={e => setCountry(e.target.value as CountryCode)}
-            className="h-14 w-full rounded-2xl border border-stone-400 dark:border-stone-600 bg-[#ffffff] dark:bg-[#161e19] appearance-none pl-13 pr-9 text-base font-semibold max-sm:text-transparent dark:max-sm:text-transparent text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100"
+            className="h-14 w-full rounded-2xl border border-stone-400 dark:border-stone-600 bg-[#ffffff] dark:bg-[#161e19] appearance-none pl-13 pr-9 text-base font-semibold max-sm:text-transparent! text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100"
           >
             {countries.map(c => (
               <option key={c.code} value={c.code} className="text-stone-900 dark:text-stone-100 dark:bg-stone-900">{c.name}</option>
@@ -376,11 +377,11 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
               type="button"
               aria-pressed={active}
               onClick={() => setTier(active ? null : t.id)}
-              className={`flex min-w-0 flex-col items-center rounded-2xl px-1 pt-2 pb-2.5 text-center cursor-pointer transition-shadow lg:flex-row lg:gap-2 lg:px-3 lg:py-1.5 lg:text-left ${TIER_LOOK[t.id].tile} ${
-                active ? 'ring-2 ring-stone-900 dark:ring-stone-100' : 'hover:ring-1 hover:ring-stone-400'
+              className={`flex min-w-0 flex-col items-center rounded-2xl px-1 pt-2 pb-2.5 text-center cursor-pointer border transition-colors lg:flex-row lg:gap-2 lg:px-3 lg:py-1.5 lg:text-left ${
+                active ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100' : 'border-transparent hover:border-stone-300 dark:hover:border-stone-700'
               }`}
             >
-              <FoodPicture foodId={TIER_LOOK[t.id].bag} className="h-16 w-16 lg:h-20 lg:w-20" />
+              <FoodPicture foodId={TIER_BAG[t.id]} className="h-16 w-16 lg:h-20 lg:w-20" />
               <span className="mt-1 min-w-0">
                 <span className="block font-heading text-[0.8125rem] font-extrabold leading-[1.15] text-stone-900 dark:text-stone-100 sm:text-base">{t.short}</span>
                 <span className="block text-xs text-stone-700 dark:text-stone-300 sm:text-sm">{brands.filter(b => b.tier === t.id).length} {isEn ? 'brands' : 'marcas'}</span>
@@ -413,7 +414,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
       </div>
 
       {allergies && brands.some(b => allergyRisk(b.proteinSource, allergies)) && (
-        <p className="mt-4 rounded-2xl bg-[#fdeae8] dark:bg-[#3a1a18] px-4 py-3 text-sm leading-relaxed text-stone-900 dark:text-stone-100">
+        <p className="mt-4 border-l-2 border-[#c0281f] dark:border-[#ffb4ac] pl-3.5 text-sm leading-relaxed text-stone-900 dark:text-stone-100">
           {isEn
             ? <><strong>{petName} has an allergy on record: {allergies}.</strong> We flag the brands that mention it, but each formula is different: always read the full label.</>
             : <><strong>{petName} tiene una alergia registrada: {allergies}.</strong> Señalamos las marcas que la mencionan, pero cada fórmula es distinta: lee siempre la etiqueta completa.</>}
@@ -439,7 +440,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
                       }`}
                     >
                       <button type="button" onClick={() => open(brand.id)} className="flex flex-1 text-left cursor-pointer sm:flex-col">
-                        <span className={`flex w-32 shrink-0 flex-col items-center justify-center gap-1 pb-2 sm:h-48 sm:w-full sm:pb-0 ${TIER_LOOK[brand.tier].tile}`}>
+                        <span className="flex w-32 shrink-0 flex-col items-center justify-center gap-1 pb-2 sm:h-50 sm:w-full sm:pt-3 sm:pb-0">
                           <BrandBag brand={brand} className="h-34 w-34 sm:h-46 sm:w-46" />
                           <span className="flex justify-center sm:hidden">{proteinIcons(brand)}</span>
                         </span>
@@ -508,7 +509,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
                 type="button"
                 onClick={() => togglePick(brand.id)}
                 aria-label={isEn ? `Remove ${splitName(brand.name).short}` : `Quitar ${splitName(brand.name).short}`}
-                className={`relative rounded-2xl cursor-pointer ${TIER_LOOK[brand.tier].tile}`}
+                className="relative rounded-2xl cursor-pointer"
               >
                 <BrandBag brand={brand} className="h-14 w-14" />
                 <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900"><X className="h-3 w-3" strokeWidth={3} /></span>
