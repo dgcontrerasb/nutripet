@@ -73,11 +73,6 @@ html {
     letter-spacing: -0.02em;
   }
 
-  .font-editorial {
-    font-family: 'Fraunces', serif;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  }
-
   .font-tabular {
     font-family: 'JetBrains Mono', 'Plus Jakarta Sans', monospace;
     font-variant-numeric: tabular-nums;

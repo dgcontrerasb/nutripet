@@ -1,89 +1,79 @@
-# Variables de entorno, claves y credenciales (NUNCA subir a GitHub)
-.env
-.env.local
-.env.*.local
-.env.development
-.env.production
-.env*.local
+# ---------- 1. Claves y datos privados (NUNCA subir a GitHub) ----------
 .env*
 !.env.example
 firebase-applet-config.json
 *-firebase-adminsdk-*.json
 *service-account*.json
 serviceAccountKey.json
+nutripet-admin*.json
 client_secret*.json
 *credentials*.json
+token.json
+tokens.json
 *.pem
 *.key
 *.p12
 *.pfx
-.vercel/
 
-# Documentación interna y reglas locales
-ROLES_AND_RULES.md
-PROJECT_CONTEXT.md
-
-# Dependencias
-node_modules/
-
-# Build output de Vite
-dist/
-dev-dist/
-build/
-out/
-
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Editores
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# Sistema operativo
-.DS_Store
-Thumbs.db
-
-# Firebase debug logs
-firebase-debug.log
-firestore-debug.log
-
-# Testing
-coverage/
-
-# YouTube, Meta, Instagram y TikTok Automation local (credenciales OAuth, tokens y scripts locales — NUNCA subir a GitHub)
+# ---------- 2. Videos, imágenes promocionales y publicación en redes ----------
+motion-video/
+estudio-stickman/
+imagenes-redes/
+videos-redes/
+promociones/
 youtube-automation/
 youtube-branding/
 meta-automation/
 instagram-automation/
 tiktok-automation/
-
-# Skills, carpetas IA, videos, guías, imágenes promocionales y docs de crecimiento local (NUNCA subir a GitHub)
-.agents/
-AGENTS.md
-.aistudio/
-.claude/
-.cursor/
-.gemini/
-imagenes-redes/
-videos-redes/
-promociones/
-motion-video/
-estudio-stickman/
-PLAN_CRECIMIENTO_REDES.md
-historial_imagenes.md
-historial_videos.md
-reporte_referentes.md
-calendario_*.md
-Guia_*.pdf
-/*.pdf
 *.mp4
 *.mov
 *.mkv
 *.avi
 *.webm
+*.mp3
+*.wav
+*.blend
+*.blend1
+
+# ---------- 3. Notas internas y reglas de los asistentes ----------
+.agents/
+.aistudio/
+.claude/
+.cursor/
+.gemini/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+ROLES_AND_RULES.md
+PROJECT_CONTEXT.md
+PLAN_CRECIMIENTO_REDES.md
+historial_*.md
+reporte_referentes.md
+calendario_*.md
+Guia_*.pdf
+/*.pdf
+
+# ---------- 4. Lo que se genera solo ----------
+node_modules/
+dist/
+dev-dist/
+build/
+out/
+coverage/
+.vercel/
+.firebase/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+*.log
+
+# ---------- 5. Editores y sistema ----------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
