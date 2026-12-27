@@ -233,7 +233,7 @@ export const MedicalHistory: React.FC = () => {
                     className={`min-h-11 rounded-full border px-4 text-sm font-bold cursor-pointer ${
                       filterType === id
                         ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
-                        : 'border-stone-300 dark:border-stone-600 bg-[#ffffff] dark:bg-[#28332c] text-stone-800 dark:text-stone-200'
+                        : 'border-stone-300 dark:border-stone-600 text-stone-800 dark:text-stone-200'
                     }`}
                   >
                     {label} {count}

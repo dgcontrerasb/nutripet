@@ -8,7 +8,7 @@ interface PageSheetProps {
   /** Contenido dentro de la franja clara, p. ej. un buscador. */
   band?: React.ReactNode;
   id?: string;
-  /** Sin hoja blanca: el contenido va en tarjetas con relieve sobre la franja. */
+  /** Sin hoja blanca: el contenido va directo sobre el fondo de la franja. */
   raised?: boolean;
   children: React.ReactNode;
 }

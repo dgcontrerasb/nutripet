@@ -11,10 +11,10 @@ export const LINK =
 export const INPUT =
   'w-full min-h-12 rounded-xl border border-stone-300 dark:border-stone-600 bg-[#ffffff] dark:bg-stone-900 px-3.5 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-hidden focus:border-stone-900 dark:focus:border-stone-100';
 export const H2 = 'font-heading text-xl sm:text-2xl font-extrabold leading-tight text-stone-900 dark:text-stone-100';
-/** Tarjeta blanca con relieve; las imágenes van sobre blanco, nunca sobre un color. */
+/** Recuadro sin fondo: borde fino con filo de luz, y la sombra la lleva la figura. */
 export const CARD =
-  'rounded-3xl bg-[#ffffff] dark:bg-[#28332c] shadow-[0_1px_2px_rgba(68,48,20,0.08),0_10px_24px_-8px_rgba(68,48,20,0.22)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_12px_24px_-8px_rgba(0,0,0,0.6)]';
-export const CARD_TAP = `${CARD} cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none`;
+  'rounded-3xl border border-[#d8cdb9] dark:border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1px_0_rgba(255,255,255,0.6)] dark:shadow-none [&_img]:drop-shadow-[0_6px_6px_rgba(68,48,20,0.22)] dark:[&_img]:drop-shadow-[0_6px_6px_rgba(0,0,0,0.45)]';
+export const CARD_TAP = `${CARD} cursor-pointer hover:border-stone-500 dark:hover:border-white/40 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none`;
 export const LIST = 'divide-y divide-stone-900/10 dark:divide-white/10';
 
 /** Las funciones que guardan datos piden registrar una mascota cuando se está viendo el ejemplo. */
