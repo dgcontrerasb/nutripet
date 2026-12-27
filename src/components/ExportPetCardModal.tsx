@@ -20,6 +20,7 @@ import {
   AlertCircle,
   AlertTriangle
 } from 'lucide-react';
+import { FoodPicture } from './FoodPicture';
 import { POPULAR_BREEDS } from '../data';
 import { NutriPetLogo } from './NutriPetLogo';
 import { downloadElementAsPdf } from '../utils/pdfExport';
@@ -422,7 +423,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                 onClick={() => setPdfError(null)}
                 className="text-rose-500 hover:text-rose-700 font-bold ml-2 cursor-pointer"
               >
-                ✕
+                <X className="h-4 w-4" />
               </button>
             </div>
           )}
@@ -556,7 +557,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                       onError={() => setPhotoError(true)}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-4xl">{activePet.type === 'dog' ? '🐶' : '🐱'}</div>
+                    <FoodPicture foodId={activePet.type === 'cat' ? 'gato' : 'perro'} className="h-full w-full" />
                   )}
                 </div>
                 <div className="flex-1">
@@ -662,7 +663,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                 <div className="flex items-center gap-1.5 border-b border-stone-200 pb-1">
                   <Syringe className="w-3.5 h-3.5 text-purple-600" />
                   <h3 className="font-heading font-extrabold text-[11px] uppercase tracking-wider text-stone-900">
-                    {isEn ? 'Vaccines 💉' : 'Vacunas 💉'}
+                    {isEn ? 'Vaccines' : 'Vacunas'}
                   </h3>
                 </div>
 
@@ -696,7 +697,7 @@ export const ExportPetCardModal: React.FC<Props> = ({ isOpen, onClose, onOpenSub
                 <div className="flex items-center gap-1.5 border-b border-stone-200 pb-1">
                   <Pill className="w-3.5 h-3.5 text-amber-600" />
                   <h3 className="font-heading font-extrabold text-[11px] uppercase tracking-wider text-stone-900">
-                    {isEn ? 'Deworming 🧴' : 'Desparasitaciones 🧴'}
+                    {isEn ? 'Deworming' : 'Desparasitaciones'}
                   </h3>
                 </div>
 

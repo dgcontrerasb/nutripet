@@ -331,7 +331,7 @@ export const DETAILED_CARE_GUIDES: DetailedGuide[] = [
         }
       ],
       donts: [
-        '⚠️ ¡ALERTA MORTAL!: NUNCA apliques pipetas o productos para perros en gatos. La PERMETRINA que contienen muchos antiparasitarios caninos es mortal para los gatos en minutos (provoca temblores, convulsiones y muerte).',
+        '¡ALERTA MORTAL!: NUNCA apliques pipetas o productos para perros en gatos. La PERMETRINA que contienen muchos antiparasitarios caninos es mortal para los gatos en minutos (provoca temblores, convulsiones y muerte).',
         'No uses collares con cascabel ni collares químicos rígidos que puedan ahorcarlo o intoxicarlo al lamerse.',
         'No uses aceites esenciales caseros (como aceite de neem o árbol de té) en gatos: su hígado no puede procesarlos.'
       ]

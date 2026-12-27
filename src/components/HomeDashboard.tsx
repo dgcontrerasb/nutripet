@@ -395,7 +395,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   {isEn ? 'Sample pet' : 'Mascota de ejemplo'}
                 </p>
               )}
-              <h1 className="font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-stone-900 dark:text-stone-100 break-words">
+              <h1 className="font-heading text-2xl sm:text-4xl font-extrabold leading-[1.1] text-stone-900 dark:text-stone-100 break-words">
                 {mealTitle}
               </h1>
               <p className="mt-1.5 text-base text-stone-700 dark:text-stone-300">

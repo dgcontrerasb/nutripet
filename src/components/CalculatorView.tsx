@@ -344,9 +344,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="text-xl" aria-hidden="true">
-                          {profile.type === 'dog' ? '🐶' : '🐱'}
-                        </span>
+                        <FoodPicture foodId={profile.type === 'cat' ? 'gato' : 'perro'} className="h-full w-full" />
                       )}
                     </div>
 
@@ -417,7 +415,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           : 'border-stone-900/12 dark:border-white/10 text-stone-600 dark:text-stone-300 hover:border-stone-500'
                       }`}
                     >
-                      <span>{isEn ? '🐶 Dog' : '🐶 Perro'}</span>
+                      <FoodPicture foodId="perro" className="h-8 w-8" />{isEn ? 'Dog' : 'Perro'}
                     </button>
                     <button
                       type="button"
@@ -428,7 +426,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           : 'border-stone-900/12 dark:border-white/10 text-stone-600 dark:text-stone-300 hover:border-stone-500'
                       }`}
                     >
-                      <span>{isEn ? '🐱 Cat' : '🐱 Gato'}</span>
+                      <FoodPicture foodId="gato" className="h-8 w-8" />{isEn ? 'Cat' : 'Gato'}
                     </button>
                   </div>
 
@@ -507,7 +505,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           }`}
                         >
                           {profile.neutered
-                            ? (isEn ? '✓ Neutered' : '✓ Esterilizado')
+                            ? (isEn ? 'Neutered' : 'Esterilizado')
                             : (isEn ? 'Not neutered' : 'Sin esterilizar')}
                         </button>
                       )}
@@ -792,7 +790,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           >
             <span className="inline-flex items-center gap-2">
               <Activity className="w-4 h-4 text-stone-900 dark:text-emerald-400" />
-              <span>{isEn ? 'Health & Recent Activity' : 'Salud & Actividad reciente'}</span>
+              <span>{isEn ? 'Recent activity' : 'Actividad reciente'}</span>
             </span>
             <ChevronDown className={`w-4 h-4 text-stone-500 transition-transform ${showTimeline ? 'rotate-180' : ''}`} />
           </button>

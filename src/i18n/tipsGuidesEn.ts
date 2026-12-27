@@ -308,7 +308,7 @@ export const DETAILED_CARE_GUIDES_EN: DetailedGuide[] = [
         }
       ],
       donts: [
-        '⚠️ FATAL WARNING: NEVER apply dog spot-on products to cats. PERMETHRIN found in many canine flea products is fatal to cats within minutes (causing tremors, seizures, and death).',
+        'FATAL WARNING: NEVER apply dog spot-on products to cats. PERMETHRIN found in many canine flea products is fatal to cats within minutes (causing tremors, seizures, and death).',
         'Avoid rigid chemical collars or bell collars that risk snagging or poisoning if licked.',
         'Never apply DIY essential oils (such as neem or tea tree oil) to cats—their liver cannot metabolize them.'
       ]

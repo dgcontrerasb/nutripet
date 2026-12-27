@@ -20,10 +20,10 @@ export const SHEET =
 /** Página interior: título y contenido sobre el mismo fondo claro, sin hoja blanca. */
 export const PageSheet: React.FC<PageSheetProps> = ({ title, subtitle, action, band, id, bare, children }) => (
   <section id={id} className={bare ? undefined : SHEET}>
-    <div className={bare ? 'pb-5' : 'px-4 pt-5 pb-5 sm:px-8 sm:pt-7'}>
+    <div className={bare ? 'pb-5' : 'px-4 pt-4 pb-4 sm:px-8 sm:pt-7'}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-stone-900 dark:text-stone-100 break-words">{title}</h1>
+          <h1 className="font-heading text-2xl sm:text-4xl font-extrabold leading-[1.1] text-stone-900 dark:text-stone-100 break-words">{title}</h1>
           {subtitle && <div className="mt-1.5 text-sm text-stone-700 dark:text-stone-300">{subtitle}</div>}
         </div>
         {action && <div className="shrink-0 no-print">{action}</div>}

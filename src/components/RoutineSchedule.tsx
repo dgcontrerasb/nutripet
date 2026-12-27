@@ -439,17 +439,17 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
     }
 
     const typeIconsMap: Record<string, string> = {
-      food: '🥣',
-      walk: '🦮',
-      water: '💧',
-      care: '✨',
+      food: 'plato_croquetas',
+      walk: 'correa',
+      water: 'agua',
+      care: 'cepillo',
     };
 
     const rowsHtml = sortByTime(routines).map((r) => `
       <tr style="border-bottom: 1px solid #e7e5e4;">
         <td style="padding: 10px 8px; font-weight: bold; color: #1c1917; font-size: 13px;">${escapeHtml(r.time)}</td>
         <td style="padding: 10px 8px;">
-          <span style="font-size: 15px; margin-right: 6px;">${typeIconsMap[r.type] || '📌'}</span>
+          <img src="${window.location.origin}/alimentos/${typeIconsMap[r.type] || 'pelota'}.webp" alt="" style="width: 26px; height: 26px; margin-right: 6px; vertical-align: middle;">
           <strong style="color: #0c0a09; font-size: 13px;">${escapeHtml(r.activity)}</strong>
         </td>
         <td style="padding: 10px 8px; color: #57534e; font-size: 12px;">${escapeHtml(r.notes || '-')}</td>
@@ -480,7 +480,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
       <body>
         <div class="header">
           <div>
-            <h1 class="title">🐾 ${isEn ? 'Daily Routine' : 'Horario de Rutina'}: ${escapeHtml(petName)}</h1>
+            <h1 class="title">${isEn ? 'Daily Routine' : 'Horario de Rutina'}: ${escapeHtml(petName)}</h1>
             <p class="subtitle">${isEn ? 'Official feeding, walk & daily habit schedule - NutriPet' : 'Guía oficial de alimentación, paseos y hábitos diarios - NutriPet'}</p>
           </div>
           <div style="text-align: right; font-size: 11px; color: #78716c;">
@@ -489,7 +489,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
         </div>
 
         <div class="summary-card">
-          <div><strong>${isEn ? 'Pet:' : 'Mascota:'}</strong> ${escapeHtml(petName)} (${profile.type === 'dog' ? (isEn ? 'Dog 🐶' : 'Perro 🐶') : (isEn ? 'Cat 🐱' : 'Gato 🐱')})</div>
+          <div><strong>${isEn ? 'Pet:' : 'Mascota:'}</strong> ${escapeHtml(petName)} (${profile.type === 'dog' ? (isEn ? 'Dog' : 'Perro') : (isEn ? 'Cat' : 'Gato')})</div>
           <div><strong>${isEn ? 'Portion per meal:' : 'Ración por toma:'}</strong> ${mealPortionStr}</div>
           <div><strong>${isEn ? 'Water goal:' : 'Meta de agua:'}</strong> ${waterTargetStr}</div>
         </div>
@@ -509,7 +509,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
         </table>
 
         <div class="footer">
-          📌 <em>${isEn ? `Pin this sheet to your fridge so the whole family keeps ${escapeHtml(petName)}’s routine consistent.` : `Pega esta hoja en la nevera para asegurar que toda la familia mantenga la rutina de ${escapeHtml(petName)}.`}</em>
+          <em>${isEn ? `Pin this sheet to your fridge so the whole family keeps ${escapeHtml(petName)}’s routine consistent.` : `Pega esta hoja en la nevera para asegurar que toda la familia mantenga la rutina de ${escapeHtml(petName)}.`}</em>
         </div>
 
         <script>

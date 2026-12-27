@@ -36,7 +36,7 @@ export const TOUR_STEPS: TourStep[] = [
     targetSelector: '#home-today-summary',
     badge: 'PASO 1 DE 8 • BIENVENIDA',
     title: 'Tu resumen diario con Boby',
-    description: 'Desde Inicio ves de un vistazo lo esencial de hoy: ración diaria, agua recomendada y próximo cuidado sanitario, sin abrumarte con configuraciones avanzadas.',
+    description: 'Desde Hoy ves de un vistazo lo esencial de hoy: ración diaria, agua recomendada y próximo cuidado sanitario, sin abrumarte con configuraciones avanzadas.',
     icon: <Compass className="w-5 h-5 text-emerald-400" />,
     highlights: [
       'Resumen vivo de ración, hidratación y alertas pendientes.',
@@ -259,7 +259,7 @@ export const SpotlightTour: React.FC<Props> = ({
               ? `Resumen diario de ${displayPetName}`
               : 'Tu resumen diario con Boby',
             description: hasActivePet
-              ? `Desde Inicio ves de un vistazo la ración diaria, agua recomendada y próximo cuidado de ${displayPetName}, con acceso directo para ajustar sus datos.`
+              ? `Desde Hoy ves de un vistazo la ración diaria, agua recomendada y próximo cuidado de ${displayPetName}, con acceso directo para ajustar sus datos.`
               : 'Estás explorando NutriPet con nuestra mascota de ejemplo oficial (Boby, Cocker Spaniel, 13.5 kg). Aquí ves su ración diaria, agua y próximo cuidado antes de crear tu propia mascota.',
             icon: <Compass className="w-5 h-5 text-emerald-400" />,
             highlights: hasActivePet

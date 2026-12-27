@@ -1,38 +1,17 @@
 import type { PetType } from '../types';
 import type { Language } from '../context/LanguageContext';
-
-export type IngredientGroup = 'protein' | 'veg_carb' | 'fat_addon';
-export type BlockSeverity = 'mortal' | 'danger';
-
-export interface BlockedIngredientRule {
-  id: string;
-  severity: BlockSeverity;
-  appliesTo: 'both' | 'dog' | 'cat';
-  labelEs: string;
-  labelEn: string;
-  reasonEs: string;
-  reasonEn: string;
-  /** Aliases normalized (lowercase, no accents). Matched on word boundaries. */
-  aliases: string[];
-  /** If true, phrases like "sin <alias>" or "no <alias>" will not trigger this rule. */
-  allowNegated?: boolean;
-}
-
-export interface SafeIngredientDef {
-  id: string;
-  group: IngredientGroup;
-  appliesTo: 'both' | 'dog' | 'cat';
-  labelEs: string;
-  labelEn: string;
-  quickChip?: boolean;
-  aliases: string[];
-  prepNoteEs?: string;
-  prepNoteEn?: string;
-}
+import { FOODS, foodLevel, type Food } from '../data/foodCatalog';
 
 export interface EvaluatedBlockedItem {
   raw: string;
-  rule: BlockedIngredientRule;
+  food: Food;
+  severity: 'mortal' | 'danger';
+  /** No coincide exactamente: solo se parece a un alimento peligroso. */
+  similar?: boolean;
+  /** El alimento se permite cocido, pero lo escribieron crudo. */
+  rawState?: boolean;
+  /** Lo que quizá quiso escribir, si también se parece a un alimento permitido. */
+  suggestion?: string;
 }
 
 export interface EvaluatedAllergyItem {
@@ -42,7 +21,14 @@ export interface EvaluatedAllergyItem {
 
 export interface EvaluatedSafeItem {
   raw: string;
-  ingredient: SafeIngredientDef;
+  ingredient: Food;
+  /** Se reconoció por el sonido ("viseras"), no por la escritura exacta. */
+  corrected?: boolean;
+}
+
+export interface UnknownItem {
+  raw: string;
+  suggestion?: string;
 }
 
 export interface IngredientSafetyReport {
@@ -50,746 +36,190 @@ export interface IngredientSafetyReport {
   blocked: EvaluatedBlockedItem[];
   allergies: EvaluatedAllergyItem[];
   safe: EvaluatedSafeItem[];
-  unknown: string[];
+  unknown: UnknownItem[];
   proteins: EvaluatedSafeItem[];
   vegCarbs: EvaluatedSafeItem[];
   fatAddons: EvaluatedSafeItem[];
+  /** Complementos que solo van en poca cantidad: vísceras, frutas, yogur… */
+  small: EvaluatedSafeItem[];
   /** True only when there are zero blocked/allergy items and at least one verified safe ingredient. */
   canGenerate: boolean;
   /** True when user entered at least one blocked toxic item or registered allergen. */
   hasCriticalRisk: boolean;
-  /** True when user entered safe vegetables/fats but no verified protein source. */
+  /** True when user entered safe ingredients but no main protein source. */
   missingProtein: boolean;
 }
+
+const isBlocked = (food: Food, petType: PetType): boolean => {
+  const level = foodLevel(food, petType);
+  return level === 'mortal' || level === 'danger';
+};
 
 export function normalizeText(text: string): string {
   return (text || '')
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[()[\]{}.,;:!?¿¡"']/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 }
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Deja la palabra como suena: "viseras" y "vísceras", o "sanaoria" y "zanahoria", quedan iguales. */
+function soundOf(word: string): string {
+  return word
+    .replace(/ph/g, 'f')
+    .replace(/ch/g, '0')
+    .replace(/sc(?=[ei])/g, 's')
+    .replace(/c(?=[ei])/g, 's')
+    .replace(/[zx]/g, 's')
+    .replace(/qu/g, 'k')
+    .replace(/[cq]/g, 'k')
+    .replace(/v/g, 'b')
+    .replace(/ll/g, 'y')
+    .replace(/gu(?=[ei])/g, '1')
+    .replace(/g(?=[ei])/g, 'j')
+    .replace(/1/g, 'g')
+    .replace(/h/g, '')
+    .replace(/0/g, 'ch')
+    .replace(/(.)\1+/g, '$1');
 }
 
-function matchesAlias(normalizedToken: string, alias: string, allowNegated = false): boolean {
-  const escaped = escapeRegex(alias);
-  // Word-boundary match allowing optional Spanish/English plural suffix (s/es)
-  const regex = new RegExp(`(?:^|\\s)${escaped}(?:es|s)?(?:\\s|$)`, 'i');
-  if (!regex.test(normalizedToken)) return false;
+const isPluralOf = (word: string, singular: string): boolean => word === singular || word === `${singular}s` || word === `${singular}es`;
 
-  if (allowNegated) {
-    const negatedRegex = new RegExp(
-      `(?:^|\\s)(?:sin|no|without|free of|libre de)\\s+(?:\\w+\\s+)?${escaped}(?:es|s)?(?:\\s|$)`,
-      'i'
-    );
-    if (negatedRegex.test(normalizedToken)) return false;
+/** "uvitas" → "uva", "pollito" → "pollo". */
+const withoutDiminutive = (word: string): string[] => {
+  const match = word.match(/^(.{2,}?)c?it([oa])s?$/);
+  return match ? [`${match[1]}${match[2]}`] : [];
+};
+
+interface Word {
+  text: string;
+  sounds: string[];
+}
+
+const toWord = (text: string): Word => ({ text, sounds: [text, ...withoutDiminutive(text)].map(soundOf) });
+
+interface AliasEntry {
+  food: Food;
+  alias: string;
+  words: Array<{ text: string; sound: string }>;
+}
+
+const ALIASES: AliasEntry[] = FOODS.flatMap((food) =>
+  food.aliases.map((alias) => ({
+    food,
+    alias,
+    words: alias.split(' ').map((text) => ({ text, sound: soundOf(text) })),
+  }))
+);
+
+interface FoodMatch {
+  food: Food;
+  alias: string;
+  start: number;
+  length: number;
+  exact: boolean;
+  /** Solo coincide quitando el diminutivo ("zapallito" → "zapallo"). */
+  shortened: boolean;
+}
+
+/** Alimentos nombrados en el texto. Una frase larga ("leche de coco") manda sobre la palabra suelta que contiene. */
+function findFoods(words: Word[]): FoodMatch[] {
+  const matches: FoodMatch[] = [];
+  for (const { food, alias, words: aliasWords } of ALIASES) {
+    for (let start = 0; start + aliasWords.length <= words.length; start++) {
+      const slice = words.slice(start, start + aliasWords.length);
+      if (!aliasWords.every((target, i) => slice[i].sounds.some((sound) => isPluralOf(sound, target.sound)))) continue;
+      const exact = aliasWords.every(
+        (target, i) => isPluralOf(slice[i].text, target.text) || slice[i].text === `${target.text.slice(0, -1)}ces`
+      );
+      const shortened = !aliasWords.every((target, i) => isPluralOf(slice[i].sounds[0], target.sound));
+      matches.push({ food, alias, start, length: aliasWords.length, exact, shortened });
+    }
   }
-
-  return true;
+  return matches.filter(
+    (a) =>
+      !matches.some(
+        (b) =>
+          b.start <= a.start &&
+          b.start + b.length >= a.start + a.length &&
+          (b.length > a.length || (a.shortened && !b.shortened))
+      )
+  );
 }
 
-export const BLOCKED_INGREDIENT_RULES: BlockedIngredientRule[] = [
-  {
-    id: 'allium_onion_garlic',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Cebolla, Ajo, Puerro o Cebollín',
-    labelEn: 'Onion, Garlic, Leek or Chives',
-    reasonEs:
-      'Contienen tiosulfatos y compuestos organosulfurados que destruyen los glóbulos rojos y causan anemia hemolítica severa (crudos, cocidos o en polvo).',
-    reasonEn:
-      'Contain thiosulfates and organosulfides that destroy red blood cells and trigger severe hemolytic anemia (raw, cooked, or powdered).',
-    aliases: [
-      'cebolla',
-      'cebollin',
-      'cebolleta',
-      'cebolla larga',
-      'cebolla morada',
-      'cebolla cabezona',
-      'cebolla en polvo',
-      'ajo',
-      'ajo en polvo',
-      'diente de ajo',
-      'puerro',
-      'poro',
-      'chalote',
-      'echalote',
-      'onion',
-      'garlic',
-      'leek',
-      'chive',
-      'shallot',
-      'scallion',
-      'spring onion',
-      'allium',
-    ],
-    allowNegated: true,
-  },
-  {
-    id: 'grapes_raisins',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Uvas o Pasas',
-    labelEn: 'Grapes or Raisins',
-    reasonEs:
-      'Pueden provocar fallo renal agudo e irreversible incluso en cantidades mínimas.',
-    reasonEn:
-      'Can trigger acute, irreversible kidney failure even in very small amounts.',
-    aliases: ['uva', 'pasa', 'uva pasa', 'pasita', 'sultana', 'grape', 'raisin', 'currant'],
-  },
-  {
-    id: 'chocolate_cocoa',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Chocolate o Cacao',
-    labelEn: 'Chocolate or Cocoa',
-    reasonEs:
-      'Contienen teobromina y cafeína, tóxicas para el sistema nervioso y cardíaco de perros y gatos.',
-    reasonEn:
-      'Contain theobromine and caffeine, which are toxic to canine and feline nervous and cardiac systems.',
-    aliases: ['chocolate', 'cacao', 'cocoa', 'nutella', 'brownie', 'chocolatina'],
-  },
-  {
-    id: 'xylitol_sweetener',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Xilitol o Edulcorantes Artificiales',
-    labelEn: 'Xylitol or Artificial Sweeteners',
-    reasonEs:
-      'Dispara una liberación masiva de insulina causando hipoglucemia fulminante y fallo hepático agudo.',
-    reasonEn:
-      'Triggers rapid insulin release causing life-threatening hypoglycemia and acute liver failure.',
-    aliases: [
-      'xilitol',
-      'xylitol',
-      'edulcorante',
-      'sweetener',
-      'azucar de abedul',
-      'birch sugar',
-      'chicle',
-      'gum',
-    ],
-  },
-  {
-    id: 'cooked_bones',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Huesos Cocidos',
-    labelEn: 'Cooked Bones',
-    reasonEs:
-      'Al cocinarse se vuelven quebradizos y se astillan en fragmentos filosos que pueden perforar esófago o intestinos.',
-    reasonEn:
-      'Cooking makes bones brittle and prone to splintering into sharp shards that can perforate the GI tract.',
-    aliases: [
-      'hueso cocido',
-      'huesos cocidos',
-      'hueso hervido',
-      'huesos hervidos',
-      'hueso asado',
-      'huesos asados',
-      'hueso frito',
-      'cooked bone',
-      'boiled bone',
-      'roasted bone',
-    ],
-  },
-  {
-    id: 'macadamia_toxic_nuts',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Nueces de Macadamia y Frutos Secos Tóxicos',
-    labelEn: 'Macadamia & Toxic Nuts',
-    reasonEs:
-      'Las nueces de macadamia son altamente neurotóxicas y otras nueces implican alto riesgo de pancreatitis y obstrucción.',
-    reasonEn:
-      'Macadamia nuts are highly neurotoxic, and other nuts carry high risks of pancreatitis and obstruction.',
-    aliases: [
-      'macadamia',
-      'nuez de macadamia',
-      'nueces de macadamia',
-      'nuez',
-      'nueces',
-      'walnut',
-      'pecan',
-      'almendra',
-      'almond',
-      'pistacho',
-      'pistachio',
-    ],
-  },
-  {
-    id: 'avocado',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Aguacate / Palta',
-    labelEn: 'Avocado',
-    reasonEs:
-      'Contiene persina y un exceso de grasa que puede desencadenar vómitos, diarrea y pancreatitis aguda.',
-    reasonEn:
-      'Contains persin and excessive fat that can trigger vomiting, diarrhea, and acute pancreatitis.',
-    aliases: ['aguacate', 'palta', 'avocado', 'guacamole'],
-  },
-  {
-    id: 'alcohol',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Alcohol o Bebidas Alcohólicas',
-    labelEn: 'Alcoholic Beverages',
-    reasonEs:
-      'Incluso pequeñas cantidades provocan depresión del sistema nervioso central, hipotermia y fallo respiratorio.',
-    reasonEn:
-      'Even small amounts cause central nervous system depression, hypothermia, and respiratory failure.',
-    aliases: ['alcohol', 'cerveza', 'vino', 'licor', 'ron', 'whisky', 'vodka', 'beer', 'wine', 'liquor'],
-  },
-  {
-    id: 'caffeine_coffee_tea',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Café, Té o Cafeína',
-    labelEn: 'Coffee, Tea or Caffeine',
-    reasonEs:
-      'Estimulante metilxantínico que causa taquicardia, arritmias, temblores y convulsiones.',
-    reasonEn:
-      'Methylxanthine stimulant that causes rapid heart rate, arrhythmias, tremors, and seizures.',
-    aliases: [
-      'cafe',
-      'cafeina',
-      'espresso',
-      'te negro',
-      'te verde',
-      'matcha',
-      'yerba mate',
-      'energizante',
-      'coffee',
-      'caffeine',
-      'black tea',
-      'green tea',
-      'energy drink',
-    ],
-  },
-  {
-    id: 'raw_yeast_dough',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Masa Cruda con Levadura',
-    labelEn: 'Raw Yeast Dough',
-    reasonEs:
-      'Fermenta y se expande en el estómago generando riesgo de torsión gástrica e intoxicación por etanol.',
-    reasonEn:
-      'Ferments and expands inside the stomach, risking gastric torsion (bloat) and ethanol toxicity.',
-    aliases: ['masa cruda', 'levadura', 'raw dough', 'yeast dough', 'yeast'],
-  },
-  {
-    id: 'nutmeg',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Nuez Moscada',
-    labelEn: 'Nutmeg',
-    reasonEs:
-      'Contiene miristicina, un compuesto neurotóxico que causa desorientación, taquicardia y convulsiones.',
-    reasonEn:
-      'Contains myristicin, a neurotoxic compound that causes disorientation, rapid heart rate, and seizures.',
-    aliases: ['nuez moscada', 'nutmeg'],
-  },
-  {
-    id: 'fruit_pits_seeds',
-    severity: 'mortal',
-    appliesTo: 'both',
-    labelEs: 'Semillas o Carozos de Frutas',
-    labelEn: 'Fruit Pits or Seeds',
-    reasonEs:
-      'Las semillas de manzana, durazno, cereza o ciruela contienen glucósidos cianogénicos y riesgo de obstrucción.',
-    reasonEn:
-      'Apple seeds and stone-fruit pits contain cyanogenic glycosides and pose a choking/obstruction risk.',
-    aliases: [
-      'semilla de manzana',
-      'semillas de manzana',
-      'corazon de manzana',
-      'apple seed',
-      'apple core',
-      'carozo',
-      'hueso de durazno',
-      'hueso de aguacate',
-      'hueso de cereza',
-      'peach pit',
-      'cherry pit',
-    ],
-    allowNegated: true,
-  },
-  {
-    id: 'raw_potato_green_tomato',
-    severity: 'danger',
-    appliesTo: 'both',
-    labelEs: 'Papa Cruda o Tomate Verde',
-    labelEn: 'Raw Potato or Green Tomato',
-    reasonEs:
-      'Contienen solanina, un alcaloide tóxico para el sistema digestivo y nervioso. La papa solo puede darse bien cocida y sin piel.',
-    reasonEn:
-      'Contain solanine, an alkaloid toxic to the digestive and nervous systems. Potatoes must always be fully cooked and peeled.',
-    aliases: [
-      'papa cruda',
-      'patata cruda',
-      'cascara de papa',
-      'tomate verde',
-      'hoja de tomate',
-      'raw potato',
-      'potato peel',
-      'green tomato',
-    ],
-  },
-  {
-    id: 'salt_seasonings_sauces',
-    severity: 'danger',
-    appliesTo: 'both',
-    labelEs: 'Sal, Caldos Comerciales o Salsas',
-    labelEn: 'Salt, Commercial Bouillon or Sauces',
-    reasonEs:
-      'El exceso de sodio provoca intoxicación salina y sobrecarga renal; los cubitos y salsas suelen contener cebolla y ajo ocultos.',
-    reasonEn:
-      'Excess sodium causes salt toxicity and kidney strain; commercial bouillons and sauces often hide onion and garlic.',
-    aliases: [
-      'sal',
-      'sal marina',
-      'sal de mesa',
-      'salt',
-      'sea salt',
-      'table salt',
-      'cubito',
-      'caldo maggi',
-      'maggi',
-      'knorr',
-      'sazonador',
-      'condimento',
-      'salsa de soya',
-      'salsa de soja',
-      'soy sauce',
-      'salsa bbq',
-      'bbq',
-      'ketchup',
-      'salsa de tomate',
-      'mayonesa',
-      'mayonnaise',
-      'mostaza',
-      'mustard',
-      'adobo',
-      'curry',
-    ],
-    allowNegated: true,
-  },
-  {
-    id: 'spicy_chili_pepper',
-    severity: 'danger',
-    appliesTo: 'both',
-    labelEs: 'Picante, Chile, Ají o Pimienta',
-    labelEn: 'Chili, Hot Pepper or Spicy Seasonings',
-    reasonEs:
-      'La capsaicina y especias picantes irritan severamente la mucosa gástrica causando gastritis, vómitos y dolor abdominal.',
-    reasonEn:
-      'Capsaicin and hot spices severely irritate the stomach lining, causing gastritis, vomiting, and abdominal pain.',
-    aliases: [
-      'chile',
-      'aji',
-      'jalapeno',
-      'habanero',
-      'pimienta',
-      'pimienta negra',
-      'picante',
-      'cayena',
-      'tabasco',
-      'chili',
-      'hot sauce',
-      'black pepper',
-      'cayenne',
-      'spicy',
-    ],
-  },
-  {
-    id: 'processed_meats',
-    severity: 'danger',
-    appliesTo: 'both',
-    labelEs: 'Embutidos, Salchichas, Jamón o Tocino',
-    labelEn: 'Deli Meats, Hot Dogs, Ham or Bacon',
-    reasonEs:
-      'Alto contenido de sodio, grasas saturadas, nitritos y condimentos (ajo/cebolla en polvo) con alto riesgo de pancreatitis aguda.',
-    reasonEn:
-      'Packed with sodium, saturated fats, nitrites, and hidden onion/garlic powder, carrying high acute pancreatitis risk.',
-    aliases: [
-      'embutido',
-      'salchicha',
-      'jamon',
-      'tocino',
-      'tocineta',
-      'chorizo',
-      'mortadela',
-      'salami',
-      'pepperoni',
-      'bacon',
-      'sausage',
-      'hot dog',
-      'ham',
-      'deli meat',
-    ],
-  },
-  {
-    id: 'dairy_milk_cheese',
-    severity: 'danger',
-    appliesTo: 'both',
-    labelEs: 'Leche, Queso o Lácteos Grasos',
-    labelEn: 'Milk, Cheese or High-Fat Dairy',
-    reasonEs:
-      'La mayoría de perros y gatos adultos son intolerantes a la lactosa; los quesos y cremas añaden grasa y sodio excesivos.',
-    reasonEn:
-      'Most adult dogs and cats are lactose intolerant; cheeses and creams add excessive saturated fat and sodium.',
-    aliases: [
-      'leche',
-      'queso',
-      'crema de leche',
-      'mantequilla',
-      'helado',
-      'nata',
-      'milk',
-      'cheese',
-      'butter',
-      'ice cream',
-      'heavy cream',
-    ],
-  },
-  {
-    id: 'canned_human_tuna',
-    severity: 'danger',
-    appliesTo: 'both',
-    labelEs: 'Atún en Lata para Humanos',
-    labelEn: 'Human Canned Tuna',
-    reasonEs:
-      'Exceso de sodio, conservantes y mercurio; en gatos bloquea la absorción de tiamina (vitamina B1) y sobrecarga los riñones.',
-    reasonEn:
-      'Excess sodium, preservatives, and mercury; in cats, frequent intake blocks thiamine (B1) and strains kidneys.',
-    aliases: ['atun en lata', 'atun enlatado', 'canned tuna'],
-  },
-  {
-    id: 'sugar_baked_fried',
-    severity: 'danger',
-    appliesTo: 'both',
-    labelEs: 'Azúcar, Dulces, Pan Blanco o Frituras',
-    labelEn: 'Sugar, Sweets, White Bread or Fried Food',
-    reasonEs:
-      'Aportan azúcares y grasas dañinas sin valor nutricional para carnívoros, promoviendo obesidad, gastritis y pancreatitis.',
-    reasonEn:
-      'Deliver harmful sugars and fats with no nutritional value for carnivores, promoting obesity, gastritis, and pancreatitis.',
-    aliases: [
-      'azucar',
-      'dulce',
-      'caramelo',
-      'golosina',
-      'galleta',
-      'pastel',
-      'torta',
-      'pan blanco',
-      'pan dulce',
-      'dona',
-      'fritura',
-      'papas fritas',
-      'sugar',
-      'candy',
-      'cookie',
-      'cake',
-      'donut',
-      'fried',
-      'french fries',
-      'white bread',
-    ],
-  },
-  {
-    id: 'raw_pork_raw_egg',
-    severity: 'danger',
-    appliesTo: 'both',
-    labelEs: 'Cerdo Crudo o Huevo Crudo',
-    labelEn: 'Raw Pork or Raw Egg',
-    reasonEs:
-      'El cerdo crudo conlleva riesgo parasitario/viral y la clara de huevo cruda contiene avidina y riesgo de Salmonella. Sírvelos siempre bien cocidos.',
-    reasonEn:
-      'Raw pork carries parasite/viral risks and raw egg whites contain avidin plus Salmonella risk. Always serve fully cooked.',
-    aliases: ['cerdo crudo', 'huevo crudo', 'clara cruda', 'raw pork', 'raw egg'],
-  },
-];
+const NEGATIONS = new Set(['sin', 'no', 'ni', 'without']);
+const AFTER_NEGATION = new Set(['la', 'el', 'los', 'las', 'de', 'any', 'added', 'agregar', 'nada']);
+const RAW_WORD = /^(krud[oa]s?|raw)$/;
 
-export const SAFE_INGREDIENTS: SafeIngredientDef[] = [
-  // --- PROTEÍNAS MAGRAS VERIFICADAS ---
-  {
-    id: 'chicken',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Pechuga de Pollo',
-    labelEn: 'Chicken Breast',
-    quickChip: true,
-    aliases: ['pollo', 'pechuga', 'pechuga de pollo', 'muslo de pollo', 'contramuslo', 'chicken', 'chicken breast', 'chicken thigh'],
-  },
-  {
-    id: 'turkey',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Pavo Magro',
-    labelEn: 'Lean Turkey',
-    quickChip: true,
-    aliases: ['pavo', 'pechuga de pavo', 'carne de pavo', 'turkey', 'ground turkey', 'turkey breast'],
-  },
-  {
-    id: 'beef',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Carne Magra de Res / Ternera',
-    labelEn: 'Lean Beef',
-    quickChip: true,
-    aliases: ['res', 'carne de res', 'carne magra', 'ternera', 'vacuno', 'lomo de res', 'carne molida', 'beef', 'lean beef', 'ground beef', 'veal'],
-  },
-  {
-    id: 'salmon',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Salmón Cocido (sin espinas)',
-    labelEn: 'Cooked Salmon (boneless)',
-    quickChip: true,
-    aliases: ['salmon', 'salmón', 'filete de salmon', 'cooked salmon'],
-    prepNoteEs: 'Siempre bien cocido y sin espinas.',
-    prepNoteEn: 'Always fully cooked and deboned.',
-  },
-  {
-    id: 'white_fish',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Pescado Blanco (Merluza / Tilapia)',
-    labelEn: 'White Fish (Cod / Tilapia)',
-    aliases: ['pescado', 'pescado blanco', 'merluza', 'tilapia', 'bacalao', 'corvina', 'trucha', 'robalo', 'white fish', 'cod', 'tilapia', 'trout', 'hake'],
-    prepNoteEs: 'Cocido al vapor o hervido y libre de espinas.',
-    prepNoteEn: 'Steamed or boiled and thoroughly deboned.',
-  },
-  {
-    id: 'sardine',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Sardina en Agua (sin sal)',
-    labelEn: 'Water-Packed Sardine (unsalted)',
-    aliases: ['sardina', 'sardinas', 'sardine', 'sardines'],
-  },
-  {
-    id: 'cooked_egg',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Huevo Cocido',
-    labelEn: 'Cooked Egg',
-    quickChip: true,
-    aliases: ['huevo', 'huevo cocido', 'huevo duro', 'huevo hervido', 'egg', 'cooked egg', 'boiled egg'],
-    prepNoteEs: 'Siempre bien cocido sin sal ni aceite.',
-    prepNoteEn: 'Always fully cooked without salt or oil.',
-  },
-  {
-    id: 'lean_pork',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Lomo de Cerdo Magro Cocido',
-    labelEn: 'Cooked Lean Pork Loin',
-    aliases: ['cerdo', 'lomo de cerdo', 'cerdo magro', 'pork', 'pork loin', 'lean pork'],
-    prepNoteEs: 'Siempre bien cocido y magro.',
-    prepNoteEn: 'Always lean and thoroughly cooked.',
-  },
-  {
-    id: 'lamb_rabbit_duck',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Cordero / Conejo / Pato Magro',
-    labelEn: 'Lamb / Rabbit / Lean Duck',
-    aliases: ['cordero', 'conejo', 'pato', 'lamb', 'rabbit', 'duck'],
-  },
-  {
-    id: 'organs',
-    group: 'protein',
-    appliesTo: 'both',
-    labelEs: 'Vísceras (Hígado / Corazón / Molleja)',
-    labelEn: 'Organs (Liver / Heart / Gizzard)',
-    aliases: ['higado', 'corazon', 'molleja', 'viscera', 'menudencia', 'liver', 'heart', 'gizzard', 'organ'],
-    prepNoteEs: 'Usar con moderación (máx. 5-10% del total si es hígado).',
-    prepNoteEn: 'Use in moderation (max 5–10% of total ration for liver).',
-  },
+/** Palabras que describen la preparación o la cantidad y no cambian qué alimento es. */
+const NEUTRAL_WORDS = new Set(
+  (
+    'de del la el los las un una unos unas en con al a y e o por para poco poquito poca algo muy mi su solo tengo quiero usar usando ' +
+    'fresco fresca frescos frescas natural naturales organico organica casero casera cocido cocida cocidos cocidas cocinado cocinada ' +
+    'hervido hervida hervidos hervidas vapor plancha horno horneado horneada asado asada tibio tibia frio fria congelado congelada ' +
+    'magro magra magros magras limpio limpia lavado lavada pelado pelada pelados peladas deshuesado deshuesada desmenuzado desmenuzada ' +
+    'molido molida picado picada picados picadas rallado rallada triturado triturada machacado machacada pure trozo trozos pedazo pedazos rodaja rodajas ' +
+    'lomo filete filetes maduro madura entero entera agua supermercado crudo cruda crudos crudas ' +
+    'gramo gramos g gr kg kilo kilos libra libras taza tazas cucharada cucharadas cucharadita cucharaditas media medio porcion ' +
+    'the of with in and or some only using i have fresh cooked boiled steamed baked roasted plain lean ground homemade chopped diced grated ' +
+    'mashed shredded minced boneless skinless seedless pitted peeled frozen raw cup cups piece pieces slice slices tablespoon teaspoon lb lbs oz organic unsalted free fillet'
+  ).split(' ')
+);
 
-  // --- VEGETALES, CARBOHIDRATOS Y FRUTAS SEGURAS ---
-  {
-    id: 'pumpkin',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Auyama / Calabaza',
-    labelEn: 'Pumpkin / Squash',
-    quickChip: true,
-    aliases: ['auyama', 'ahuyama', 'calabaza', 'zapallo', 'pumpkin', 'squash', 'butternut'],
-  },
-  {
-    id: 'carrot',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Zanahoria',
-    labelEn: 'Carrot',
-    quickChip: true,
-    aliases: ['zanahoria', 'carrot'],
-  },
-  {
-    id: 'zucchini',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Calabacín / Zucchini',
-    labelEn: 'Zucchini',
-    quickChip: true,
-    aliases: ['calabacin', 'zucchini', 'zapallito', 'calabacita', 'courgette'],
-  },
-  {
-    id: 'sweet_potato',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Camote / Batata Cocida',
-    labelEn: 'Cooked Sweet Potato',
-    quickChip: true,
-    aliases: ['camote', 'batata', 'boniato', 'papa dulce', 'sweet potato', 'yam'],
-  },
-  {
-    id: 'white_rice',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Arroz Blanco Cocido',
-    labelEn: 'Cooked White Rice',
-    quickChip: true,
-    aliases: ['arroz', 'arroz blanco', 'arroz integral', 'arroz cocido', 'rice', 'white rice', 'brown rice'],
-  },
-  {
-    id: 'cooked_potato',
-    group: 'veg_carb',
-    appliesTo: 'dog',
-    labelEs: 'Papa Cocida (sin piel)',
-    labelEn: 'Cooked Peeled Potato',
-    aliases: ['papa', 'patata', 'papa cocida', 'patata cocida', 'potato', 'cooked potato'],
-    prepNoteEs: 'Siempre bien cocida y pelada, nunca cruda.',
-    prepNoteEn: 'Always fully cooked and peeled, never raw.',
-  },
-  {
-    id: 'green_beans',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Ejotes / Habichuelas / Judías Verdes',
-    labelEn: 'Green Beans',
-    aliases: ['habichuela', 'ejote', 'judia verde', 'vainita', 'chaucha', 'green bean'],
-  },
-  {
-    id: 'broccoli_spinach',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Brócoli / Espinaca / Acelga',
-    labelEn: 'Broccoli / Spinach / Swiss Chard',
-    aliases: ['brocoli', 'espinaca', 'acelga', 'coliflor', 'broccoli', 'spinach', 'swiss chard', 'cauliflower'],
-  },
-  {
-    id: 'cucumber_celery',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Pepino / Apio',
-    labelEn: 'Cucumber / Celery',
-    aliases: ['pepino', 'apio', 'lechuga', 'cucumber', 'celery', 'lettuce'],
-  },
-  {
-    id: 'oats_quinoa',
-    group: 'veg_carb',
-    appliesTo: 'dog',
-    labelEs: 'Avena o Quinua Cocida',
-    labelEn: 'Cooked Oats or Quinoa',
-    aliases: ['avena', 'quinua', 'quinoa', 'oat', 'oatmeal'],
-  },
-  {
-    id: 'apple',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Manzana (sin semillas)',
-    labelEn: 'Apple (seedless)',
-    quickChip: true,
-    aliases: ['manzana', 'apple'],
-    prepNoteEs: 'Retirar siempre semillas y corazón.',
-    prepNoteEn: 'Always remove core and seeds.',
-  },
-  {
-    id: 'blueberries_fruits',
-    group: 'veg_carb',
-    appliesTo: 'both',
-    labelEs: 'Arándanos / Pera / Papaya / Sandía',
-    labelEn: 'Blueberries / Pear / Papaya / Watermelon',
-    aliases: [
-      'arandano',
-      'blueberry',
-      'blueberries',
-      'pera',
-      'pear',
-      'papaya',
-      'sandia',
-      'watermelon',
-      'fresa',
-      'frutilla',
-      'strawberry',
-      'banano',
-      'platano',
-      'banana',
-      'melon',
-      'mango',
-    ],
-    prepNoteEs: 'Sin semillas ni cáscara.',
-    prepNoteEn: 'Seedless and peeled.',
-  },
+/** Alimentos conocidos sin respaldo veterinario claro: no se aprueban, pero tampoco se confunden con un tóxico parecido. */
+const UNRATED_FOODS = [
+  'yuca', 'mandioca', 'arracacha', 'frijol', 'frejol', 'poroto', 'judia', 'alubia', 'lenteja', 'garbanzo', 'haba', 'soya', 'soja', 'tofu',
+  'pasta', 'fideo', 'espagueti', 'arepa', 'cebada', 'trigo', 'centeno', 'mijo', 'berenjena', 'pimenton', 'pimiento', 'pimento', 'perejil', 'cilantro',
+  'albahaca', 'oregano', 'romero', 'nabo', 'rabano', 'alcachofa', 'guayaba', 'maracuya', 'granadilla', 'lulo', 'uchuva', 'mora', 'kiwi', 'higo',
+  'granada', 'guanabana', 'pitahaya', 'curuba', 'curcuma', 'jengibre', 'canela', 'vinagre', 'carnoso', 'cassava', 'bean', 'lentil', 'chickpea', 'noodle',
+  'barley', 'wheat', 'eggplant', 'parsley', 'ginger', 'cinnamon', 'fig', 'guava', 'turmeric',
+].map(soundOf);
 
-  // --- GRASAS SALUDABLES Y COMPLEMENTOS SEGUROS ---
-  {
-    id: 'olive_oil',
-    group: 'fat_addon',
-    appliesTo: 'both',
-    labelEs: 'Aceite de Oliva Virgen',
-    labelEn: 'Extra-Virgin Olive Oil',
-    quickChip: true,
-    aliases: ['aceite de oliva', 'aceite oliva', 'olive oil'],
-  },
-  {
-    id: 'salmon_oil',
-    group: 'fat_addon',
-    appliesTo: 'both',
-    labelEs: 'Aceite de Salmón / Omega 3',
-    labelEn: 'Salmon Oil / Omega-3',
-    quickChip: true,
-    aliases: ['aceite de salmon', 'aceite salmon', 'aceite de pescado', 'omega 3', 'salmon oil', 'fish oil'],
-  },
-  {
-    id: 'coconut_oil',
-    group: 'fat_addon',
-    appliesTo: 'both',
-    labelEs: 'Aceite de Coco',
-    labelEn: 'Coconut Oil',
-    aliases: ['aceite de coco', 'aceite coco', 'coconut oil'],
-  },
-  {
-    id: 'bone_broth',
-    group: 'fat_addon',
-    appliesTo: 'both',
-    labelEs: 'Caldo de Huesos Casero (sin sal ni cebolla)',
-    labelEn: 'Homemade Bone Broth (plain)',
-    quickChip: true,
-    aliases: ['caldo de huesos', 'caldo casero', 'caldo de pollo', 'bone broth', 'chicken broth'],
-  },
-  {
-    id: 'chia_kefir',
-    group: 'fat_addon',
-    appliesTo: 'both',
-    labelEs: 'Chía Hidratada / Kéfir / Yogur Natural sin Azúcar',
-    labelEn: 'Hydrated Chia / Kefir / Plain Unsweetened Yogurt',
-    aliases: ['chia', 'semillas de chia', 'linaza', 'kefir', 'yogur natural', 'yogurt natural', 'plain yogurt', 'flaxseed'],
-  },
-];
+const isUnrated = (word: Word): boolean => UNRATED_FOODS.some((food) => word.sounds.some((sound) => isPluralOf(sound, food)));
 
-const IGNORED_ALLERGY_VALUES = new Set(['ninguna', 'ninguno', 'no', 'none', 'n/a', 'na', 'sin alergias', 'no allergies', '-']);
+/** Cambios de letra necesarios para pasar de una palabra a otra; intercambiar dos letras seguidas cuenta como uno. */
+function editDistance(a: string, b: string): number {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) rows[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return rows[a.length][b.length];
+}
+
+interface SimilarFood {
+  food: Food;
+  alias: string;
+  distance: number;
+}
+
+/** Alimentos cuyo nombre de una sola palabra se parece a la escrita, del más al menos parecido. */
+function findSimilar(word: Word): SimilarFood[] {
+  if (NEUTRAL_WORDS.has(word.text) || isUnrated(word)) return [];
+  const best = new Map<string, SimilarFood>();
+  for (const { food, alias, words } of ALIASES) {
+    if (words.length !== 1) continue;
+    const target = words[0].sound;
+    for (const sound of word.sounds) {
+      const shortest = Math.min(sound.length, target.length);
+      const allowed = shortest >= 7 ? 2 : shortest >= 4 ? 1 : 0;
+      let distance = Math.min(editDistance(sound, target), editDistance(sound, `${target}s`));
+      // Palabras pegadas o derivadas: "cebollaenpolvo", "chocolatada"
+      if (distance > allowed && target.length >= 5 && sound.includes(target)) distance = allowed;
+      if (allowed === 0 ? distance > 0 : distance > allowed) continue;
+      const previous = best.get(food.id);
+      if (!previous || distance < previous.distance) best.set(food.id, { food, alias, distance });
+    }
+  }
+  return [...best.values()].sort((a, b) => a.distance - b.distance);
+}
 
 const LEADING_FILLER_REGEX =
   /^(?:tengo|con|solo|quiero|usar|usando|un poco de|algo de|i have|with|only|using|some)\s+/i;
@@ -809,8 +239,8 @@ export function tokenizeIngredientsInput(input: string): string[] {
   for (const part of roughParts) {
     const cleaned = part.trim().replace(LEADING_FILLER_REGEX, '').trim();
     if (!cleaned) continue;
-    const norm = normalizeText(cleaned);
-    if (!norm || seen.has(norm)) continue;
+    const norm = normalizeText(cleaned) || cleaned;
+    if (seen.has(norm)) continue;
     seen.add(norm);
     tokens.push(cleaned);
   }
@@ -818,21 +248,51 @@ export function tokenizeIngredientsInput(input: string): string[] {
   return tokens;
 }
 
-function parsePetAllergies(allergiesText?: string): { raw: string; normalized: string; safeId: string | undefined }[] {
-  if (!allergiesText || !allergiesText.trim()) return [];
-  const normWhole = normalizeText(allergiesText);
-  if (!normWhole || IGNORED_ALLERGY_VALUES.has(normWhole)) return [];
+const toWords = (text: string): Word[] => normalizeText(text).split(' ').filter(Boolean).map(toWord);
 
-  return tokenizeIngredientsInput(allergiesText)
+const NO_ALLERGY = new Set(['ninguna', 'ninguno', 'no', 'none', 'n a', 'na', 'sin alergias', 'no tiene', 'no allergies', '']);
+
+const ALLERGY_FAMILIES: Array<{ family: NonNullable<Food['allergen']>; words: string[] }> = [
+  { family: 'fish', words: ['pescado', 'pez', 'fish'] },
+  { family: 'poultry', words: ['ave', 'aves', 'poultry'] },
+  { family: 'dairy', words: ['lacteo', 'lacteos', 'leche', 'lactosa', 'dairy', 'milk', 'lactose'] },
+  { family: 'shellfish', words: ['marisco', 'mariscos', 'shellfish', 'seafood'] },
+];
+
+interface ParsedAllergy {
+  raw: string;
+  phrases: string[];
+  foodIds: Set<string>;
+  families: Set<string>;
+}
+
+function parsePetAllergies(allergiesText?: string): ParsedAllergy[] {
+  if (NO_ALLERGY.has(normalizeText(allergiesText ?? ''))) return [];
+  return tokenizeIngredientsInput(allergiesText ?? '')
+    .filter((raw) => !NO_ALLERGY.has(normalizeText(raw)))
     .map((raw) => {
-      const normalized = normalizeText(raw);
-      if (!normalized || IGNORED_ALLERGY_VALUES.has(normalized)) return null;
-      const matchedSafe = SAFE_INGREDIENTS.find((item) =>
-        item.aliases.some((alias) => matchesAlias(normalized, alias))
-      );
-      return { raw, normalized, safeId: matchedSafe?.id };
-    })
-    .filter((x): x is { raw: string; normalized: string; safeId: string | undefined } => x !== null);
+      const words = toWords(raw);
+      const matches = findFoods(words);
+      // Una alergia mal escrita ("poyo", "zalmon") también cuenta: aquí es mejor avisar de más
+      const similar = matches.length > 0 ? [] : words.flatMap(findSimilar);
+      const sounds = words.flatMap((word) => word.sounds);
+      return {
+        raw,
+        phrases: [normalizeText(raw), ...matches.map((match) => match.alias)],
+        foodIds: new Set([...matches, ...similar].map((match) => match.food.id)),
+        families: new Set(
+          ALLERGY_FAMILIES.filter(({ words: names }) => names.some((name) => sounds.includes(soundOf(name)))).map(({ family }) => family)
+        ),
+      };
+    });
+}
+
+const matchesAllergy = (allergy: ParsedAllergy, food: Food): boolean =>
+  allergy.foodIds.has(food.id) || (food.allergen !== undefined && allergy.families.has(food.allergen));
+
+/** La mascota tiene anotada una alergia a este alimento. */
+export function foodHasAllergy(food: Food, allergiesText?: string): boolean {
+  return parsePetAllergies(allergiesText).some((allergy) => matchesAllergy(allergy, food));
 }
 
 export function evaluateCustomIngredients(
@@ -846,59 +306,102 @@ export function evaluateCustomIngredients(
   const blocked: EvaluatedBlockedItem[] = [];
   const allergies: EvaluatedAllergyItem[] = [];
   const safe: EvaluatedSafeItem[] = [];
-  const unknown: string[] = [];
+  const unknown: UnknownItem[] = [];
 
   for (const raw of tokens) {
-    const norm = normalizeText(raw);
+    const words = toWords(raw);
 
-    // 1. ALWAYS evaluate toxic / prohibited rules FIRST (fail-safe priority)
-    const matchedBlockedRule = BLOCKED_INGREDIENT_RULES.find(
-      (rule) =>
-        (rule.appliesTo === 'both' || rule.appliesTo === petType) &&
-        rule.aliases.some((alias) => matchesAlias(norm, alias, rule.allowNegated))
+    // "sin cebolla", "ni ajo", "onion free": la palabra negada no cuenta como ingrediente
+    const negated = new Set<number>();
+    words.forEach((word, i) => {
+      if (NEGATIONS.has(word.text)) {
+        negated.add(i);
+        let next = i + 1;
+        while (next < words.length && AFTER_NEGATION.has(words[next].text)) negated.add(next++);
+        if (next < words.length) negated.add(next);
+      } else if (word.text === 'free' && i > 0) {
+        negated.add(i - 1);
+      }
+    });
+
+    const isRaw = words.some((word, i) => !negated.has(i) && word.sounds.some((sound) => RAW_WORD.test(sound)));
+    const matches = findFoods(words).filter(
+      (match) => !negated.has(match.start) && !(match.food.unlessRaw && isRaw)
     );
 
-    if (matchedBlockedRule) {
-      blocked.push({ raw, rule: matchedBlockedRule });
+    // 1. Lo tóxico va primero, siempre
+    const toxic =
+      matches.find((match) => foodLevel(match.food, petType) === 'mortal') ??
+      matches.find((match) => isBlocked(match.food, petType));
+    if (toxic) {
+      blocked.push({ raw, food: toxic.food, severity: foodLevel(toxic.food, petType) as 'mortal' | 'danger' });
+      continue;
+    }
+    const servedRaw = isRaw ? matches.find((match) => match.food.raw) : undefined;
+    if (servedRaw) {
+      blocked.push({ raw, food: servedRaw.food, severity: 'danger', rawState: true });
       continue;
     }
 
-    // 2. Match against curated safe ingredients catalog
-    const matchedSafe = SAFE_INGREDIENTS.find(
-      (item) =>
-        (item.appliesTo === 'both' || item.appliesTo === petType) &&
-        item.aliases.some((alias) => matchesAlias(norm, alias))
-    );
+    // 2. Cada palabra que sobra puede ser un tóxico mal escrito
+    const covered = new Set<number>(negated);
+    findFoods(words).forEach((match) => {
+      for (let i = match.start; i < match.start + match.length; i++) covered.add(i);
+    });
+    const leftovers = words
+      .map((word, index) => ({ word, index }))
+      .filter(({ word, index }) => !covered.has(index) && !NEUTRAL_WORDS.has(word.text) && !/^\d+$/.test(word.text));
 
-    // 3. Cross-check against pet's registered allergies (direct text or canonical safeId match)
+    let similarToxic: SimilarFood | undefined;
+    const fixed = words.map((word) => word.text);
+    let fixable = leftovers.length > 0;
+    for (const { word, index } of leftovers) {
+      const similar = findSimilar(word);
+      similarToxic ??= similar.find(({ food }) => isBlocked(food, petType));
+      const allowed = similar.find(({ food }) => foodLevel(food, petType) && !isBlocked(food, petType));
+      if (allowed) fixed[index] = allowed.alias;
+      else fixable = false;
+    }
+    const suggestion = fixable ? fixed.join(' ') : undefined;
+    if (similarToxic) {
+      blocked.push({
+        raw,
+        food: similarToxic.food,
+        severity: foodLevel(similarToxic.food, petType) as 'mortal' | 'danger',
+        similar: true,
+        suggestion,
+      });
+      continue;
+    }
+
+    // 3. Alergias registradas
+    const norm = ` ${normalizeText(raw)} `;
     const matchedAllergy = parsedAllergies.find(
-      (a) =>
-        matchesAlias(norm, a.normalized) ||
-        matchesAlias(a.normalized, norm) ||
-        (matchedSafe && a.safeId && a.safeId === matchedSafe.id)
+      (allergy) =>
+        matches.some((match) => matchesAllergy(allergy, match.food)) ||
+        allergy.phrases.some((phrase) => norm.includes(` ${phrase} `) || norm.includes(` ${phrase}s `))
     );
-
     if (matchedAllergy) {
       allergies.push({ raw, matchedAllergy: matchedAllergy.raw });
       continue;
     }
 
-    if (matchedSafe) {
-      safe.push({ raw, ingredient: matchedSafe });
+    // 4. Solo se aprueba si se entendió TODO lo escrito y hay dato para esta especie
+    const understood =
+      leftovers.length === 0 && matches.length > 0 && matches.every(({ food }) => foodLevel(food, petType) && food.recipe);
+    if (!understood) {
+      unknown.push({ raw, suggestion });
       continue;
     }
-
-    // 4. Fail-Closed: unrecognized ingredients are NEVER silently given gram portions
-    unknown.push(raw);
+    for (const food of new Set(matches.map((match) => match.food))) {
+      const corrected = matches.some((match) => match.food === food && !match.exact);
+      safe.push({ raw, ingredient: food, ...(corrected && { corrected }) });
+    }
   }
 
-  const proteins = safe.filter((s) => s.ingredient.group === 'protein');
-  const vegCarbs = safe.filter((s) => s.ingredient.group === 'veg_carb');
-  const fatAddons = safe.filter((s) => s.ingredient.group === 'fat_addon');
-
+  const inSlot = (slot: Food['recipe']) => safe.filter((s) => s.ingredient.recipe === slot);
+  const proteins = inSlot('protein');
   const hasCriticalRisk = blocked.length > 0 || allergies.length > 0;
-  const canGenerate = !hasCriticalRisk && safe.length > 0;
-  const missingProtein = safe.length > 0 && proteins.length === 0;
 
   return {
     tokens,
@@ -907,29 +410,68 @@ export function evaluateCustomIngredients(
     safe,
     unknown,
     proteins,
-    vegCarbs,
-    fatAddons,
-    canGenerate,
+    vegCarbs: inSlot('veg_carb'),
+    fatAddons: inSlot('fat_addon'),
+    small: inSlot('small'),
+    canGenerate: !hasCriticalRisk && safe.length > 0,
     hasCriticalRisk,
-    missingProtein,
+    missingProtein: safe.length > 0 && proteins.length === 0,
   };
 }
 
-export function getQuickChipIngredients(petType: PetType): {
-  proteins: SafeIngredientDef[];
-  vegCarbs: SafeIngredientDef[];
-  fatAddons: SafeIngredientDef[];
-} {
-  const valid = SAFE_INGREDIENTS.filter(
-    (item) => item.quickChip && (item.appliesTo === 'both' || item.appliesTo === petType)
-  );
+export interface FoodSearchResult {
+  /** Coinciden con lo escrito, aunque la palabra esté incompleta o mal escrita pero suene igual. */
+  found: Food[];
+  /** Solo se parecen: se muestran como "¿Quisiste decir…?". Los peligrosos van primero. */
+  similar: Food[];
+}
+
+/** Búsqueda del Semáforo, con los mismos nombres que entiende Recetas. */
+export function searchFoods(query: string, petType: PetType): FoodSearchResult {
+  const words = toWords(query);
+  const needle = normalizeText(query);
+  if (!needle) return { found: [], similar: [] };
+  const needleSound = needle.split(' ').map(soundOf).join(' ');
+
+  const matches = findFoods(words);
+  const matched = new Set(matches.map((match) => match.food));
+  const available = FOODS.filter((food) => foodLevel(food, petType));
+  // Lo conocemos, pero sin dato para esta especie: mejor decirlo que mostrar otro alimento parecido
+  if (matched.size > 0 && !available.some((food) => matched.has(food))) return { found: [], similar: [] };
+
+  const rank = (food: Food): number => {
+    if (matched.has(food)) return 0;
+    const names = food.name.map(normalizeText);
+    if (names.some((name) => name.startsWith(needle))) return 1;
+    const starts = ALIASES.some(
+      (entry) => entry.food === food && needleSound.length > 1 && entry.words.map((word) => word.sound).join(' ').startsWith(needleSound)
+    );
+    if (starts) return 2;
+    return names.some((name) => ` ${name}`.includes(` ${needle}`)) ? 3 : -1;
+  };
+  const danger = (food: Food) => (isBlocked(food, petType) ? 0 : 1);
+
+  const found = available
+    .map((food) => ({ food, order: rank(food) }))
+    .filter(({ order }) => order >= 0)
+    .sort((a, b) => a.order - b.order || danger(a.food) - danger(b.food))
+    .map(({ food }) => food);
+  const similar = [...new Set(words.filter((_, i) => !matches.some((m) => i >= m.start && i < m.start + m.length)).flatMap(findSimilar).map(({ food }) => food))]
+    .filter((food) => foodLevel(food, petType) && !found.includes(food))
+    .sort((a, b) => danger(a) - danger(b));
+  return { found, similar };
+}
+
+export function getQuickChipIngredients(petType: PetType): Record<'proteins' | 'vegCarbs' | 'fatAddons' | 'small', Food[]> {
+  const valid = FOODS.filter((food) => food.chip && foodLevel(food, petType) && !isBlocked(food, petType));
   return {
-    proteins: valid.filter((i) => i.group === 'protein'),
-    vegCarbs: valid.filter((i) => i.group === 'veg_carb'),
-    fatAddons: valid.filter((i) => i.group === 'fat_addon'),
+    proteins: valid.filter((i) => i.recipe === 'protein'),
+    vegCarbs: valid.filter((i) => i.recipe === 'veg_carb'),
+    fatAddons: valid.filter((i) => i.recipe === 'fat_addon'),
+    small: valid.filter((i) => i.recipe === 'small'),
   };
 }
 
-export function getSafeIngredientLabel(item: SafeIngredientDef, lang: Language): string {
-  return lang === 'en' ? item.labelEn : item.labelEs;
+export function getSafeIngredientLabel(food: Food, lang: Language): string {
+  return (food.label ?? food.name)[lang === 'en' ? 1 : 0];
 }

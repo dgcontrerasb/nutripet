@@ -1,9 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Plus, X, LogOut, Check, ShieldCheck, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass, Settings, Sun, Moon } from 'lucide-react';
+import { Plus, X, LogOut, Check, ShieldCheck, Crown, ChevronDown, Trash2, AlertTriangle, Loader2, Compass, PawPrint, Settings, Star, Sun, Moon } from 'lucide-react';
 import { PetProfile, PetType } from '../types';
 import { POPULAR_BREEDS, getMixedBreedId } from '../data';
 import type { DietKind } from '../utils/mealPlan';
@@ -13,18 +12,20 @@ import {
   formatWeight,
   displayWeightValue,
   lbToKg,
-  weightUnit,
   sanitizeDecimalInput,
   parseDecimalInput,
   validateWeightBySpecies
 } from '../utils/units';
 import { getLocalizedBreedName, getLocalizedBreed } from '../i18n/breedsEn';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { BTN, Dialog, Field, INPUT, Segmented } from './salud/ui';
+import { FoodPicture } from './FoodPicture';
 import { AGE_OPTIONS_MONTHS, ageFieldsFromMonths, formatPetAge } from '../utils/petAge';
 
 interface PetHeaderBarProps {
   onOpenSubscriptionModal?: () => void;
   onOpenAdminModal?: () => void;
+  onOpenFeedbackModal: () => void;
   darkMode?: boolean;
   /** Sobre la foto de Inicio en el celular: sin fondo propio. */
   floating?: boolean;
@@ -36,6 +37,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
  
   onOpenSubscriptionModal, 
   onOpenAdminModal,
+  onOpenFeedbackModal,
   darkMode = false,
   floating = false,
   onToggleDarkMode
@@ -337,9 +339,9 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                       className="w-full h-full object-cover"
                     />
                   ) : activePet ? (
-                    <span className="text-sm">{activePet.type === 'dog' ? '🐶' : '🐱'}</span>
+                    <FoodPicture foodId={activePet.type === 'cat' ? 'gato' : 'perro'} className="h-full w-full" />
                   ) : (
-                    <span className="text-xs text-stone-400">🐾</span>
+                    <PawPrint className="h-4 w-4 text-stone-500" />
                   )}
                 </div>
                 {activePet && (
@@ -409,7 +411,7 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                               {pet.photoUrl ? (
                                 <img src={pet.photoUrl} alt={pet.name} className="w-full h-full object-cover" />
                               ) : (
-                                <span className="text-base">{pet.type === 'dog' ? '🐶' : '🐱'}</span>
+                                <FoodPicture foodId={pet.type === 'cat' ? 'gato' : 'perro'} className="h-full w-full" />
                               )}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -471,7 +473,8 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                     className="w-full py-2 px-3 rounded-xl border border-dashed border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/50 dark:bg-emerald-950/30 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs active:scale-98"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>{isEn ? 'Add New Pet' : 'Agregar Nueva Mascota'} {!isPro && pets.length >= 1 && '👑'}</span>
+                    <span>{isEn ? 'Add New Pet' : 'Agregar Nueva Mascota'}</span>
+                    {!isPro && pets.length >= 1 && <Crown className="h-3.5 w-3.5" />}
                   </button>
                 </div>
               </div>
@@ -633,6 +636,18 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
                       <span>{isEn ? 'Interactive Tour' : 'Tour interactivo'}</span>
                     </button>
 
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSettingsOpen(false);
+                        onOpenFeedbackModal();
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                      <span>{isEn ? 'Give your opinion' : 'Dar tu opinión'}</span>
+                    </button>
+
                     {user && onOpenSubscriptionModal && (
                       <button
                         type="button"
@@ -709,183 +724,68 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
       </div>
 
       {/* Modal para agregar mascota */}
-      {/* Fuera de la cabecera: así el menú inferior no tapa el botón de crear */}
-      {showAddModal && createPortal(
-        <div 
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-[60]"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            width: '100vw',
-            height: '100dvh',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onClick={() => setShowAddModal(false)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setShowAddModal(false);
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-title"
-        >
-          <div 
-            className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4"
-            style={{
-              maxHeight: '85dvh',
-              overflowY: 'auto',
-              margin: 'auto',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 id="modal-title" className="font-heading font-extrabold text-base text-stone-900">
-                {isEn ? 'Register New Pet' : 'Registrar Nueva Mascota'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="p-1 rounded-lg hover:bg-stone-100 text-stone-400"
-                aria-label={isEn ? 'Close modal' : 'Cerrar modal'}
-              >
-                <X className="w-5 h-5" />
+      {showAddModal && (
+        <Dialog
+          title={isEn ? 'Add your pet' : 'Registrar mascota'}
+          onClose={() => setShowAddModal(false)}
+          isEn={isEn}
+          onSubmit={handleAddPet}
+          footer={
+            <>
+              {createError && <p role="alert" className="text-sm font-bold text-[#c0281f] dark:text-[#ffb4ac]">{createError}</p>}
+              <button type="submit" disabled={isCreatingPet} className={BTN}>
+                {isCreatingPet ? (isEn ? 'Saving…' : 'Guardando…') : (isEn ? 'Save' : 'Guardar')}
               </button>
-            </div>
-
-
-            <form onSubmit={handleAddPet} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-stone-700 mb-1">{isEn ? 'Name *' : 'Nombre *'}</label>
-                <input
-                  type="text"
-                  required
-                  placeholder={isEn ? 'Enter your pet’s name' : 'Escribe el nombre de tu mascota'}
-                  value={newPetName}
-                  onChange={e => setNewPetName(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">{isEn ? 'Species' : 'Especie'}</label>
-                  <select
-                    value={newPetType}
-                    onChange={e => {
-                      const t = e.target.value as PetType;
-                      const nextKg = t === 'dog' ? 15 : 4.5;
-                      setNewPetType(t);
-                      setNewPetBreed('');
-                      setNewPetWeight(nextKg);
-                      setNewPetWeightText(String(displayWeightValue(nextKg, lang)));
-                      setCreateError(null);
-                    }}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                  >
-                    <option value="dog">{isEn ? 'Dog 🐶' : 'Perro 🐶'}</option>
-                    <option value="cat">{isEn ? 'Cat 🐱' : 'Gato 🐱'}</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">
-                    {isEn ? `Approx. weight (${weightUnit(lang)})` : `Peso aprox (${weightUnit(lang)})`}
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder={newPetType === 'cat' ? (isEn ? 'e.g. 9.5' : 'ej. 4.5') : (isEn ? 'e.g. 33' : 'ej. 15')}
-                    required
-                    value={newPetWeightText}
-                    onChange={e => handleWeightChange(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold font-tabular focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="new-pet-age" className="block font-bold text-stone-700 mb-1">
-                  {isEn ? 'Approx. age *' : 'Edad aproximada *'}
-                </label>
-                <select
-                  id="new-pet-age"
-                  required
-                  value={newPetAge}
-                  onChange={e => setNewPetAge(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                >
-                  <option value="">{isEn ? '-- Choose the age --' : '-- Elige la edad --'}</option>
-                  {AGE_OPTIONS_MONTHS.map(months => (
-                    <option key={months} value={months}>{formatPetAge(months, isEn)}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-700 mb-1">{isEn ? 'Breed' : 'Raza'}</label>
-                <select
-                  value={newPetBreed}
-                  onChange={e => setNewPetBreed(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                >
-                  <option value="">{isEn ? '-- Mixed Breed --' : '-- Mestizo / Criollo --'}</option>
-                  {filteredBreeds.map(b => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <DietPicker
-                question={newPetName.trim()
-                  ? (isEn ? `What does ${newPetName.trim()} eat? *` : `¿Qué come ${newPetName.trim()}? *`)
-                  : (isEn ? 'What does your pet eat? *' : '¿Qué come tu mascota? *')}
-                value={newPetDiet}
-                onChange={diet => {
-                  setNewPetDiet(diet);
-                  setCreateError(null);
-                }}
-                isEn={isEn}
-              />
-
-              {createError && (
-                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-                  <span>{createError}</span>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-stone-100">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl border border-stone-300 hover:bg-stone-50 font-bold"
-                >
-                  {isEn ? 'Cancel' : 'Cancelar'}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isCreatingPet}
-                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold disabled:opacity-50 flex items-center gap-2"
-                >
-                  {isCreatingPet ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>{isEn ? 'Creating...' : 'Creando...'}</span>
-                    </>
-                  ) : (
-                    isEn ? 'Create Pet' : 'Crear Mascota'
-                  )}
-                </button>
-              </div>
-            </form>
+            </>
+          }
+        >
+          <Field label={isEn ? 'Name' : 'Nombre'}>
+            <input type="text" required value={newPetName} onChange={e => setNewPetName(e.target.value)} className={INPUT} />
+          </Field>
+          <Segmented<PetType>
+            value={newPetType}
+            onChange={t => {
+              const nextKg = t === 'dog' ? 15 : 4.5;
+              setNewPetType(t);
+              setNewPetBreed('');
+              setNewPetWeight(nextKg);
+              setNewPetWeightText(String(displayWeightValue(nextKg, lang)));
+              setCreateError(null);
+            }}
+            label={isEn ? 'Species' : 'Especie'}
+            options={[['dog', isEn ? 'Dog' : 'Perro'], ['cat', isEn ? 'Cat' : 'Gato']]}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={isEn ? 'Weight (lb)' : 'Peso (kg)'}>
+              <input type="text" inputMode="decimal" autoComplete="off" required value={newPetWeightText} onChange={e => handleWeightChange(e.target.value)} className={INPUT} />
+            </Field>
+            <Field label={isEn ? 'Age' : 'Edad'}>
+              <select id="new-pet-age" required value={newPetAge} onChange={e => setNewPetAge(e.target.value)} className={INPUT}>
+                <option value="">{isEn ? 'Choose' : 'Elige'}</option>
+                {AGE_OPTIONS_MONTHS.map(months => (
+                  <option key={months} value={months}>{formatPetAge(months, isEn)}</option>
+                ))}
+              </select>
+            </Field>
           </div>
-        </div>,
-        document.body
+          <Field label={isEn ? 'Breed' : 'Raza'}>
+            <select value={newPetBreed} onChange={e => setNewPetBreed(e.target.value)} className={INPUT}>
+              <option value="">{isEn ? 'Mixed breed' : 'Mestizo o criollo'}</option>
+              {filteredBreeds.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </Field>
+          <DietPicker
+            question={newPetName.trim()
+              ? (isEn ? `What does ${newPetName.trim()} eat?` : `¿Qué come ${newPetName.trim()}?`)
+              : (isEn ? 'What does your pet eat?' : '¿Qué come tu mascota?')}
+            value={newPetDiet}
+            onChange={diet => {
+              setNewPetDiet(diet);
+              setCreateError(null);
+            }}
+            isEn={isEn}
+          />
+        </Dialog>
       )}
 
       {/* Modal de Confirmación de Eliminación Segura */}
@@ -1007,7 +907,6 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
           >
             <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
               <div className="flex items-center gap-2">
-                <span className="text-xl">🐾</span>
                 <h3 className="font-heading font-black text-base text-stone-900 dark:text-stone-100">
                   NutriPet Pro
                 </h3>
@@ -1035,13 +934,13 @@ export const PetHeaderBar: React.FC<PetHeaderBarProps> = ({
 
             <div className="space-y-2.5 bg-stone-50 dark:bg-stone-850 p-3.5 rounded-2xl border border-stone-200/60 dark:border-stone-755 text-xs">
               <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-semibold">
-                <span>☁️</span> <span>{isEn ? 'Automatic multi-device sync' : 'Sincronización automática multi-dispositivo'}</span>
+                <span>{isEn ? 'Automatic multi-device sync' : 'Sincronización automática multi-dispositivo'}</span>
               </div>
               <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-semibold">
-                <span>📋</span> <span>{isEn ? 'Secure vaccines, weight & recipes log' : 'Historial de vacunas, peso y recetas seguro'}</span>
+                <span>{isEn ? 'Secure vaccines, weight & recipes log' : 'Historial de vacunas, peso y recetas seguro'}</span>
               </div>
               <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-semibold">
-                <span>🎁</span> <span>{isEn ? 'Access to NutriPet Pro features' : 'Acceso a funciones NutriPet Pro'}</span>
+                <span>{isEn ? 'Access to NutriPet Pro features' : 'Acceso a funciones NutriPet Pro'}</span>
               </div>
             </div>
 

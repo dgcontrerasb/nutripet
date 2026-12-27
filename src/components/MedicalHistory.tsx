@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
-import { displayWeightValue, formatWeight, lbToKg, weightUnit } from '../utils/units';
+import { displayWeightValue, formatWeight, weightUnit } from '../utils/units';
 import { MedicalRecord, WeightLog } from '../types';
 import { getSuggestedIdealWeight } from '../data';
 import { DEMO_PET_PROFILE, DEMO_WEIGHT_LOGS, DEMO_MEDICAL_RECORDS, demoDate } from '../data/demoPet';
@@ -11,6 +11,7 @@ import { FoodPicture } from './FoodPicture';
 import { PageSheet } from './PageSheet';
 import { getLocalDateString } from './reminders/reminderUtils';
 import { WeightChart } from './salud/WeightChart';
+import { WeightDialog } from './salud/WeightDialog';
 import { askForPet, BTN, CARD, CARD_TAP, DeleteButton, Dialog, Field, H2, INPUT, LIST, Segmented } from './salud/ui';
 import { useHistory } from './salud/useHistory';
 
@@ -29,7 +30,7 @@ const FIRST_WEIGHTS = 6;
 const FIRST_RECORDS = 8;
 
 export const MedicalHistory: React.FC = () => {
-  const { activePet, medicalRecords, weightLogs, addMedicalRecord, deleteMedicalRecord, addWeightLog, deleteWeightLog } = usePets();
+  const { activePet, medicalRecords, weightLogs, addMedicalRecord, deleteMedicalRecord, deleteWeightLog } = usePets();
   const { lang, isEn } = useLanguage();
   const pet = activePet || DEMO_PET_PROFILE;
   const isDemo = !activePet;
@@ -101,15 +102,11 @@ export const MedicalHistory: React.FC = () => {
     notes: ''
   });
 
-  /** El peso se guarda como texto mientras se escribe, para aceptar "13," a medias. */
-  const [weightForm, setWeightForm] = useState({ date: '', weight: '', notes: '' });
-
   const handleOpenWeight = () => {
     if (isDemo) {
       askForPet();
       return;
     }
-    setWeightForm({ date: getLocalDateString(), weight: '', notes: '' });
     setShowWeightModal(true);
   };
 
@@ -162,24 +159,6 @@ export const MedicalHistory: React.FC = () => {
       diagnosis: '',
       notes: ''
     });
-  };
-
-  const handleCreateWeight = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isDemo) {
-      askForPet();
-      return;
-    }
-    const value = parseFloat(weightForm.weight.replace(',', '.'));
-    if (!(value > 0)) return;
-
-    await addWeightLog({
-      date: weightForm.date,
-      weightKg: isEn ? lbToKg(value) : value,
-      notes: weightForm.notes.trim() || undefined
-    });
-
-    setShowWeightModal(false);
   };
 
   const formatDisplayDate = (dateStr: string) => {
@@ -424,41 +403,7 @@ export const MedicalHistory: React.FC = () => {
         </Dialog>
       )}
 
-      {showWeightModal && (
-        <Dialog
-          title={isEn ? `How much does ${pet.name} weigh?` : `¿Cuánto pesa ${pet.name}?`}
-          onClose={() => setShowWeightModal(false)}
-          isEn={isEn}
-          onSubmit={handleCreateWeight}
-          footer={<button type="submit" className={BTN}>{isEn ? 'Save' : 'Guardar'}</button>}
-        >
-          <Field label={isEn ? 'Weight in pounds (lb)' : 'Peso en kilos (kg)'}>
-            <input
-              type="text"
-              inputMode="decimal"
-              required
-              pattern="[0-9]{1,3}([.,][0-9]{1,2})?"
-              title={isEn ? 'A number, e.g. 28.5' : 'Un número, por ejemplo 12,5'}
-              value={weightForm.weight}
-              onChange={e => setWeightForm({ ...weightForm, weight: e.target.value })}
-              placeholder={String(displayWeightValue(pet.weightKg, lang))}
-              className={`${INPUT} text-2xl! font-extrabold`}
-            />
-          </Field>
-          <Field label={isEn ? 'Date' : 'Fecha'}>
-            <input type="date" required max={getLocalDateString()} value={weightForm.date} onChange={e => setWeightForm({ ...weightForm, date: e.target.value })} className={INPUT} />
-          </Field>
-          <Field label={isEn ? 'Note (optional)' : 'Nota (opcional)'}>
-            <input
-              type="text"
-              value={weightForm.notes}
-              onChange={e => setWeightForm({ ...weightForm, notes: e.target.value })}
-              placeholder={isEn ? 'e.g. At the vet' : 'Ej. En la veterinaria'}
-              className={INPUT}
-            />
-          </Field>
-        </Dialog>
-      )}
+      {showWeightModal && <WeightDialog pet={pet} onClose={() => setShowWeightModal(false)} />}
     </>
   );
 };

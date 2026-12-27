@@ -169,17 +169,6 @@ export interface BreedInfo {
   breedTips: string[];
 }
 
-export interface ToxicFood {
-  id: string;
-  name: string;
-  category: 'mortal' | 'danger' | 'caution' | 'superfood';
-  appliesTo: 'both' | 'dog' | 'cat';
-  dangerLevel: string;
-  why: string;
-  symptoms: string;
-  iconName: string;
-}
-
 export interface HealthGuide {
   id: string;
   title: string;

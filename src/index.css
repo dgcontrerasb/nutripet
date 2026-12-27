@@ -36,6 +36,18 @@
   --text-card-sm--line-height: 1.25rem;
 }
 
+/* Celular: todo un 10 % más pequeño; el texto chico conserva su tamaño para que se lea */
+@media (max-width: 1023px) {
+  html { font-size: 90%; }
+  :root {
+    --text-2xs: 12px;
+    --text-xs: 12.5px;
+    --text-sm: 13px;
+  }
+  /* Con menos de 16 px, el iPhone acerca la pantalla al escribir */
+  input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea { font-size: 16px !important; }
+}
+
 /* Modo claro por defecto; .dark activa esquema oscuro abajo */
 html {
   color-scheme: light;

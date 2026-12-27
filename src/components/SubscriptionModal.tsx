@@ -9,7 +9,8 @@ import {
   ShieldCheck,
   Sparkles,
   X,
-  Zap
+  Zap,
+  Globe
 } from 'lucide-react';
 import { MAX_PETS_PER_USER, usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -340,7 +341,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
                           : 'border-stone-200 hover:border-stone-400 dark:border-stone-700 dark:hover:border-stone-500'
                       }`}
                     >
-                      <span className="text-2xl" aria-hidden="true">🌎</span>
+                      <Globe className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
                       <span>
                         <span className="block font-bold text-stone-900 dark:text-stone-100">Pago internacional · USD</span>
                         <span className="mt-1 block text-sm text-stone-600 dark:text-stone-400">PayPal · cuentas y tarjetas fuera de Colombia</span>

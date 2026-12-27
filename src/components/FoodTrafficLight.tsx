@@ -2,41 +2,21 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, MapPin, Phone, Search, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { getLocalizedFoods } from '../i18n/foodsEn';
-import type { PetProfile, ToxicFood } from '../types';
-import { normalizeText } from '../utils/brandProteins';
+import { FOODS, foodLevel, type Food, type FoodLevel } from '../data/foodCatalog';
+import type { PetProfile } from '../types';
+import { foodHasAllergy, searchFoods } from '../utils/ingredientSafety';
 import { formatWeight } from '../utils/units';
 import { FoodPicture } from './FoodPicture';
 import { PageSheet, SHEET } from './PageSheet';
 import { CARD } from './salud/ui';
 
-type Level = 'mortal' | 'danger' | 'superfood';
-
 const FOOD_PARAM = 'alimento';
 const GRID = `${CARD} px-4 py-1 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:px-6 lg:py-2 xl:grid-cols-3`;
 
-/** Cómo se nombra cada alimento dentro de la frase del veredicto: [español, inglés]. */
-const FOOD_PHRASES: Record<string, [string, string]> = {
-  chocolate: ['chocolate ni cacao', 'chocolate or cocoa'],
-  uvas: ['uvas ni pasas', 'grapes or raisins'],
-  xilitol: ['xilitol', 'xylitol'],
-  masa_cruda: ['masa cruda', 'raw dough'],
-  huesos_cocidos: ['huesos cocidos', 'cooked bones'],
-  nueces_macadamia: ['nueces de macadamia', 'macadamia nuts'],
-  cebolla: ['cebolla, ajo ni puerro', 'onion, garlic or leek'],
-  pan_blanco: ['pan blanco', 'white bread'],
-  queso_lacteos: ['queso o leche', 'cheese or milk'],
-  atun_enlatado: ['atún en lata', 'canned tuna'],
-  embutidos_salchichas: ['embutidos', 'processed meats'],
-  huevo_cocido: ['huevo cocido', 'cooked egg'],
-  pescado_salmon: ['salmón y pescado cocidos', 'cooked salmon and fish'],
-  arroz_blanco: ['arroz blanco cocido', 'cooked white rice'],
-  ahuyama_calabaza: ['ahuyama cocida', 'cooked pumpkin'],
-  manzana: ['manzana sin semillas', 'apple without seeds'],
-  zanahoria: ['zanahoria', 'carrot']
-};
+/** Alimentos por grupo antes de "Ver más". */
+const PAGE = 10;
 
-const LEVEL_STYLE: Record<Level, { panel: string; title: string }> = {
+const LEVEL_STYLE: Record<FoodLevel, { panel: string; title: string }> = {
   mortal: {
     panel: 'bg-[#fdeae8] dark:bg-[#3a1a18]',
     title: 'text-[#9b1c15] dark:text-[#ffb4ac]'
@@ -45,20 +25,14 @@ const LEVEL_STYLE: Record<Level, { panel: string; title: string }> = {
     panel: 'bg-[#fff1d6] dark:bg-[#35280f]',
     title: 'text-[#7a4100] dark:text-[#ffd38a]'
   },
+  caution: {
+    panel: 'bg-[#fbf6d9] dark:bg-[#2f2c14]',
+    title: 'text-[#5f5200] dark:text-[#eadf8f]'
+  },
   superfood: {
     panel: 'bg-[#e7f6ee] dark:bg-[#14301f]',
     title: 'text-[#0a5f3c] dark:text-[#9be3bd]'
   }
-};
-
-/** Palabras con las que se suele anotar la alergia a cada alimento apto. */
-const ALLERGY_WORDS: Record<string, string[]> = {
-  huevo_cocido: ['huevo', 'egg'],
-  pescado_salmon: ['pescado', 'salmon', 'fish'],
-  arroz_blanco: ['arroz', 'rice'],
-  ahuyama_calabaza: ['ahuyama', 'auyama', 'calabaza', 'zapallo', 'pumpkin', 'squash'],
-  manzana: ['manzana', 'apple'],
-  zanahoria: ['zanahoria', 'carrot']
 };
 
 /** Separa "a, b (c, d) y e" en frases cortas sin partir los paréntesis ni perder texto. */
@@ -70,14 +44,24 @@ const splitSymptoms = (text: string): string[] =>
     .filter(Boolean)
     .map(part => part.charAt(0).toUpperCase() + part.slice(1));
 
-const hasAllergy = (food: ToxicFood, allergies?: string): boolean => {
-  const noted = normalizeText(allergies ?? '');
-  return (ALLERGY_WORDS[food.id] ?? []).some(word => noted.includes(word));
+/** Un alimento apto deja de serlo si la mascota tiene esa alergia anotada en su ficha. */
+const levelOf = (food: Food, profile: PetProfile): FoodLevel => {
+  const level = foodLevel(food, profile.type) ?? 'danger';
+  return level !== 'mortal' && foodHasAllergy(food, profile.allergies) ? 'danger' : level;
 };
 
-/** Un alimento apto deja de serlo si la mascota tiene esa alergia anotada en su ficha. */
-const levelOf = (food: ToxicFood, allergies?: string): Level =>
-  food.category === 'caution' || (food.category === 'superfood' && hasAllergy(food, allergies)) ? 'danger' : food.category;
+/** La alergia solo se explica en los alimentos que sin ella se podrían comer. */
+const allergyMatters = (food: Food, profile: PetProfile): boolean => {
+  const level = foodLevel(food, profile.type);
+  return (level === 'superfood' || level === 'caution') && foodHasAllergy(food, profile.allergies);
+};
+
+const DEFAULT_TAG: Record<FoodLevel, [string, string]> = {
+  mortal: ['Tóxico / Mortal', 'Toxic / Lethal'],
+  danger: ['Mejor evitarlo', 'Better to avoid'],
+  caution: ['Con cuidado y poca cantidad', 'With care, in small amounts'],
+  superfood: ['Apto, bien preparado', 'Safe when properly prepared']
+};
 
 interface FoodTrafficLightProps {
   profile: PetProfile;
@@ -86,17 +70,19 @@ interface FoodTrafficLightProps {
 }
 
 export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isProfileEmpty, isProOrTrial }) => {
-  const { lang, isEn } = useLanguage();
+  const { isEn } = useLanguage();
+  const t = isEn ? 1 : 0;
   const petName = profile.name.trim() || (isEn ? 'your pet' : 'tu mascota');
 
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Level | 'all'>('all');
+  const [filter, setFilter] = useState<FoodLevel | 'all'>('all');
+  const [expanded, setExpanded] = useState<Partial<Record<FoodLevel, boolean>>>({});
   // El alimento abierto va en la dirección: así el botón "atrás" del celular vuelve a la lista
   const [params, setParams] = useSearchParams();
 
   const foods = useMemo(
-    () => getLocalizedFoods(lang).filter(food => food.appliesTo === 'both' || food.appliesTo === profile.type),
-    [lang, profile.type]
+    () => FOODS.filter(food => foodLevel(food, profile.type)),
+    [profile.type]
   );
   const openFood = foods.find(food => food.id === params.get(FOOD_PARAM));
 
@@ -106,19 +92,19 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
     if (openId) topRef.current?.scrollIntoView({ block: 'start' });
   }, [openId]);
 
-  const levels: Array<{ id: Level; title: string; short: string }> = [
+  const levels: Array<{ id: FoodLevel; title: string; short: string }> = [
     { id: 'mortal', title: isEn ? 'Never give these' : 'Nunca se los des', short: isEn ? 'Lethal' : 'Mortales' },
     { id: 'danger', title: isEn ? 'Better to avoid' : 'Mejor evitarlos', short: isEn ? 'Avoid' : 'Evitar' },
+    { id: 'caution', title: isEn ? 'With care, just a little' : 'Con cuidado y poquito', short: isEn ? 'With care' : 'Con cuidado' },
     { id: 'superfood', title: isEn ? 'Safe to eat' : 'Sí puede comerlos', short: isEn ? 'Safe' : 'Seguros' }
   ];
 
-  const needle = normalizeText(query.trim());
-  const byLevel = foods.filter(food => filter === 'all' || levelOf(food, profile.allergies) === filter);
-  const nameMatches = byLevel.filter(food => normalizeText(food.name).includes(needle));
-  const textMatches = byLevel.filter(
-    food => !nameMatches.includes(food) && normalizeText(`${food.why} ${food.symptoms}`).includes(needle)
-  );
-  const found = needle ? [...nameMatches, ...textMatches] : byLevel;
+  const needle = query.trim();
+  const byLevel = foods.filter(food => filter === 'all' || levelOf(food, profile) === filter);
+  // Al escribir se busca en toda la lista: un filtro puesto no debe esconder que algo es tóxico
+  const search = useMemo(() => searchFoods(needle, profile.type), [needle, profile.type]);
+  const onlySimilar = Boolean(needle) && search.found.length === 0;
+  const found = !needle ? byLevel : onlySimilar ? search.similar : search.found;
 
   const open = (id: string) => setParams({ [FOOD_PARAM]: id }, { preventScrollReset: true });
   const close = () => setParams({}, { replace: true });
@@ -131,8 +117,9 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
     );
   }
 
-  const row = (food: ToxicFood) => {
-    const style = LEVEL_STYLE[levelOf(food, profile.allergies)];
+  const row = (food: Food) => {
+    const level = levelOf(food, profile);
+    const style = LEVEL_STYLE[level];
     return (
     <li key={food.id} className="border-b border-stone-900/10 dark:border-white/10 max-lg:last:border-b-0">
       <button
@@ -140,10 +127,10 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
         onClick={() => open(food.id)}
         className="flex w-full items-center gap-3.5 py-2 text-left cursor-pointer lg:h-full"
       >
-        <FoodPicture foodId={food.id} className="h-14 w-14 shrink-0" />
+        <FoodPicture foodId={food.picture} className="h-14 w-14 shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words">{food.name}</span>
-          <span className={`block text-sm break-words ${style.title}`}>{hasAllergy(food, profile.allergies) ? (isEn ? 'Allergy on record' : 'Alergia registrada') : food.dangerLevel}</span>
+          <span className="block text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words">{food.name[t]}</span>
+          <span className={`block text-sm break-words ${style.title}`}>{allergyMatters(food, profile) ? (isEn ? 'Allergy on record' : 'Alergia registrada') : (food.tag ?? DEFAULT_TAG[level])[t]}</span>
         </span>
         <ChevronRight className="h-5 w-5 shrink-0 text-stone-500" />
       </button>
@@ -200,15 +187,34 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
       {found.length > 0 ? (
         <div id="toxic-foods-preview-grid" className="mt-6 space-y-7">
           {needle ? (
-            <ul className={GRID}>{found.map(row)}</ul>
+            <section>
+              {onlySimilar && (
+                <>
+                  <h2 className="font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100">{isEn ? 'Did you mean…?' : '¿Quisiste decir…?'}</h2>
+                  <p className="mt-1 mb-3 text-base text-stone-700 dark:text-stone-300">
+                    {isEn ? `We don’t know “${needle}”. If it is not one of these, don’t give it.` : `No conocemos “${needle}”. Si no es ninguno de estos, no se lo des.`}
+                  </p>
+                </>
+              )}
+              <ul className={GRID}>{found.slice(0, PAGE).map(row)}</ul>
+            </section>
           ) : (
             levels
-              .map(level => ({ ...level, items: found.filter(food => levelOf(food, profile.allergies) === level.id) }))
+              .map(level => ({ ...level, items: found.filter(food => levelOf(food, profile) === level.id) }))
               .filter(level => level.items.length > 0)
               .map(level => (
                 <section key={level.id}>
                   <h2 className="font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100">{level.title}</h2>
-                  <ul className={`mt-3 ${GRID}`}>{level.items.map(row)}</ul>
+                  <ul className={`mt-3 ${GRID}`}>{(expanded[level.id] ? level.items : level.items.slice(0, PAGE)).map(row)}</ul>
+                  {level.items.length > PAGE && !expanded[level.id] && (
+                    <button
+                      type="button"
+                      onClick={() => setExpanded(prev => ({ ...prev, [level.id]: true }))}
+                      className="mt-3 min-h-12 w-full rounded-2xl border border-stone-400 dark:border-stone-600 px-5 text-base font-bold text-stone-900 dark:text-stone-100 cursor-pointer hover:border-stone-900 lg:w-auto"
+                    >
+                      {isEn ? `See ${level.items.length - PAGE} more` : `Ver ${level.items.length - PAGE} más`}
+                    </button>
+                  )}
                 </section>
               ))
           )}
@@ -240,7 +246,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
 };
 
 interface FoodVerdictProps {
-  food: ToxicFood;
+  food: Food;
   profile: PetProfile;
   petName: string;
   isProfileEmpty: boolean;
@@ -250,16 +256,20 @@ interface FoodVerdictProps {
 
 const FoodVerdict: React.FC<FoodVerdictProps> = ({ food, profile, petName, isProfileEmpty, canOpenSheet, onBack }) => {
   const { lang, isEn } = useLanguage();
-  const level = levelOf(food, profile.allergies);
-  const allergic = hasAllergy(food, profile.allergies);
+  const t = isEn ? 1 : 0;
+  const level = levelOf(food, profile);
+  const allergic = allergyMatters(food, profile);
+  const edible = level === 'superfood' || level === 'caution';
   const style = LEVEL_STYLE[level];
-  const phrase = FOOD_PHRASES[food.id]?.[isEn ? 1 : 0] ?? food.name.toLowerCase();
+  const phrase = (food.phrase ?? food.name)[t].toLowerCase();
   const verdict =
     level === 'mortal'
       ? (isEn ? `Don’t give ${petName} ${phrase}` : `No le des ${phrase} a ${petName}`)
       : level === 'danger'
         ? (isEn ? `Better not to give ${petName} ${phrase}` : `Mejor evita darle ${phrase} a ${petName}`)
-        : (isEn ? `${petName} can eat ${phrase}` : `${petName} sí puede comer ${phrase}`);
+        : level === 'caution'
+          ? (isEn ? `${petName} can have a little ${phrase}` : `${petName} puede comer un poco de ${phrase}`)
+          : (isEn ? `${petName} can eat ${phrase}` : `${petName} sí puede comer ${phrase}`);
 
   // El teléfono de la mascota de ejemplo no es real
   const vetPhone = isProfileEmpty ? '' : (profile.veterinarianPhone ?? '').replace(/[^\d+]/g, '');
@@ -287,15 +297,15 @@ const FoodVerdict: React.FC<FoodVerdictProps> = ({ food, profile, petName, isPro
 
       <div className="mt-1 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
         <header className={`rounded-[2rem] px-5 pt-6 pb-7 text-center ${style.panel}`}>
-          <FoodPicture foodId={food.id} className="mx-auto h-44 w-44 lg:h-60 lg:w-60" />
-          <h1 className={`mt-3 font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-balance break-words ${style.title}`}>{verdict}</h1>
+          <FoodPicture foodId={food.picture} className="mx-auto h-44 w-44 lg:h-60 lg:w-60" />
+          <h1 className={`mt-3 font-heading text-2xl sm:text-4xl font-extrabold leading-[1.1] text-balance break-words ${style.title}`}>{verdict}</h1>
           <p className="mt-2 text-base text-stone-800 dark:text-stone-200 text-balance">
-            {allergic ? (isEn ? `Allergy on record: ${profile.allergies}` : `Alergia registrada: ${profile.allergies}`) : food.dangerLevel}
+            {allergic ? (isEn ? `Allergy on record: ${profile.allergies}` : `Alergia registrada: ${profile.allergies}`) : (food.tag ?? DEFAULT_TAG[level])[t]}
           </p>
         </header>
 
         <div className="mt-6 space-y-6 px-1 lg:mt-2">
-          {level !== 'superfood' && (
+          {!edible && (
             <section className={level === 'mortal' ? 'border-b border-stone-900/10 dark:border-white/10 pb-6' : ''}>
               <h2 className={heading}>{isEn ? `Did ${petName} already eat it?` : '¿Ya lo comió?'}</h2>
               <p className="mt-1 text-base text-stone-800 dark:text-stone-200">
@@ -338,11 +348,11 @@ const FoodVerdict: React.FC<FoodVerdictProps> = ({ food, profile, petName, isPro
             </section>
           )}
 
-          {level !== 'superfood' && !allergic && (
+          {!edible && !allergic && food.symptoms && (
             <section>
               <h2 className={heading}>{isEn ? 'Symptoms' : 'Síntomas'}</h2>
               <ul className="mt-2.5 flex flex-wrap gap-2">
-                {splitSymptoms(food.symptoms).map(symptom => (
+                {splitSymptoms(food.symptoms[t]).map(symptom => (
                   <li key={symptom} className="rounded-xl border border-stone-300 dark:border-stone-700 px-3 py-2 text-sm font-semibold text-stone-800 dark:text-stone-200">
                     {symptom}
                   </li>
@@ -353,17 +363,26 @@ const FoodVerdict: React.FC<FoodVerdictProps> = ({ food, profile, petName, isPro
 
           {!allergic && <section>
             <h2 className={heading}>
-              {level === 'superfood'
+              {level === 'caution'
+                ? (isEn ? 'What to know' : 'Lo que debes saber')
+                : level === 'superfood'
                 ? (isEn ? 'Why it is good' : 'Por qué le hace bien')
                 : (isEn ? 'Why it is dangerous' : 'Por qué hace daño')}
             </h2>
-            <p className="mt-1 text-base leading-relaxed text-stone-800 dark:text-stone-200">{food.why}</p>
+            <p className="mt-1 text-base leading-relaxed text-stone-800 dark:text-stone-200">{food.why[t]}</p>
           </section>}
 
-          {level === 'superfood' && (
+          {edible && food.prep && (
+            <section>
+              <h2 className={heading}>{isEn ? 'How to serve it' : 'Cómo dárselo'}</h2>
+              <p className="mt-1 text-base leading-relaxed text-stone-800 dark:text-stone-200">{food.prep[t]}</p>
+            </section>
+          )}
+
+          {level === 'superfood' && food.symptoms && (
             <section>
               <h2 className={heading}>{isEn ? 'Benefits' : 'Qué le aporta'}</h2>
-              <p className="mt-1 text-base leading-relaxed text-stone-800 dark:text-stone-200">{food.symptoms}</p>
+              <p className="mt-1 text-base leading-relaxed text-stone-800 dark:text-stone-200">{food.symptoms[t]}</p>
             </section>
           )}
         </div>

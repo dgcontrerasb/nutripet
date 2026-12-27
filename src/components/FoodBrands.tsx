@@ -231,7 +231,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
         <div className="mt-1 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
           <header className="px-5 pb-2 text-center">
             <BrandBag brand={opened} className="mx-auto h-56 w-56 lg:h-72 lg:w-72" />
-            <h2 className="mt-1 font-heading text-[1.75rem] font-extrabold leading-[1.1] text-balance break-words text-stone-900 dark:text-stone-100">{short}</h2>
+            <h2 className="mt-1 font-heading text-2xl font-extrabold leading-[1.1] text-balance break-words text-stone-900 dark:text-stone-100">{short}</h2>
             {line && <p className="mt-1 text-base text-stone-800 dark:text-stone-200">{line}</p>}
             <p className="mt-1 text-sm font-semibold text-stone-700 dark:text-stone-300">{tierTitle(opened.tier)}</p>
           </header>

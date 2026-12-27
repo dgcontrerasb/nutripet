@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { db } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { Stethoscope, ArrowLeft } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Phone, Stethoscope } from 'lucide-react';
+import { FoodPicture } from './FoodPicture';
+import { WhatsAppIcon } from './salud/BrandIcons';
 import { NutriPetLogo } from './NutriPetLogo';
 import { PublicPetEmergencyCard } from '../types';
 import { getPreferredLanguage, Language } from '../context/LanguageContext';
@@ -83,7 +85,7 @@ export const PublicPetProfile: React.FC = () => {
       <div className="min-h-screen bg-stone-100 dark:bg-[#0f1712] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white dark:bg-stone-900 rounded-3xl p-6 shadow-xl border border-stone-200 dark:border-stone-800 text-center space-y-4">
           <div className="w-16 h-16 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-2xl flex items-center justify-center mx-auto text-3xl">
-            🛡️
+            <FoodPicture foodId="carnet" className="h-14 w-14" />
           </div>
           <h2 className="text-xl font-black text-stone-900 dark:text-stone-100">
             {isEn ? 'Emergency Card Unavailable' : 'Carnet de Emergencia No Disponible'}
@@ -157,7 +159,7 @@ export const PublicPetProfile: React.FC = () => {
             />
           ) : (
             <div className="w-[68px] h-[68px] rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border-2 border-stone-200 dark:border-stone-700 shadow-sm shrink-0 flex items-center justify-center text-3xl">
-              {card.type === 'dog' ? '🐶' : '🐱'}
+              <FoodPicture foodId={card.type === 'cat' ? 'gato' : 'perro'} className="h-full w-full" />
             </div>
           )}
           <div className="min-w-0 flex-1">
@@ -212,7 +214,7 @@ export const PublicPetProfile: React.FC = () => {
         {/* D) Alerta Médica (Solo si hay alergias/condiciones activadas) */}
         {card.shareHealthEmergencyInfo && (card.allergies || card.knownDiseases) && (
           <div className="mx-4 sm:mx-5 my-2 p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/80 flex items-start gap-2.5">
-            <span className="text-base shrink-0">⚠️</span>
+            <AlertTriangle className="h-4 w-4 shrink-0" />
             <div className="text-2xs leading-snug text-amber-950 dark:text-amber-200 font-medium">
               <strong className="font-bold">{isEn ? 'Medical Alert:' : 'Alerta Médica:'}</strong>{' '}
               {[
@@ -233,7 +235,7 @@ export const PublicPetProfile: React.FC = () => {
                 href={'tel:' + telefonoLimpio}
                 className="w-full h-12 rounded-2xl bg-[#143826] hover:bg-[#1a4a32] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all active:scale-98"
               >
-                <span>📞</span>
+                <Phone className="h-4 w-4" />
                 <span>{isEn ? `Call Owner (${card.ownerPhone})` : `Llamar al Tutor (${card.ownerPhone})`}</span>
               </a>
 
@@ -253,7 +255,7 @@ export const PublicPetProfile: React.FC = () => {
                 rel="noopener noreferrer"
                 className="w-full h-11 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
               >
-                <span>💬</span>
+                <WhatsAppIcon className="h-5 w-5" />
                 <span>{isEn ? 'Send WhatsApp with Location' : 'Enviar WhatsApp con Ubicación'}</span>
               </a>
             </>

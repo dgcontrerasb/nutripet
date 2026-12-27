@@ -10,7 +10,7 @@ export const LINK =
   'inline-flex min-h-11 items-center text-left text-sm font-bold text-stone-800 dark:text-stone-200 underline underline-offset-4 decoration-stone-400 cursor-pointer hover:decoration-current';
 export const INPUT =
   'w-full min-h-12 rounded-xl border border-stone-300 dark:border-stone-600 bg-[#ffffff] dark:bg-stone-900 px-3.5 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-hidden focus:border-stone-900 dark:focus:border-stone-100';
-export const H2 = 'font-heading text-xl sm:text-2xl font-extrabold leading-tight text-stone-900 dark:text-stone-100';
+export const H2 = 'font-heading text-lg sm:text-2xl font-extrabold leading-tight text-stone-900 dark:text-stone-100';
 /** Recuadro sin fondo: borde fino con filo de luz, y la sombra la lleva la figura. */
 export const CARD =
   'rounded-3xl border border-[#d8cdb9] dark:border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1px_0_rgba(255,255,255,0.6)] dark:shadow-none';

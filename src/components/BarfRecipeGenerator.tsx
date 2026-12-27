@@ -14,8 +14,8 @@ import {
   getQuickChipIngredients,
   getSafeIngredientLabel,
   IngredientSafetyReport,
-  SafeIngredientDef,
 } from '../utils/ingredientSafety';
+import type { Food } from '../data/foodCatalog';
 import { DEMO_PET_PROFILE } from '../data/demoPet';
 import { FoodPicture } from './FoodPicture';
 import { PageSheet, SHEET } from './PageSheet';
@@ -337,11 +337,14 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
 
   // Proporciones nutricionales ajustadas por especie (gatos: carnívoros estrictos 80/10/10; perros: 65/25/10)
   const proteinPct = pet.type === 'cat' ? 80 : 65;
-  const vegPct = pet.type === 'cat' ? 10 : 25;
+  // Vísceras, frutas y otros complementos: nunca más del 5 % (demasiado hígado intoxica por vitamina A)
+  const smallPct = generatedReport && generatedReport.small.length > 0 ? 5 : 0;
+  const vegPct = (pet.type === 'cat' ? 10 : 25) - smallPct;
   const fatPct = 10;
 
   const customProteinGrams = Math.round((naturalDailyGrams * proteinPct) / 100);
   const customVeggieGrams = Math.round((naturalDailyGrams * vegPct) / 100);
+  const customSmallGrams = Math.round((naturalDailyGrams * smallPct) / 100);
   const customFatsGrams = Math.round((naturalDailyGrams * fatPct) / 100);
 
   // Snapshot seguro usado SOLO cuando generatedReport está validado (nunca lee texto sin validar)
@@ -353,6 +356,10 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
     : '';
   const activeCustomFats = generatedReport
     ? generatedReport.fatAddons.map((f) => getSafeIngredientLabel(f.ingredient, lang)).join(', ')
+    : '';
+
+  const customSmall = generatedReport
+    ? generatedReport.small.map((s) => getSafeIngredientLabel(s.ingredient, lang)).join(', ')
     : '';
 
   const customPrimaryProtein =
@@ -379,7 +386,7 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
     ? Array.from(
         new Set(
           generatedReport.safe
-            .map((s) => (isEn ? s.ingredient.prepNoteEn : s.ingredient.prepNoteEs))
+            .map((s) => s.ingredient.prep && `${getSafeIngredientLabel(s.ingredient, lang)}: ${s.ingredient.prep[isEn ? 1 : 0]}`)
             .filter((n): n is string => Boolean(n))
         )
       )
@@ -390,7 +397,7 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
   const pUnit = portionUnit(lang);
   const wUnit = weightUnit(lang);
 
-  const handleToggleQuickChip = (chip: SafeIngredientDef) => {
+  const handleToggleQuickChip = (chip: Food) => {
     const label = getSafeIngredientLabel(chip, lang);
     const alreadySelected = safetyReport.safe.some((s) => s.ingredient.id === chip.id);
     setGeneratedReport(null);
@@ -410,9 +417,25 @@ export const BarfRecipeGenerator: React.FC<Props> = ({ onOpenSubscriptionModal }
 
   const handleRemoveUnsafeIngredients = () => {
     const safeOnly = safetyReport.safe.map((s) => s.raw);
-    setCustomIngredients(safeOnly.join(', '));
+    setCustomIngredients([...new Set(safeOnly)].join(', '));
     setGeneratedReport(null);
   };
+
+  const handleUseSuggestion = (raw: string, suggestion: string) => {
+    setCustomIngredients(safetyReport.tokens.map((token) => (token === raw ? suggestion : token)).join(', '));
+    setGeneratedReport(null);
+  };
+
+  const suggestionButton = (raw: string, suggestion?: string) =>
+    suggestion && (
+      <button
+        type="button"
+        onClick={() => handleUseSuggestion(raw, suggestion)}
+        className="mt-1.5 inline-flex min-h-10 items-center rounded-full border border-current px-3.5 text-sm font-bold cursor-pointer"
+      >
+        {isEn ? `Did you mean “${suggestion}”?` : `¿Quisiste decir “${suggestion}”?`}
+      </button>
+    );
 
   const buildLocalizedCustomExport = () => {
     if (!generatedReport || !generatedReport.canGenerate) return '';
@@ -431,7 +454,7 @@ Based on your verified safe ingredients (${activeSafeSummary}) and FEDIAF/NRC gu
 
 1. Lean Protein Base (${customPrimaryProtein}): ${formatPortion(customProteinGrams, lang)} (${proteinPct}% — steam or boil in plain water, no salt)
 2. Pet-Safe Veggies & Fiber (${customVeggies}): ${formatPortion(customVeggieGrams, lang)} (${vegPct}% — steam and mash into a fine puree)
-3. Healthy Fatty Acids (${customFatsLabel}): ${formatPortion(customFatsGrams, lang)} (${fatPct}% — add raw at room temperature before serving)${prepNotesLine}
+3. Healthy Fatty Acids (${customFatsLabel}): ${formatPortion(customFatsGrams, lang)} (${fatPct}% — add raw at room temperature before serving)${smallPct ? `\n4. Small extras (${customSmall}): ${formatPortion(customSmallGrams, lang)} (${smallPct}% — never more than this)` : ''}${prepNotesLine}
 
 💡 Safety Note: Always remove fruit seeds and NEVER feed cooked bones. Never add onion, garlic, grapes, or salt.${pet.type === 'cat' ? ' For cats on long-term homemade diets, veterinary taurine and calcium supplementation is essential.' : ''}
 
@@ -444,7 +467,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
 1. Base de proteína magra (${customPrimaryProtein}): ${formatPortion(customProteinGrams, lang)} (${proteinPct}% — cocinar al vapor o agua sin sal)
 2. Fibra y vegetales aptos (${customVeggies}): ${formatPortion(customVeggieGrams, lang)} (${vegPct}% — hervir y triturar en puré)
-3. Ácidos grasos y complementos (${customFatsLabel}): ${formatPortion(customFatsGrams, lang)} (${fatPct}% — añadir en crudo al servir)${prepNotesLine}
+3. Ácidos grasos y complementos (${customFatsLabel}): ${formatPortion(customFatsGrams, lang)} (${fatPct}% — añadir en crudo al servir)${smallPct ? `\n4. Complementos en poca cantidad (${customSmall}): ${formatPortion(customSmallGrams, lang)} (${smallPct}% — nunca más)` : ''}${prepNotesLine}
 
 💡 Consejo: Asegúrate de retirar semillas y huesos cocidos. Nunca agregues cebolla, ajo, uvas ni sal.${pet.type === 'cat' ? ' En gatos con dieta casera a largo plazo es indispensable suplementar taurina y calcio con guía veterinaria.' : ''}
 
@@ -581,6 +604,16 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
             grams: customFatsGrams,
             pct: fatPct,
           },
+          ...(smallPct
+            ? [
+                {
+                  name: customSmall,
+                  note: isEn ? 'Only a small extra: never more than this.' : 'Solo un complemento: nunca más de esta cantidad.',
+                  grams: customSmallGrams,
+                  pct: smallPct,
+                },
+              ]
+            : []),
         ]
       : currentRecipe.ingredientBreakdown.map((ing, idx) => ({
           name: ing.name,
@@ -607,7 +640,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
             <div>
               <header className="px-2 pb-4 text-center">
                 <FoodPicture foodId={isCustom ? 'plato_natural' : RECIPE_PICTURE[currentRecipe.id]} className="mx-auto h-44 w-44 lg:h-64 lg:w-64" />
-                <h1 className="mt-1 font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-balance break-words text-stone-900 dark:text-stone-100">
+                <h1 className="mt-1 font-heading text-2xl sm:text-4xl font-extrabold leading-[1.1] text-balance break-words text-stone-900 dark:text-stone-100">
                   {title}
                 </h1>
                 <p className="mt-2 text-base text-stone-800 dark:text-stone-200 text-balance">
@@ -654,13 +687,17 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
               {isCustom && generatedReport && generatedReport.unknown.length > 0 && (
                 <p className="border-l-2 border-amber-500 pl-3.5 text-base leading-snug text-stone-800 dark:text-stone-200">
                   <strong>{isEn ? 'Excluded from formula (unverified):' : 'Excluidos de la fórmula (no verificados):'}</strong>{' '}
-                  {generatedReport.unknown.join(', ')}.
+                  {generatedReport.unknown.map((item) => item.raw).join(', ')}.
                 </p>
               )}
 
               {isCustom && generatedReport?.missingProtein && (
                 <p className="border-l-2 border-amber-500 pl-3.5 text-base leading-snug text-stone-800 dark:text-stone-200">
-                  {isEn
+                  {generatedReport.small.length > 0
+                    ? (isEn
+                      ? `${customSmall} can only be a small extra (${smallPct}%), so we included a suggested lean protein base (${proteinPct}%) for ${pet.name}.`
+                      : `${customSmall}: solo puede ser un complemento pequeño (${smallPct}%). Por eso incluimos una proteína magra sugerida (${proteinPct}%) como base para ${pet.name}.`)
+                    : isEn
                     ? `You did not enter an animal protein source. We kept your vegetables in the fiber slot (${vegPct}%) and included a suggested lean protein base (${proteinPct}%) required for ${pet.name}.`
                     : `No ingresaste una fuente de proteína animal. Ubicamos tus vegetales en el bloque de fibra (${vegPct}%) e incluimos una proteína magra sugerida (${proteinPct}%) indispensable para ${pet.name}.`}
                 </p>
@@ -778,7 +815,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
   const chipGroups = [
     { title: isEn ? 'Protein' : 'Proteína', chips: quickChips.proteins },
-    { title: isEn ? 'Vegetables, carbs and fats' : 'Verduras, harinas y grasas', chips: [...quickChips.vegCarbs, ...quickChips.fatAddons] },
+    { title: isEn ? 'Vegetables, carbs and fats' : 'Verduras, harinas y grasas', chips: [...quickChips.vegCarbs, ...quickChips.small, ...quickChips.fatAddons] },
   ];
 
   return (
@@ -901,14 +938,23 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                 </p>
                 <ul className="mt-3 space-y-3 text-sm">
                   {safetyReport.blocked.map((item, idx) => (
-                    <li key={`${item.rule.id}-${idx}`}>
+                    <li key={`${item.food.id}-${idx}`}>
                       <p className="text-base font-bold">
-                        {item.raw} ({isEn ? item.rule.labelEn : item.rule.labelEs}) ·{' '}
-                        {item.rule.severity === 'mortal'
+                        {item.raw} ({item.food.name[isEn ? 1 : 0]}) ·{' '}
+                        {item.severity === 'mortal'
                           ? (isEn ? 'Lethal / Toxic' : 'Tóxico / Mortal')
                           : (isEn ? 'Prohibited' : 'Prohibido')}
                       </p>
-                      <p>{isEn ? item.rule.reasonEn : item.rule.reasonEs}</p>
+                      <p>
+                        {item.similar
+                          ? (isEn
+                              ? 'It looks like a dangerous food, so we block it to be safe. If it is something else, fix the spelling.'
+                              : 'Se parece a un alimento peligroso y por seguridad lo bloqueamos. Si es otra cosa, corrige cómo está escrito.')
+                          : item.rawState
+                            ? (isEn ? 'Not safe raw: only fully cooked.' : 'Crudo no es seguro: solo bien cocido.')
+                            : item.food.why[isEn ? 1 : 0]}
+                      </p>
+                      {suggestionButton(item.raw, item.suggestion)}
                     </li>
                   ))}
                   {safetyReport.allergies.map((item, idx) => (
@@ -937,22 +983,37 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
               </div>
             )}
 
-            {/* No verificados: se excluyen */}
-            {!safetyReport.hasCriticalRisk && safetyReport.unknown.length > 0 && (
+            {/* Reconocidos aunque estén mal escritos: se muestra qué se entendió */}
+            {safetyReport.safe.some((item) => item.corrected) && (
               <p className="flex items-start gap-2.5 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" />
+                <Check className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
                 <span>
-                  {isEn ? (
-                    <>
-                      <strong>Unverified items excluded for safety:</strong> {safetyReport.unknown.join(', ')}. Use verified pet-safe ingredients or consult your veterinarian before adding them.
-                    </>
-                  ) : (
-                    <>
-                      <strong>No verificados (excluidos por seguridad):</strong> {safetyReport.unknown.join(', ')}. Usa ingredientes seguros verificados o consulta con tu veterinario antes de incluirlos.
-                    </>
-                  )}
+                  <strong>{isEn ? 'We understood:' : 'Entendimos:'}</strong>{' '}
+                  {safetyReport.safe
+                    .filter((item) => item.corrected)
+                    .map((item) => `${item.raw} → ${getSafeIngredientLabel(item.ingredient, lang)}`)
+                    .join(', ')}
                 </span>
               </p>
+            )}
+
+            {/* No verificados: se excluyen */}
+            {!safetyReport.hasCriticalRisk && safetyReport.unknown.length > 0 && (
+              <div className="flex items-start gap-2.5 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" />
+                <div>
+                  <p>
+                    <strong>{isEn ? 'We don’t recognize:' : 'No reconocemos:'}</strong>{' '}
+                    {safetyReport.unknown.map((item) => item.raw).join(', ')}.{' '}
+                    {isEn
+                      ? 'We leave it out of the recipe to be safe. Ask your veterinarian before giving it.'
+                      : 'Por seguridad no entra en la receta. Pregúntale a tu veterinario antes de dárselo.'}
+                  </p>
+                  {safetyReport.unknown.map((item) => (
+                    <React.Fragment key={item.raw}>{suggestionButton(item.raw, item.suggestion)}</React.Fragment>
+                  ))}
+                </div>
+              </div>
             )}
 
             {safetyReport.canGenerate && safetyReport.missingProtein && (

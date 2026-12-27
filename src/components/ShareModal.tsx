@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Share2, MessageCircle, Copy, Check } from 'lucide-react';
+import { Share2, MessageCircle, Copy, Check, X } from 'lucide-react';
 import { PetProfile, CalculationResult } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { formatWeight } from '../utils/units';
@@ -104,7 +104,7 @@ ${qrLink}
             onClick={onClose}
             className="w-8 h-8 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer text-lg font-bold"
           >
-            ✕
+            <X className="h-4 w-4" />
           </button>
         </div>
 

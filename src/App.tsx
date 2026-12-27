@@ -11,9 +11,10 @@ import { CalculatorView } from './components/CalculatorView';
 import { PetHeaderBar } from './components/PetHeaderBar';
 import { ProFeatureLock } from './components/ProFeatureLock';
 import { RegistrationLockModal } from './components/RegistrationLockModal';
-import { PetProfileHUD } from './components/PetProfileHUD';
 import { NutriPetLogo } from './components/NutriPetLogo';
 import { Sidebar } from './components/Sidebar';
+import { SectionTabs } from './components/SectionTabs';
+import { SocialLinks } from './components/SocialLinks';
 import { BackToTopButton } from './components/BackToTopButton';
 import { LogoutTransitionModal } from './components/LogoutTransitionModal';
 import { openCookieSettings } from './components/CookieConsentBanner';
@@ -46,7 +47,7 @@ import { getLocalizedBreed } from './i18n/breedsEn';
 
 const TAB_TITLES: Record<'es' | 'en', Record<AppTab, string>> = {
   es: {
-    home: 'Inicio',
+    home: 'Hoy',
     calculator: 'Porciones & Dieta',
     routine: 'Horarios & Rutina',
     foods: 'Semáforo de Alimentos',
@@ -55,11 +56,11 @@ const TAB_TITLES: Record<'es' | 'en', Record<AppTab, string>> = {
     medical: 'Expediente & Peso',
     reminders: 'Vacunas y Notificaciones',
     advisor: 'Marcas por País & Transición',
-    breeds: 'Razas & Susceptibilidad',
-    guides: 'Tips & Emergencias',
+    breeds: 'Razas',
+    guides: 'Urgencias',
   },
   en: {
-    home: 'Home',
+    home: 'Today',
     calculator: 'Portions & Diet',
     routine: 'Schedule & Routine',
     foods: 'Food Safety Guide',
@@ -143,8 +144,8 @@ export default function App() {
           } else {
             alert(
               isEn
-                ? '🔒 Activation blocked: Could not verify the Wompi transaction.'
-                : '🔒 Activación bloqueada: No se pudo verificar la transacción de Wompi.'
+                ? 'Activation blocked: Could not verify the Wompi transaction.'
+                : 'Activación bloqueada: No se pudo verificar la transacción de Wompi.'
             );
           }
         });
@@ -201,8 +202,8 @@ export default function App() {
               alert(
                 data?.error ||
                   (isEn
-                    ? '🔒 Activation blocked: Could not capture or verify the PayPal order.'
-                    : '🔒 Activación bloqueada: No se pudo capturar o verificar la orden de PayPal.')
+                    ? 'Activation blocked: Could not capture or verify the PayPal order.'
+                    : 'Activación bloqueada: No se pudo capturar o verificar la orden de PayPal.')
               );
             }
           })
@@ -504,6 +505,7 @@ export default function App() {
           onOpenAdminModal={() => setShowAdminModal(true)}
           darkMode={darkMode}
           onToggleDarkMode={handleToggleDarkMode}
+          onOpenFeedbackModal={() => setShowFeedbackModal(true)}
           floating={isOverHero}
         />
       </header>
@@ -517,14 +519,14 @@ export default function App() {
             onSelectTab={handleSelectTab}
             isProOrTrial={isProOrTrial}
             onOpenFeedbackModal={() => setShowFeedbackModal(true)}
-            petName={activePet ? activePet.name : (isEn ? 'Demo preview' : 'Vista de ejemplo')}
-            petType={profile.type}
-            petPhotoUrl={activePet?.photoUrl}
+            petName={profile.name}
+            petPhotoUrl={profile.photoUrl}
           />
         </div>
 
         {/* Contenido Principal con Respiro Armónico y Micro-Transición Editorial */}
         <main className={`flex-grow flex-1 w-full lg:pl-3 lg:pr-6 pb-4 lg:pb-6 overflow-x-clip ${activeTab === 'home' ? 'max-lg:-mt-16 lg:pt-3' : 'px-3 sm:px-5 pt-2 sm:pt-3'}`}>
+          <SectionTabs activeTab={activeTab} petType={profile.type} onSelectTab={handleSelectTab} />
           <div key={activeTab} className="section-transition w-full space-y-3 sm:space-y-4">
           {/* VISTA 0: PANTALLA DE INICIO / HOY */}
           {activeTab === 'home' && (
@@ -609,17 +611,14 @@ export default function App() {
           {/* VISTA: TIPS, GUÍAS CLÍNICAS Y PRIMEROS AUXILIOS */}
           {activeTab === 'guides' && (
             <div className="w-full max-w-6xl mx-auto space-y-4">
-              <PetProfileHUD profile={profile} result={result} onSelectTab={handleSelectTab} onEditBiometrics={handleOpenBiometricsEditor} />
-              <div className="w-full space-y-4">
-                <TipsAndGuidesModule />
-              </div>
+              <TipsAndGuidesModule profile={profile} />
             </div>
           )}
 
           {activeTab === 'sheet' && (
             <div id="pettechsheet-container" className="w-full space-y-4">
               {isProOrTrial ? (
-                <PetTechSheet onOpenSubscriptionModal={() => setShowSubscriptionModal(true)} />
+                <PetTechSheet onSelectTab={handleSelectTab} onOpenSubscriptionModal={() => setShowSubscriptionModal(true)} />
               ) : (
                 <ProFeatureLock
                   featureName={isEn ? 'Printable Pet ID & Emergency QR Code' : 'Ficha Médica Imprimible & Código QR de Emergencia'}
@@ -755,8 +754,7 @@ export default function App() {
           {/* VISTA: ENCICLOPEDIA DE RAZAS & NUTRICIÓN (CONSULTA CLÍNICA PURA) */}
           {activeTab === 'breeds' && (
             <div className="w-full max-w-6xl mx-auto space-y-4">
-              <PetProfileHUD profile={profile} result={result} onSelectTab={handleSelectTab} onEditBiometrics={handleOpenBiometricsEditor} />
-              <BreedEncyclopedia />
+              <BreedEncyclopedia profile={profile} />
             </div>
           )}
 
@@ -786,68 +784,7 @@ export default function App() {
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0 select-none">
-              <a
-                href="https://www.facebook.com/NutriPet.v2"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 flex items-center justify-center rounded-xl bg-stone-50 hover:bg-blue-50/80 dark:bg-stone-800/80 dark:hover:bg-blue-950/40 border border-stone-200/90 dark:border-stone-700 hover:border-blue-400/70 transition-all cursor-pointer active:scale-95"
-                title={isEn ? 'NutriPet on Facebook (@NutriPet.v2)' : 'NutriPet en Facebook (@NutriPet.v2)'}
-                aria-label="Facebook NutriPet"
-              >
-                <img src="/facebook-logo.png" alt="" className="w-4 h-4 object-contain" />
-              </a>
-              <a
-                href="https://www.instagram.com/nutripet_otb/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 flex items-center justify-center rounded-xl bg-stone-50 hover:bg-pink-50/80 dark:bg-stone-800/80 dark:hover:bg-pink-950/40 border border-stone-200/90 dark:border-stone-700 hover:border-pink-400/70 transition-all cursor-pointer active:scale-95"
-                title={isEn ? 'NutriPet on Instagram (@nutripet_otb)' : 'NutriPet en Instagram (@nutripet_otb)'}
-                aria-label="Instagram NutriPet"
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
-                  <defs>
-                    <radialGradient id="ig-footer-grad" cx="30%" cy="107%" r="150%">
-                      <stop offset="0%" stopColor="#fdf497" />
-                      <stop offset="5%" stopColor="#fdf497" />
-                      <stop offset="45%" stopColor="#fd5949" />
-                      <stop offset="60%" stopColor="#d6249f" />
-                      <stop offset="90%" stopColor="#285AEB" />
-                    </radialGradient>
-                  </defs>
-                  <rect width="24" height="24" rx="6" fill="url(#ig-footer-grad)" />
-                  <rect x="4.5" y="4.5" width="15" height="15" rx="4.2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
-                  <circle cx="12" cy="12" r="3.6" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
-                  <circle cx="16.6" cy="7.4" r="1.15" fill="#FFFFFF" />
-                </svg>
-              </a>
-              <a
-                href="https://www.tiktok.com/@nutripetotb"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 flex items-center justify-center rounded-xl bg-stone-50 hover:bg-stone-100 dark:bg-stone-800/80 dark:hover:bg-stone-700/80 border border-stone-200/90 dark:border-stone-700 hover:border-stone-400 dark:hover:border-stone-500 transition-all cursor-pointer active:scale-95"
-                title={isEn ? 'NutriPet on TikTok (@nutripetotb)' : 'NutriPet en TikTok (@nutripetotb)'}
-                aria-label="TikTok NutriPet"
-              >
-                <img src="/tiktok-logo.png" alt="" className="w-4 h-4 object-contain" />
-              </a>
-              <a
-                href="https://www.youtube.com/channel/UC2X0nvFOdDYcE8t8-o-SNZQ"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 flex items-center justify-center rounded-xl bg-stone-50 hover:bg-red-50/80 dark:bg-stone-800/80 dark:hover:bg-red-950/40 border border-stone-200/90 dark:border-stone-700 hover:border-red-400/70 transition-all cursor-pointer active:scale-95"
-                title={isEn ? 'Subscribe on YouTube (NutriPet OTB)' : 'Suscríbete en YouTube (NutriPet OTB)'}
-                aria-label="YouTube NutriPet"
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
-                  <path
-                    fill="#FF0000"
-                    d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
-                  />
-                  <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-                </svg>
-              </a>
-            </div>
+            <SocialLinks />
           </div>
 
           {/* Fila inferior: Enlaces legales + Aviso Clínico FEDIAF & NRC */}

@@ -1,284 +1,180 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { usePets } from '../context/PetContext';
-import { PetProfile } from '../types';
+import type { AppTab, PetProfile } from '../types';
 import { POPULAR_BREEDS, getSuggestedIdealWeight } from '../data';
-import { ExportPetCardModal } from './ExportPetCardModal';
-import { DEMO_PET_PROFILE, DEMO_WEIGHT_LOGS } from '../data/demoPet';
-import { isGrowingPet } from '../utils/petAge';
+import { DEMO_PET_PROFILE } from '../data/demoPet';
+import { formatPetAge, isGrowingPet, monthsSince } from '../utils/petAge';
 import { useLanguage } from '../context/LanguageContext';
-import { displayWeightValue } from '../utils/units';
 import { getLocalizedBreedName } from '../i18n/breedsEn';
+import { ExportPetCardModal } from './ExportPetCardModal';
+import { FoodPicture } from './FoodPicture';
+import { PageSheet } from './PageSheet';
 import { PetIdCard3D } from './pet-sheet/PetIdCard3D';
-import { PreventiveHealthBoard } from './pet-sheet/PreventiveHealthBoard';
-import { WeightControlSection } from './pet-sheet/WeightControlSection';
 import { PetEditForm } from './pet-sheet/PetEditForm';
+import { WeightGoalCard } from './pet-sheet/WeightGoalCard';
+import { WeightDialog } from './salud/WeightDialog';
+import { askForPet, BTN_LINE, CARD, CARD_TAP, H2 } from './salud/ui';
 
 interface Props {
+  onSelectTab: (tab: AppTab) => void;
   onOpenSubscriptionModal?: () => void;
 }
 
-export const PetTechSheet: React.FC<Props> = ({ onOpenSubscriptionModal }) => {
+/** Edad con años y meses cuando hay fecha de nacimiento exacta. */
+const fullAge = (pet: PetProfile, isEn: boolean): string => {
+  const months = monthsSince(pet.birthDate);
+  if (months === null) return formatPetAge(pet.ageMonths, isEn);
+  const rest = months % 12;
+  const text = formatPetAge(months, isEn);
+  return months > 12 && rest > 0 ? `${text} ${isEn ? 'and' : 'y'} ${formatPetAge(rest, isEn)}` : text;
+};
+
+export const PetTechSheet: React.FC<Props> = ({ onSelectTab, onOpenSubscriptionModal }) => {
   const { lang, isEn } = useLanguage();
-  const { activePet, savePet, isSavingPet, weightLogs, addWeightLog, deleteWeightLog, isProOrTrial } = usePets();
-  const handleOpenSub = onOpenSubscriptionModal || (() => {});
-
+  const { activePet, savePet, isSavingPet } = usePets();
   const isDemo = !activePet;
-  const targetPet = activePet || DEMO_PET_PROFILE;
+  const topRef = useRef<HTMLDivElement>(null);
 
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState<PetProfile | null>(targetPet);
+  /** Copia que se está editando; null cuando solo se está viendo la ficha. */
+  const [draft, setDraft] = useState<PetProfile | null>(null);
   const [showExportModal, setShowExportModal] = useState(false);
-  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const [showWeight, setShowWeight] = useState(false);
+  const [savedName, setSavedName] = useState<string | null>(null);
 
-  // Sincronizar estado cuando cambia la mascota activa
   useEffect(() => {
-    setFormData(targetPet);
-    setIsEditing(false);
+    setDraft(null);
+    setShowWeight(false);
+    setSavedName(null);
   }, [activePet?.id]);
 
-  if (!formData) {
-    return (
-      <div className="p-8 text-center bg-white rounded-3xl border border-stone-200">
-        <p className="text-stone-500 font-medium">{isEn ? 'No pet selected.' : 'No hay ninguna mascota seleccionada.'}</p>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!savedName) return;
+    const timer = setTimeout(() => setSavedName(null), 4000);
+    return () => clearTimeout(timer);
+  }, [savedName]);
 
-  // Cálculo automático de edad según fecha de nacimiento
-  const calculateAge = (birthDateStr?: string) => {
-    if (!birthDateStr) return null;
-    const birth = new Date(`${birthDateStr.slice(0, 10)}T00:00:00`);
-    if (isNaN(birth.getTime())) return null;
+  const pet: PetProfile = activePet || (isEn
+    ? {
+        ...DEMO_PET_PROFILE,
+        veterinarian: 'Dr. Camila Morales (VetCare Clinic)',
+        ownerName: 'NutriPet Demo Family',
+        allergies: 'Sensitivity to chicken proteins and gluten grains',
+        knownDiseases: 'Prone to ear infections',
+        emergencyContact: '+57 310 000 0000 (Emergency Contact)',
+        notes: 'Cheerful and active pet. Carefully dry ears after every bath.'
+      }
+    : DEMO_PET_PROFILE);
 
-    const now = new Date();
-    let years = now.getFullYear() - birth.getFullYear();
-    let months = now.getMonth() - birth.getMonth();
-    if (now.getDate() < birth.getDate()) months--;
-
-    if (months < 0) {
-      years--;
-      months += 12;
-    }
-
-    if (years === 0 && months === 0) {
-      const diffTime = Math.abs(now.getTime() - birth.getTime());
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return isEn
-        ? `${diffDays} ${diffDays === 1 ? 'day' : 'days'} old`
-        : `${diffDays} ${diffDays === 1 ? 'día' : 'días'} de nacido`;
-    }
-
-    if (years === 0) {
-      return isEn
-        ? `${months} ${months === 1 ? 'month' : 'months'}`
-        : `${months} ${months === 1 ? 'mes' : 'meses'}`;
-    }
-
-    if (months === 0) {
-      return isEn
-        ? `${years} ${years === 1 ? 'year' : 'years'}`
-        : `${years} ${years === 1 ? 'año' : 'años'}`;
-    }
-
-    return isEn
-      ? `${years} ${years === 1 ? 'year' : 'years'} and ${months} ${months === 1 ? 'month' : 'months'}`
-      : `${years} ${years === 1 ? 'año' : 'años'} y ${months} ${months === 1 ? 'mes' : 'meses'}`;
+  const backToTop = () => topRef.current?.scrollIntoView({ block: 'start' });
+  const startEdit = () => {
+    if (!activePet) return askForPet();
+    setDraft(activePet);
+    backToTop();
   };
-
-  const autoAge = calculateAge(formData.birthDate);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isDemo) {
-      window.dispatchEvent(new Event('nutripet_open_add_pet'));
-      return;
-    }
-    if (!formData) return;
-
-    const cleanName = formData.name.trim() || activePet?.name || (isEn ? 'My Pet' : 'Mi Mascota');
-    const finalFormData = { ...formData, name: cleanName };
-
-    await savePet(finalFormData);
-    setFormData(finalFormData);
-    setIsEditing(false);
-    setSaveFeedback(isEn ? `${cleanName}'s profile saved successfully!` : `¡Datos de ${cleanName} guardados exitosamente!`);
-    setTimeout(() => setSaveFeedback(null), 4000);
+    if (!draft || !activePet) return;
+    const name = draft.name.trim() || activePet.name;
+    await savePet({ ...draft, name });
+    setDraft(null);
+    setSavedName(name);
+    backToTop();
   };
 
-  const currentBreedInfo = POPULAR_BREEDS.find(b => b.id === formData.breedId);
-  const fullBreedName = currentBreedInfo
-    ? getLocalizedBreedName(formData.breedId, POPULAR_BREEDS, lang, formData.type)
-    : (formData.breedCustom || (isEn ? 'Mixed Breed' : 'Mestizo / Criollo'));
+  const breedName = POPULAR_BREEDS.some(b => b.id === pet.breedId)
+    ? getLocalizedBreedName(pet.breedId, POPULAR_BREEDS, lang, pet.type)
+    : pet.breedCustom || (isEn ? 'Mixed breed' : 'Mestizo o criollo');
+  const targetKg = isGrowingPet(pet) ? null : getSuggestedIdealWeight(pet) || null;
 
-  const suggestedIdealWeight = getSuggestedIdealWeight(formData);
-  const effectiveIdealWeight = formData.idealWeightKg || suggestedIdealWeight || formData.weightKg;
+  const care: Array<{ picture: string; title: string; text: string }> = [
+    { picture: 'vacuna', title: isEn ? 'Vaccines and deworming' : 'Vacunas y desparasitación', text: isEn ? 'Dates and reminders' : 'Fechas y avisos' },
+    { picture: 'cepillo', title: isEn ? 'Bath and hygiene' : 'Baño e higiene', text: isEn ? 'Brushing, nails and baths' : 'Cepillado, uñas y baños' }
+  ];
 
-  // Localización de notas de ejemplo para la mascota demo en inglés
-  const demoWeightNotesEn: Record<string, string> = {
-    'demo-w1': 'Initial weigh-in. Diagnosed as overweight (+6.2 lb above ideal target).',
-    'demo-w2': 'Portion adjusted to 6.3 oz/day. Steady favorable reduction.',
-    'demo-w3': 'Good digestive response and higher energy on walks.',
-    'demo-w4': 'Current weigh-in. Only 3.3 lb away from optimal weight target.',
-  };
-
-  // Datos de curva de peso e historial sincronizados con el peso actual del perfil
-  const activeWeightLogs = isDemo
-    ? (isEn
-        ? DEMO_WEIGHT_LOGS.map(w => ({ ...w, notes: demoWeightNotesEn[w.id] ?? w.notes }))
-        : DEMO_WEIGHT_LOGS)
-    : weightLogs.filter(w => w.petId === targetPet.id);
-  const baseSortedLogs = activeWeightLogs.length > 0
-    ? [...activeWeightLogs].sort((a, b) => a.date.localeCompare(b.date))
-    : [{
-        id: 'init',
-        petId: targetPet.id,
-        date: targetPet.createdAt?.split('T')[0] || new Date().toISOString().split('T')[0],
-        weightKg: targetPet.weightKg,
-      }];
-
-  const todayIso = new Date().toISOString().split('T')[0];
-  const lastLog = baseSortedLogs[baseSortedLogs.length - 1];
-  const hasProfileWeightDivergence =
-    !isDemo &&
-    targetPet.weightKg > 0 &&
-    Math.abs((lastLog?.weightKg || 0) - targetPet.weightKg) > 0.05;
-
-  const sortedWeightLogs = hasProfileWeightDivergence
-    ? [
-        ...baseSortedLogs,
-        {
-          id: 'profile-current',
-          petId: targetPet.id,
-          date: todayIso >= lastLog.date ? todayIso : lastLog.date,
-          weightKg: targetPet.weightKg,
-          notes: isEn ? 'Current profile weight' : 'Peso actual del perfil',
-        },
-      ]
-    : baseSortedLogs;
-
-  const currentWeight = formData.weightKg || sortedWeightLogs[sortedWeightLogs.length - 1].weightKg;
-
-  const getWeightStatus = () => {
-    if (!effectiveIdealWeight || !currentWeight || isGrowingPet(formData)) return null;
-    const diff = currentWeight - effectiveIdealWeight;
-    const pct = (diff / effectiveIdealWeight) * 100;
-
-    if (pct > 10) {
-      return {
-        label: isEn
-          ? `Overweight (+${displayWeightValue(diff, lang)} lb)`
-          : `Sobrepeso (+${diff.toFixed(1)} kg)`,
-        color: 'text-amber-800 bg-amber-50 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-      };
-    }
-    if (pct < -10) {
-      return {
-        label: isEn
-          ? `Underweight (-${displayWeightValue(Math.abs(diff), lang)} lb)`
-          : `Bajo peso (-${Math.abs(diff).toFixed(1)} kg)`,
-        color: 'text-blue-800 bg-blue-50 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
-      };
-    }
-    return {
-      label: isEn ? 'Optimal Weight ✨' : 'Peso Óptimo ✨',
-      color: 'text-emerald-800 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-    };
-  };
-
-  const weightStatus = getWeightStatus();
-
-  // Datos de contacto SOS: si un campo está vacío se muestra "Sin registrar", nunca un dato de relleno
-  const vetName = isDemo && isEn
-    ? 'Dr. Camila Morales (VetCare Clinic)'
-    : (formData.veterinarian?.trim() || '');
-  const vetPhone = formData.veterinarianPhone?.trim() || '';
-  const ownerName = isDemo && isEn
-    ? 'NutriPet Demo Family'
-    : (formData.ownerName?.trim() || '');
-  const ownerPhone = formData.ownerPhone?.trim() || '';
-  const allergyText = isDemo && isEn
-    ? 'Sensitivity to chicken proteins and gluten grains'
-    : (formData.allergies?.trim() || '');
-  const emergencyContactText = isDemo && isEn
-    ? '+57 310 000 0000 (Emergency Contact)'
-    : formData.emergencyContact;
-  const notesText = isDemo && isEn
-    ? 'Cheerful and active pet. Carefully dry ears after every bath.'
-    : (formData.notes?.trim() || '');
+  const details: Array<[string, string | undefined]> = [
+    [isEn ? 'Known conditions' : 'Enfermedades', pet.knownDiseases?.trim()],
+    [isEn ? 'Notes' : 'Notas', pet.notes?.trim()]
+  ];
 
   return (
-    <div className="space-y-4 animate-fade-in pb-8">
-      {saveFeedback && (
-        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold flex items-center gap-2 shadow-2xs">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{saveFeedback}</span>
-        </div>
-      )}
-
-      {!isEditing ? (
-        <div className="space-y-4">
-          {/* ARQUITECTURA DE REJILLA ASIMÉTRICA: COCKPIT CLÍNICO (COLUMNA SUPERIOR) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <PetIdCard3D
-              formData={formData}
-              targetPetId={targetPet.id}
-              targetPetPublicId={targetPet.publicId}
-              fullBreedName={fullBreedName}
-              autoAge={autoAge}
-              effectiveIdealWeight={effectiveIdealWeight}
-              weightStatus={weightStatus}
-              vetName={vetName}
-              vetPhone={vetPhone}
-              ownerName={ownerName}
-              ownerPhone={ownerPhone}
-              allergyText={allergyText}
-              emergencyContactText={emergencyContactText}
-              isDemo={isDemo}
-              onOpenExportModal={() => setShowExportModal(true)}
-              isExportModalOpen={showExportModal}
-              onStartEdit={() => setIsEditing(true)}
-            />
-
-            <PreventiveHealthBoard
-              key={targetPet.id}
-              petName={formData.name}
-              weightKg={formData.weightKg}
-              allergyText={allergyText}
-              notesText={notesText}
-            />
-          </div>
-
-          {/* BASE INFERIOR: CONTROL DE PESO SALUDABLE (ANCHO COMPLETO - COL-SPAN-12) */}
-          <WeightControlSection
-            petName={formData.name}
-            targetPetId={targetPet.id}
-            targetPetWeightKg={targetPet.weightKg}
-            effectiveIdealWeight={effectiveIdealWeight}
-            sortedWeightLogs={sortedWeightLogs}
-            isDemo={isDemo}
-            isProOrTrial={isProOrTrial}
-            onAddWeightLog={addWeightLog}
-            onDeleteWeightLog={deleteWeightLog}
-            onOpenSubscriptionModal={handleOpenSub}
-          />
-        </div>
+    <div ref={topRef} className="scroll-mt-24">
+      {draft ? (
+        <PageSheet title={isEn ? `Edit ${activePet?.name}` : `Editar a ${activePet?.name}`}>
+          <PetEditForm draft={draft} setDraft={setDraft} isSaving={isSavingPet} onSubmit={handleSave} onCancel={() => { setDraft(null); backToTop(); }} />
+        </PageSheet>
       ) : (
-        <PetEditForm
-          formData={formData}
-          setFormData={setFormData}
-          activePet={activePet}
-          autoAge={autoAge}
-          isSavingPet={isSavingPet}
-          onSubmit={handleSave}
-          onCancel={() => {
-            setFormData(activePet);
-            setIsEditing(false);
-          }}
-        />
+        <PageSheet
+          title={isEn ? `${pet.name}’s card` : `Ficha de ${pet.name}`}
+          subtitle={isDemo ? (isEn ? 'Example with a sample pet' : 'Ejemplo con una mascota de muestra') : (isEn ? 'ID, emergency details and weight' : 'Carnet, datos de emergencia y peso')}
+          action={<button type="button" onClick={startEdit} className={BTN_LINE}>{isDemo ? (isEn ? 'Add my pet' : 'Registrar la mía') : (isEn ? 'Edit' : 'Editar')}</button>}
+        >
+          <p role="status" className={savedName ? 'mb-4 flex items-center gap-2 text-base font-bold text-[#1f7a4d] dark:text-[#7fd3a6]' : 'sr-only'}>
+            {savedName && <><CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />{isEn ? `${savedName}’s details were saved` : `Se guardaron los datos de ${savedName}`}</>}
+          </p>
+
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-12">
+            <div className="min-w-0 space-y-8">
+              <PetIdCard3D
+                pet={pet}
+                breedName={breedName}
+                age={fullAge(pet, isEn)}
+                isDemo={isDemo}
+                isExportModalOpen={showExportModal}
+                onOpenExportModal={() => (isDemo ? askForPet() : setShowExportModal(true))}
+                onStartEdit={startEdit}
+              />
+
+              <section>
+                <h2 className={H2}>{isEn ? 'Good to know' : 'Para tener en cuenta'}</h2>
+                <dl className={`${CARD} mt-3 space-y-4 p-4 sm:p-5`}>
+                  {details.map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-sm font-bold text-stone-900 dark:text-stone-100">{label}</dt>
+                      <dd className="mt-0.5 whitespace-pre-line text-base leading-relaxed text-stone-700 dark:text-stone-300 break-words">{value || (isEn ? 'Not recorded' : 'Sin registrar')}</dd>
+                    </div>
+                  ))}
+                  <div>
+                    <dt className="text-sm font-bold text-stone-900 dark:text-stone-100">{isEn ? 'Normal values at rest' : 'Valores normales en reposo'}</dt>
+                    <dd className="mt-0.5 text-base leading-relaxed text-stone-700 dark:text-stone-300">
+                      {isEn ? 'Temperature 100.4 to 102.2 °F. 15 to 30 breaths per minute.' : 'Temperatura de 38 a 39 °C. De 15 a 30 respiraciones por minuto.'}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+            </div>
+
+            <div className="min-w-0 space-y-8">
+              <WeightGoalCard
+                key={pet.id}
+                pet={pet}
+                targetKg={targetKg}
+                onLogWeight={() => (isDemo ? askForPet() : setShowWeight(true))}
+                onOpenHistory={() => onSelectTab('medical')}
+              />
+
+              <section>
+                <h2 className={H2}>{isEn ? 'Care' : 'Cuidados'}</h2>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  {care.map(c => (
+                    <button key={c.picture} type="button" onClick={() => onSelectTab('reminders')} className={`${CARD_TAP} flex min-w-0 flex-col items-center px-2 pt-3 pb-4 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left`}>
+                      <FoodPicture foodId={c.picture} className="h-20 w-20 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-base font-bold leading-tight text-stone-900 dark:text-stone-100">{c.title}</span>
+                        <span className="mt-1 block text-sm leading-snug text-stone-600 dark:text-stone-400">{c.text}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        </PageSheet>
       )}
 
-      {/* MODAL PARA EXPORTAR E IMPRIMIR EL CARNET DE SALUD PDF */}
+      {showWeight && activePet && <WeightDialog pet={activePet} onClose={() => setShowWeight(false)} />}
+
       <ExportPetCardModal
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
