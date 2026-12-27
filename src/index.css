@@ -2,6 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 20px -8px rgba(28, 25, 23, 0.55);
   --color-brand-green: #0c9964;
   --color-brand-forest: #143826;
   --color-emerald-50: #ecfdf6;
@@ -352,4 +353,12 @@ html {
 /* La barra de comparar marcas ocupa el lugar del botón de volver arriba */
 body:has([data-compare-tray]) .back-to-top {
   display: none;
+}
+
+/* Relieve: la sombra la lleva la figura, nunca un fondo detrás. */
+.relief img[data-figure] {
+  filter: drop-shadow(0 5px 5px rgba(68, 48, 20, 0.22));
+}
+.dark .relief img[data-figure] {
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.45));
 }

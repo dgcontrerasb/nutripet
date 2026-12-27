@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export const BTN =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-stone-900 dark:bg-stone-100 px-5 text-base font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_20px_-8px_rgba(28,25,23,0.55)] text-white dark:text-stone-900 cursor-pointer hover:bg-stone-800 dark:hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed';
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-stone-900 dark:bg-stone-100 px-5 text-base font-bold shadow-btn text-white dark:text-stone-900 cursor-pointer hover:bg-stone-800 dark:hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed';
 export const BTN_LINE =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-300 dark:border-stone-600 px-4 text-sm font-bold text-stone-800 dark:text-stone-100 cursor-pointer hover:border-stone-900 dark:hover:border-stone-200';
 export const LINK =
@@ -13,7 +13,7 @@ export const INPUT =
 export const H2 = 'font-heading text-xl sm:text-2xl font-extrabold leading-tight text-stone-900 dark:text-stone-100';
 /** Recuadro sin fondo: borde fino con filo de luz, y la sombra la lleva la figura. */
 export const CARD =
-  'rounded-3xl border border-[#d8cdb9] dark:border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1px_0_rgba(255,255,255,0.6)] dark:shadow-none [&_img]:drop-shadow-[0_6px_6px_rgba(68,48,20,0.22)] dark:[&_img]:drop-shadow-[0_6px_6px_rgba(0,0,0,0.45)]';
+  'rounded-3xl border border-[#d8cdb9] dark:border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1px_0_rgba(255,255,255,0.6)] dark:shadow-none';
 export const CARD_TAP = `${CARD} cursor-pointer hover:border-stone-500 dark:hover:border-white/40 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none`;
 export const LIST = 'divide-y divide-stone-900/10 dark:divide-white/10';
 

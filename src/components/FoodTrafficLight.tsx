@@ -7,11 +7,13 @@ import type { PetProfile, ToxicFood } from '../types';
 import { normalizeText } from '../utils/brandProteins';
 import { formatWeight } from '../utils/units';
 import { FoodPicture } from './FoodPicture';
-import { PageSheet } from './PageSheet';
+import { PageSheet, SHEET } from './PageSheet';
+import { CARD } from './salud/ui';
 
 type Level = 'mortal' | 'danger' | 'superfood';
 
 const FOOD_PARAM = 'alimento';
+const GRID = `${CARD} px-4 py-1 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:px-6 lg:py-2 xl:grid-cols-3`;
 
 /** Cómo se nombra cada alimento dentro de la frase del veredicto: [español, inglés]. */
 const FOOD_PHRASES: Record<string, [string, string]> = {
@@ -132,13 +134,13 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
   const row = (food: ToxicFood) => {
     const style = LEVEL_STYLE[levelOf(food, profile.allergies)];
     return (
-    <li key={food.id}>
+    <li key={food.id} className="border-b border-stone-900/10 dark:border-white/10 max-lg:last:border-b-0">
       <button
         type="button"
         onClick={() => open(food.id)}
-        className="flex w-full items-center gap-4 py-2.5 text-left cursor-pointer"
+        className="flex w-full items-center gap-3.5 py-2 text-left cursor-pointer lg:h-full"
       >
-        <FoodPicture foodId={food.id} className="h-16 w-16 shrink-0" />
+        <FoodPicture foodId={food.id} className="h-14 w-14 shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words">{food.name}</span>
           <span className={`block text-sm break-words ${style.title}`}>{hasAllergy(food, profile.allergies) ? (isEn ? 'Allergy on record' : 'Alergia registrada') : food.dangerLevel}</span>
@@ -162,7 +164,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
             onChange={e => setQuery(e.target.value)}
             aria-label={isEn ? 'Search a food' : 'Buscar un alimento'}
             placeholder={isEn ? 'Type a food' : 'Escribe un alimento'}
-            className="w-full rounded-2xl border border-stone-400 dark:border-stone-600 bg-[#ffffff] dark:bg-[#161e19] py-3.5 pl-12 pr-12 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100"
+            className="w-full rounded-2xl border border-stone-400 dark:border-stone-600 bg-transparent py-3.5 pl-12 pr-12 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100"
           />
           {query && (
             <button
@@ -184,7 +186,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
             type="button"
             aria-pressed={filter === id}
             onClick={() => setFilter(id)}
-            className={`min-h-10 rounded-full border px-3.5 text-sm font-semibold cursor-pointer transition-colors ${
+            className={`min-h-10 rounded-full border px-3 text-sm sm:px-3.5 font-semibold cursor-pointer transition-colors ${
               filter === id
                 ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
                 : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-500'
@@ -198,7 +200,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
       {found.length > 0 ? (
         <div id="toxic-foods-preview-grid" className="mt-6 space-y-7">
           {needle ? (
-            <ul className="lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-x-10">{found.map(row)}</ul>
+            <ul className={GRID}>{found.map(row)}</ul>
           ) : (
             levels
               .map(level => ({ ...level, items: found.filter(food => levelOf(food, profile.allergies) === level.id) }))
@@ -206,7 +208,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
               .map(level => (
                 <section key={level.id}>
                   <h2 className="font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100">{level.title}</h2>
-                  <ul className="mt-2 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-x-10">{level.items.map(row)}</ul>
+                  <ul className={`mt-3 ${GRID}`}>{level.items.map(row)}</ul>
                 </section>
               ))
           )}
@@ -227,7 +229,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
               setQuery('');
               setFilter('all');
             }}
-            className="mt-5 min-h-12 rounded-2xl bg-stone-900 dark:bg-stone-100 px-6 text-base font-bold text-white dark:text-stone-900 cursor-pointer"
+            className="mt-5 min-h-12 rounded-2xl bg-stone-900 dark:bg-stone-100 shadow-btn px-6 text-base font-bold text-white dark:text-stone-900 cursor-pointer"
           >
             {isEn ? 'See all foods' : 'Ver todos los alimentos'}
           </button>
@@ -273,7 +275,7 @@ const FoodVerdict: React.FC<FoodVerdictProps> = ({ food, profile, petName, isPro
   const heading = 'font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100';
 
   return (
-    <article className="-mx-3 -mt-2 sm:-mx-5 sm:-mt-3 lg:mx-0 lg:mt-0 bg-[#ffffff] dark:bg-[#161e19] px-4 pt-2 pb-8 sm:px-8 lg:rounded-3xl lg:border lg:border-stone-900/10 lg:dark:border-white/10 lg:pt-4">
+    <article className={`${SHEET} px-4 pt-2 pb-8 sm:px-8 lg:pt-4`}>
       <button
         type="button"
         onClick={onBack}
@@ -294,7 +296,7 @@ const FoodVerdict: React.FC<FoodVerdictProps> = ({ food, profile, petName, isPro
 
         <div className="mt-6 space-y-6 px-1 lg:mt-2">
           {level !== 'superfood' && (
-            <section className={level === 'mortal' ? 'border-b border-stone-200 dark:border-stone-800 pb-6' : ''}>
+            <section className={level === 'mortal' ? 'border-b border-stone-900/10 dark:border-white/10 pb-6' : ''}>
               <h2 className={heading}>{isEn ? `Did ${petName} already eat it?` : '¿Ya lo comió?'}</h2>
               <p className="mt-1 text-base text-stone-800 dark:text-stone-200">
                 {level === 'mortal'

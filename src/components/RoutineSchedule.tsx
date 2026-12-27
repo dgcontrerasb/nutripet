@@ -579,7 +579,6 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
   return (
     <>
       <PageSheet
-        raised
         title={isEn ? `${petName}’s routine` : `Rutina de ${petName}`}
         subtitle={isDemo ? (isEn ? `Example. ${meals}` : `Ejemplo. ${meals}`) : meals}
       >

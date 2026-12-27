@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { CountryFlag, FlagCode } from './CountryFlag';
 import { FoodPicture } from './FoodPicture';
+import { CARD, LIST } from './salud/ui';
 import { useLanguage } from '../context/LanguageContext';
 import type { CalculationResult } from '../types';
 import { getDailyTotals, type DietKind } from '../utils/mealPlan';
@@ -162,7 +163,7 @@ function parseAmount(text: string, decimals: number): number {
 }
 
 const inputClass =
-  'w-full rounded-xl border border-stone-400 dark:border-stone-600 bg-[#ffffff] dark:bg-stone-900 py-2.5 text-base font-bold tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100';
+  'w-full rounded-xl border border-stone-400 dark:border-stone-600 bg-transparent py-2.5 text-base font-bold tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100';
 
 interface AmountInputProps {
   value: number;
@@ -410,7 +411,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
   const purchase = { unit, symbol: curr.symbol, decimals, locale, otherLabel: isEn ? 'Other' : 'Otro' };
 
   return (
-    <section className="rounded-3xl border border-stone-900/10 dark:border-white/10 bg-[#ffffff] dark:bg-[#161e19] p-4 sm:p-6">
+    <section>
       <div className="flex items-start justify-between gap-3">
         <h2 className="font-heading text-xl font-extrabold leading-tight text-stone-900 dark:text-stone-100">
           {isEn ? `What ${petName}’s food costs` : `Lo que cuesta la comida de ${petName}`}
@@ -450,7 +451,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
         </div>
       </div>
 
-      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-[#f4efe6] dark:bg-[#1c241f] p-4 sm:grid-cols-3" aria-live="polite">
+      <dl className={`mt-4 grid grid-cols-2 gap-x-4 gap-y-3 p-4 sm:grid-cols-3 ${CARD}`} aria-live="polite">
         {metrics.map(({ label, value, note }, index) => (
           <div key={label} className={index === 2 ? 'col-span-2 border-t border-stone-900/10 dark:border-white/10 pt-3 sm:col-span-1 sm:border-0 sm:pt-0' : ''}>
             <dt className="text-sm text-stone-700 dark:text-stone-300">{label}</dt>
@@ -487,9 +488,9 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
       )}
 
       {usesFresh && (
-        <div className={`mt-6 ${usesKibble ? 'border-t border-stone-200 dark:border-stone-800 pt-6' : ''}`}>
+        <div className={`mt-6 ${usesKibble ? 'border-t border-stone-900/10 dark:border-white/10 pt-6' : ''}`}>
           <h3 className={heading}>{diet === 'barf' ? (isEn ? 'Raw food (BARF)' : 'Comida cruda (BARF)') : isEn ? 'Natural food' : 'Comida natural'}<span className="font-sans text-sm font-normal text-stone-600 dark:text-stone-400"> · {formatPortion(freshGrams, lang)} {isEn ? 'per day' : 'al día'}</span></h3>
-          <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-[#f4efe6] dark:bg-stone-800 p-1" role="group" aria-label={isEn ? 'How do you get it?' : '¿Cómo la consigues?'}>
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-[#e6dfd2] dark:bg-stone-800 p-1" role="group" aria-label={isEn ? 'How do you get it?' : '¿Cómo la consigues?'}>
             {([
               ['ready', isEn ? 'I buy it ready' : 'La compro lista'],
               ['home', isEn ? 'I make it at home' : 'La preparo en casa']
@@ -501,7 +502,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
                 onClick={() => update({ source: id })}
                 className={`min-h-11 rounded-xl px-2 text-sm font-bold leading-tight cursor-pointer transition-colors ${
                   source === id
-                    ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-2xs'
+                    ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-[0_2px_6px_rgba(68,48,20,0.22)]'
                     : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
               >
@@ -538,10 +539,10 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
                 ? (isEn ? `This is what a day of ${petName}’s BARF food contains.` : `Esto lleva un día de comida BARF de ${petName}.`)
                 : (isEn ? `Enter what you pay per ${unit} for each part.` : 'Escribe lo que pagas por kilo de cada parte.')}
             </p>
-            <ul className="mt-2 divide-y divide-stone-200 dark:divide-stone-800">
+            <ul className={`mt-3 px-4 ${CARD} ${LIST}`}>
               {FRESH_PARTS.map(part => (
                 <li key={part} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:flex-nowrap">
-                  <FoodPicture foodId={partInfo[part].image} className="h-16 w-16 shrink-0" />
+                  <FoodPicture foodId={partInfo[part].image} className="h-14 w-14 shrink-0" />
                   <div className="min-w-0 flex-1 basis-40">
                     <p className="text-base font-bold leading-snug text-stone-900 dark:text-stone-100">{partInfo[part].name}</p>
                     <p className="text-sm font-semibold tabular-nums text-stone-800 dark:text-stone-200">
@@ -558,7 +559,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
                       suffix={`/${unit}`}
                       decimals={decimals}
                       locale={locale}
-                      className="ml-19 w-40 sm:ml-0"
+                      className="ml-17 w-40 sm:ml-0"
                     />
                   )}
                 </li>
@@ -574,7 +575,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
           </div>
 
           {source === 'home' && (
-            <div className="mt-5 rounded-2xl border border-stone-200 dark:border-stone-800 p-4">
+            <div className={`mt-5 p-4 ${CARD}`}>
               <h4 className="text-base font-extrabold text-stone-900 dark:text-stone-100">{isEn ? 'Shopping list' : 'Lista de compras'}</h4>
               <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={isEn ? 'For how many days' : 'Para cuántos días'}>
                 {SHOPPING_DAYS.map(option => (
@@ -591,7 +592,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 flex justify-between gap-4 border-t border-stone-200 dark:border-stone-800 pt-3 text-base font-extrabold text-stone-900 dark:text-stone-100">
+              <p className="mt-3 flex justify-between gap-4 border-t border-stone-900/10 dark:border-white/10 pt-3 text-base font-extrabold text-stone-900 dark:text-stone-100">
                 <span>{isEn ? 'Approximate cost' : 'Costo aproximado'}</span>
                 <span className="tabular-nums">{money(round(freshCost * shoppingDays))}</span>
               </p>

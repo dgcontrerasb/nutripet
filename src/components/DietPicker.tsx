@@ -1,5 +1,6 @@
 import React from 'react';
-import { Beef, Check, Salad, Wheat } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { FoodPicture } from './FoodPicture';
 import type { DietKind } from '../utils/mealPlan';
 
 interface DietPickerProps {
@@ -12,9 +13,9 @@ interface DietPickerProps {
 /** Pregunta "¿Qué come?": la misma en Inicio, Porciones y al crear la mascota. */
 export const DietPicker: React.FC<DietPickerProps> = ({ question, value, onChange, isEn }) => {
   const options = [
-    { id: 'kibble' as const, icon: Wheat, label: isEn ? 'Kibble only' : 'Solo croquetas' },
-    { id: 'mixed' as const, icon: Salad, label: isEn ? 'Kibble + natural' : 'Croquetas + natural' },
-    { id: 'barf' as const, icon: Beef, label: isEn ? 'Raw only (BARF)' : 'Solo cruda (BARF)' }
+    { id: 'kibble' as const, picture: 'plato_croquetas', label: isEn ? 'Kibble only' : 'Solo croquetas' },
+    { id: 'mixed' as const, picture: 'receta_mixta', label: isEn ? 'Kibble + natural' : 'Croquetas + natural' },
+    { id: 'barf' as const, picture: 'receta_barf', label: isEn ? 'Raw only (BARF)' : 'Solo cruda (BARF)' }
   ];
 
   return (
@@ -24,7 +25,7 @@ export const DietPicker: React.FC<DietPickerProps> = ({ question, value, onChang
         {isEn ? 'Choose one and we adjust the amount.' : 'Elige una y ajustamos la cantidad.'}
       </p>
       <div className="mt-2.5 grid grid-cols-3 gap-2">
-        {options.map(({ id, icon: Icon, label }) => {
+        {options.map(({ id, picture, label }) => {
           const selected = value === id;
           return (
             <button
@@ -32,10 +33,10 @@ export const DietPicker: React.FC<DietPickerProps> = ({ question, value, onChang
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(id)}
-              className={`relative flex flex-col items-center gap-1.5 rounded-2xl border-2 px-1.5 pt-3.5 pb-3 text-center text-xs font-bold leading-tight transition-colors cursor-pointer ${
+              className={`relative flex flex-col items-center gap-1 rounded-2xl border px-1 pt-2 pb-2.5 text-center text-sm font-bold leading-tight transition-colors cursor-pointer ${
                 selected
-                  ? 'border-stone-900 dark:border-stone-100 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100'
-                  : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-400 dark:hover:border-stone-500'
+                  ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100 text-stone-900 dark:text-stone-100'
+                  : 'border-[#d8cdb9] dark:border-white/12 text-stone-700 dark:text-stone-300 hover:border-stone-400 dark:hover:border-stone-500'
               }`}
             >
               {selected && (
@@ -43,7 +44,7 @@ export const DietPicker: React.FC<DietPickerProps> = ({ question, value, onChang
                   <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
               )}
-              <Icon className="h-6 w-6 text-emerald-700 dark:text-emerald-400" strokeWidth={1.75} aria-hidden="true" />
+              <FoodPicture foodId={picture} className="h-14 w-14" />
               <span>{label}</span>
             </button>
           );

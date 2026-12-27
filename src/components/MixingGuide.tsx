@@ -5,6 +5,7 @@ import { getMixedDietKnowledge } from '../data/countryFoodCatalog';
 import { useLanguage } from '../context/LanguageContext';
 import type { PetProfile } from '../types';
 import { formatPortion } from '../utils/units';
+import { CARD, LIST } from './salud/ui';
 import { FoodPicture } from './FoodPicture';
 
 const heading = 'font-heading text-xl font-extrabold text-stone-900 dark:text-stone-100';
@@ -45,8 +46,8 @@ export const MixingGuide: React.FC<{ pet: PetProfile; petName: string }> = ({ pe
           {phases.map(({ days, pct, image }) => {
             const fresh = Math.round((dailyGrams * pct) / 100);
             return (
-              <li key={pct} className="pb-3 text-center">
-                <FoodPicture foodId={image} className="mx-auto h-34 w-34 lg:h-48 lg:w-48" />
+              <li key={pct} className={`${CARD} px-2 pt-3 pb-4 text-center`}>
+                <FoodPicture foodId={image} className="mx-auto h-28 w-28 lg:h-40 lg:w-40" />
                 <h3 className="text-base font-extrabold text-stone-900 dark:text-stone-100">{days}</h3>
                 <p className="mt-1 text-[0.9375rem] leading-snug text-stone-800 dark:text-stone-200">
                   <strong className="text-lg tabular-nums">{formatPortion(fresh, lang)}</strong> {isEn ? 'new' : 'de la nueva'}
@@ -79,13 +80,13 @@ export const MixingGuide: React.FC<{ pet: PetProfile; petName: string }> = ({ pe
             return (
               <li
                 key={mix.type}
-                className={`rounded-3xl p-4 ${forbidden ? 'border-2 border-[#c0281f] dark:border-[#ffb4ac] lg:col-span-2' : 'border border-stone-200 dark:border-stone-800'}`}
+                className={`${CARD} p-4 ${forbidden ? 'border-2 border-[#c0281f]! dark:border-[#ffb4ac]! lg:col-span-2' : ''}`}
               >
                 <div className="flex items-center gap-3.5">
                   {mix.image && (
                     <FoodPicture
                       foodId={mix.image}
-                      className="h-26 w-26 shrink-0"
+                      className="h-22 w-22 shrink-0 sm:h-24 sm:w-24"
                     />
                   )}
                   <div className="min-w-0">
@@ -106,7 +107,7 @@ export const MixingGuide: React.FC<{ pet: PetProfile; petName: string }> = ({ pe
 
       <section>
         <h2 className={heading}>{isEn ? 'Four rules for mixing' : 'Cuatro reglas para mezclar'}</h2>
-        <ol className="mt-3 divide-y divide-stone-200 dark:divide-stone-800 border-y border-stone-200 dark:border-stone-800">
+        <ol className={`mt-3 px-4 ${CARD} ${LIST}`}>
           {knowledge.goldenRules.map((item, idx) => (
             <li key={item.rule}>
               <details className="group" open={idx === 0}>

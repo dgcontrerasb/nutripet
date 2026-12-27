@@ -68,7 +68,7 @@ export const CountryFoodAdvisor: React.FC<Props> = ({ onOpenSubscriptionModal })
               onClick={() => select(id)}
               className={`min-h-11 rounded-xl px-2 text-sm font-bold leading-tight cursor-pointer transition-colors ${
                 view === id
-                  ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-2xs'
+                  ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-[0_2px_6px_rgba(68,48,20,0.22)]'
                   : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
               }`}
             >

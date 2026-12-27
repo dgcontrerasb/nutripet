@@ -17,6 +17,7 @@ const Picture: React.FC<PictureProps> = ({ name, className = '' }) => {
       height={360}
       decoding="async"
       draggable={false}
+      data-figure
       onError={() => setFailed(name)}
       className={`object-contain select-none ${failed === name ? 'invisible' : ''} ${className}`}
     />

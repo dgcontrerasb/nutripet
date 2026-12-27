@@ -1047,7 +1047,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addReminder = useCallback(async (data: Omit<Reminder, 'id' | 'petId' | 'userId'>) => {
     const newReminder: Reminder = {
       ...data,
-      id: 'rem_' + Date.now(),
+      id: `rem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       petId: activePetId,
       userId: user?.uid,
       createdAt: new Date().toISOString()

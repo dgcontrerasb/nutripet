@@ -492,7 +492,6 @@ export const RemindersModule: React.FC = () => {
   return (
     <>
       <PageSheet
-        raised
         title={title}
         subtitle={subtitle}
         band={

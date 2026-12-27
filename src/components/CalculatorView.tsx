@@ -21,10 +21,16 @@ import {
   parseDecimalInput,
   validateWeightBySpecies
 } from '../utils/units';
-import { PageSheet } from './PageSheet';
+import { PageSheet, SHEET } from './PageSheet';
+import { FoodPicture } from './FoodPicture';
+import { BTN, CARD, H2 } from './salud/ui';
 import { RationSummary } from './RationSummary';
 import { BirthDateField } from './BirthDateField';
 import { AGE_OPTIONS_MONTHS, ageFieldsFromMonths, formatPetAge, hasExactBirthDate, isGrowingPet } from '../utils/petAge';
+
+/** Campo sin fondo blanco, para que se vea como el resto de la página. */
+const FIELD =
+  'min-h-12 rounded-xl border border-stone-400 dark:border-stone-600 bg-transparent dark:bg-[#1c241f] px-3 text-base text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100';
 
 export interface CalculatorViewProps {
   lang: 'es' | 'en';
@@ -118,11 +124,12 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     : [...AGE_OPTIONS_MONTHS, currentAgeMonths].sort((a, b) => a - b);
 
   return (
-    <div className="w-full max-w-7xl mx-auto animate-fade-in space-y-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start xl:gap-4 xl:space-y-0">
+    <div className={`${SHEET} animate-fade-in space-y-8 px-4 pt-5 pb-8 sm:px-8 sm:pt-7 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start xl:gap-12 xl:space-y-0`}>
       {/* En pantallas anchas: la cantidad a la izquierda y el resto a la derecha */}
-      <div className="min-w-0 space-y-4 xl:sticky xl:top-20">
-        {/* 1. RACIÓN: franja clara con el nombre y hoja blanca con la cantidad */}
+      <div className="xl:sticky xl:top-20 min-w-0 space-y-4 xl:sticky xl:top-20">
+        {/* 1. RACIÓN: el nombre y la cantidad */}
         <PageSheet
+          bare
           id="print-pet-sheet"
           title={isEn ? `How much to give ${petLabel}` : `Cuánto darle a ${petLabel}`}
           subtitle={
@@ -150,7 +157,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
               onClick={onOpenShareModal}
               aria-label={isEn ? 'Share Profile' : 'Compartir Ficha'}
               title={isEn ? 'Share Profile' : 'Compartir Ficha'}
-              className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ffffff] dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-2xs cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 dark:border-stone-600 text-stone-900 dark:text-stone-100 cursor-pointer hover:border-stone-900"
             >
               <Share2 className="h-5 w-5" />
             </button>
@@ -253,8 +260,8 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
 
         {/* Banner claro de modo ejemplo fuera del hero para máxima visibilidad */}
         {isProfileEmpty && (
-          <div className="px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 no-print">
-            <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 leading-snug">
+          <div className={`${CARD} flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between no-print`}>
+            <p className="text-sm font-semibold leading-snug text-stone-800 dark:text-stone-200">
               {isEn
                 ? 'Demo preview (Boby) · Create your pet in 30 seconds to unlock weight, species, and personalized portions.'
                 : 'Vista de ejemplo (Boby) · Crea tu mascota en 30 segundos para editar especie, peso y raciones personalizadas.'}
@@ -262,7 +269,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenQuickCreatePet()}
-              className="px-3.5 py-1.5 rounded-lg bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-bold shrink-0 self-start sm:self-auto cursor-pointer transition-colors"
+              className={`${BTN} shrink-0`}
             >
               {isEn ? 'Create pet' : 'Crear mascota'}
             </button>
@@ -285,7 +292,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
               onClick={() => setCalculatorSubTab(id)}
               className={`min-h-11 rounded-xl px-1.5 text-sm font-bold leading-tight cursor-pointer transition-colors ${
                 calculatorSubTab === id
-                  ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-2xs'
+                  ? 'bg-[#ffffff] dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-[0_2px_6px_rgba(68,48,20,0.22)]'
                   : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
               }`}
             >
@@ -307,28 +314,28 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
 
           {/* SUB-VISTA 2: EDITOR BIOMÉTRICO LIMPIO (UNA SOLA SUPERFICIE, CERO CARD-IN-CARD) */}
           {calculatorSubTab === 'biometrics' && (
-            <div className="bg-white/95 dark:bg-stone-900/90 border border-stone-900/10 dark:border-white/10 rounded-2xl p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 animate-fade-in">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-900/8 dark:border-white/10">
+            <div className="space-y-6 animate-fade-in">
+              <div className="flex flex-wrap items-center justify-between gap-2 ">
                 <div>
-                  <h2 className="font-heading font-extrabold text-sm sm:text-base text-stone-900 dark:text-stone-100 leading-tight">
-                    {isEn ? 'Biometric & Metabolic Profile' : 'Perfil Biométrico y Metabólico'}
+                  <h2 className={H2}>
+                    {isEn ? `${petLabel}’s details` : `Datos de ${petLabel}`}
                   </h2>
-                  <p className="text-2xs sm:text-xs text-stone-500 dark:text-stone-400">
-                    {isEn ? `Adjust ${profile.name}’s real physiological data` : `Ajusta los datos fisiológicos reales de ${profile.name}`}
+                  <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
+                    {isEn ? 'The portion is calculated from these details.' : 'Con estos datos calculamos la porción.'}
                   </p>
                 </div>
                 {profile.isEstimatedProfile && !isProfileEmpty && (
-                  <span className="text-2xs font-bold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                  <span className="text-sm font-bold text-amber-900 dark:text-amber-300">
                     {isEn ? 'Estimated profile · Adjust' : 'Perfil estimado · Ajustar'}
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-5">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 xl:grid-cols-1 xl:gap-6">
                 {/* Columna A: Foto + Nombre + Especie + Raza */}
                 <div className="space-y-2.5">
                   <div className="flex items-start gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-900/10 dark:border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                    <div className="w-16 h-16 rounded-2xl border border-stone-900/10 dark:border-white/10 flex items-center justify-center overflow-hidden shrink-0">
                       {profile.photoUrl && !photoLoadError ? (
                         <img
                           src={profile.photoUrl}
@@ -359,7 +366,8 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           setProfile(prev => ({ ...prev, name: e.target.value }));
                         }}
                         placeholder={isEn ? 'Pet name' : 'Nombre de la mascota'}
-                        className="w-full px-3 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-bold text-stone-900 dark:text-stone-100 text-sm"
+                        aria-label={isEn ? 'Pet name' : 'Nombre de la mascota'}
+                        className={`${FIELD} w-full font-bold`}
                       />
 
                       <div className="flex flex-wrap items-center gap-2.5">
@@ -379,7 +387,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                               onOpenQuickCreatePet(profile.type);
                             }
                           }}
-                          className="inline-flex items-center gap-1 text-2xs font-bold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition-colors cursor-pointer"
+                          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition-colors cursor-pointer"
                         >
                           <Camera className="w-3 h-3 text-stone-500 dark:text-stone-400" />
                           {profile.photoUrl
@@ -390,7 +398,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           <button
                             type="button"
                             onClick={onRemovePhoto}
-                            className="text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
+                            className="min-h-11 text-sm font-semibold text-rose-700 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" /> {isEn ? 'Remove' : 'Quitar'}
                           </button>
@@ -403,10 +411,10 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onTypeChange('dog')}
-                      className={`py-1.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                      className={`min-h-12 px-3 rounded-xl border text-base font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                         profile.type === 'dog'
-                          ? 'border-stone-900 dark:border-stone-100 bg-emerald-50/80 dark:bg-emerald-950/60 text-stone-900 dark:text-emerald-200'
-                          : 'border-stone-900/12 dark:border-white/10 text-stone-600 dark:text-stone-300 bg-transparent hover:bg-stone-50 dark:hover:bg-stone-800'
+                          ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100 text-stone-900 dark:text-stone-100'
+                          : 'border-stone-900/12 dark:border-white/10 text-stone-600 dark:text-stone-300 hover:border-stone-500'
                       }`}
                     >
                       <span>{isEn ? '🐶 Dog' : '🐶 Perro'}</span>
@@ -414,10 +422,10 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onTypeChange('cat')}
-                      className={`py-1.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                      className={`min-h-12 px-3 rounded-xl border text-base font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                         profile.type === 'cat'
-                          ? 'border-stone-900 dark:border-stone-100 bg-emerald-50/80 dark:bg-emerald-950/60 text-stone-900 dark:text-emerald-200'
-                          : 'border-stone-900/12 dark:border-white/10 text-stone-600 dark:text-stone-300 bg-transparent hover:bg-stone-50 dark:hover:bg-stone-800'
+                          ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100 text-stone-900 dark:text-stone-100'
+                          : 'border-stone-900/12 dark:border-white/10 text-stone-600 dark:text-stone-300 hover:border-stone-500'
                       }`}
                     >
                       <span>{isEn ? '🐱 Cat' : '🐱 Gato'}</span>
@@ -433,24 +441,25 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                       }
                       setProfile(prev => ({ ...prev, breedId: e.target.value }));
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-stone-800 dark:text-stone-100 text-xs cursor-pointer"
+                    aria-label={isEn ? 'Breed' : 'Raza'}
+                    className={`${FIELD} w-full cursor-pointer`}
                   >
                     {!selectedBreedInfo && (
                       <option value={profile.breedId}>{isEn ? 'Mixed Breed' : 'Mestizo / Criollo'}</option>
                     )}
                     {availableBreeds.map(b => (
                       <option key={b.id} value={b.id}>
-                        {b.name} ({b.typicalWeight})
+                        {b.name.includes(b.typicalWeight) ? b.name : `${b.name} (${b.typicalWeight})`}
                       </option>
                     ))}
                   </select>
                 </div>
 
                 {/* Columna B: Peso + Esterilizado + Edad/Actividad + Condición + Peso Meta */}
-                <div className="space-y-3">
+                <div className="space-y-5">
                   {/* Peso Actual + Esterilizado en la misma fila */}
                   <div className="space-y-1">
-                    <label className="block text-2xs font-bold text-stone-500 dark:text-stone-400">
+                    <label className="mb-1.5 block text-sm font-bold text-stone-800 dark:text-stone-200">
                       {isEn ? 'Current Weight & Status' : 'Peso Actual y Estado'}
                     </label>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -466,14 +475,14 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           value={weightInputText}
                           onChange={onWeightInputChange}
                           aria-label={isEn ? 'Current Weight' : 'Peso Actual'}
-                          className="w-20 px-2.5 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 font-extrabold tabular-nums text-sm text-center bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100"
+                          className={`${FIELD} w-22 text-center font-extrabold tabular-nums`}
                         />
-                        <span className="text-xs font-bold text-stone-500">{weightUnit(lang)}</span>
+                        <span className="text-base font-bold text-stone-700 dark:text-stone-300">{weightUnit(lang)}</span>
                         <button
                           type="button"
                           onClick={() => onWeightAdjust(isEn ? -1 : -0.5)}
                           aria-label={isEn ? 'Decrease weight' : 'Disminuir peso'}
-                          className="w-8 h-8 rounded-lg border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-800 hover:bg-stone-100 font-black text-sm cursor-pointer"
+                          className="h-12 w-12 rounded-xl border border-stone-300 dark:border-stone-600 text-xl font-bold text-stone-900 dark:text-stone-100 cursor-pointer hover:border-stone-900"
                         >
                           -
                         </button>
@@ -481,7 +490,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           type="button"
                           onClick={() => onWeightAdjust(isEn ? 1 : 0.5)}
                           aria-label={isEn ? 'Increase weight' : 'Aumentar peso'}
-                          className="w-8 h-8 rounded-lg border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-800 hover:bg-stone-100 font-black text-sm cursor-pointer"
+                          className="h-12 w-12 rounded-xl border border-stone-300 dark:border-stone-600 text-xl font-bold text-stone-900 dark:text-stone-100 cursor-pointer hover:border-stone-900"
                         >
                           +
                         </button>
@@ -491,10 +500,10 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setProfile(prev => ({ ...prev, neutered: !prev.neutered, isEstimatedProfile: false }))}
-                          className={`ml-auto px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                          className={`min-h-12 px-4 rounded-xl border text-base font-bold transition-colors cursor-pointer whitespace-nowrap ${
                             profile.neutered
-                              ? 'border-stone-900 dark:border-stone-100 bg-emerald-50/80 dark:bg-emerald-950/60 text-stone-900 dark:text-emerald-200'
-                              : 'border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800'
+                              ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100 text-stone-900 dark:text-stone-100'
+                              : 'border-stone-900/15 dark:border-white/15 text-stone-700 dark:text-stone-300 hover:border-stone-500'
                           }`}
                         >
                           {profile.neutered
@@ -504,7 +513,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                       )}
                     </div>
                     {weightValidationError && (
-                      <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      <p className="text-sm font-semibold text-rose-700 dark:text-rose-400">
                         {weightValidationError}
                       </p>
                     )}
@@ -513,10 +522,10 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                   {/* Edad + Actividad en 2 columnas */}
                   {!isProfileEmpty && (
                     <div className="space-y-1">
-                      <span className="block text-2xs font-bold text-stone-500 dark:text-stone-400">
+                      <span className="mb-1.5 block text-sm font-bold text-stone-800 dark:text-stone-200">
                         {isEn ? 'Age & Activity' : 'Edad y Actividad'}
                       </span>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="grid grid-cols-2 gap-2">
                         {showBirthDate ? (
                           <BirthDateField
                             key={profile.id}
@@ -531,7 +540,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                             setProfile(prev => ({ ...prev, ...ageFieldsFromMonths(months), isEstimatedProfile: false }));
                           }}
                           aria-label={isEn ? 'Age' : 'Edad'}
-                          className="px-2.5 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer"
+                          className={`${FIELD} w-full min-w-0 cursor-pointer`}
                         >
                           {ageOptions.map(months => (
                             <option key={months} value={months}>
@@ -544,14 +553,14 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           value={profile.activity || 'moderate'}
                           onChange={e => setProfile(prev => ({ ...prev, activity: e.target.value as PetProfile['activity'], isEstimatedProfile: false }))}
                           aria-label={isEn ? 'Activity level' : 'Nivel de actividad'}
-                          className="px-2.5 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 font-bold text-stone-800 dark:text-stone-200 cursor-pointer"
+                          className={`${FIELD} w-full min-w-0 cursor-pointer`}
                         >
                           <option value="low">{isEn ? 'Calm' : 'Tranquilo'}</option>
                           <option value="moderate">{isEn ? 'Moderate' : 'Moderado'}</option>
                           <option value="high">{isEn ? 'Very Active' : 'Muy Activo'}</option>
                         </select>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-stone-600 dark:text-stone-300">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-stone-700 dark:text-stone-300">
                         {hasExactBirthDate(profile) && (
                           <span>
                             {isEn ? `Current age: ${formatPetAge(currentAgeMonths, isEn)}` : `Edad actual: ${formatPetAge(currentAgeMonths, isEn)}`}
@@ -569,7 +578,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                               setProfile(prev => ({ ...prev, birthDate: '', ...ageFieldsFromMonths(currentAgeMonths) }));
                             }
                           }}
-                          className="py-1 font-bold text-stone-900 dark:text-emerald-400 underline cursor-pointer"
+                          className="min-h-11 font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 cursor-pointer"
                         >
                           {showBirthDate
                             ? (isEn ? 'I don’t know the date' : 'No sé la fecha')
@@ -581,12 +590,12 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
 
                   {/* Condición Corporal + Peso Meta */}
                   {!isProfileEmpty && (
-                    <div className="space-y-2.5">
+                    <div className="space-y-5">
                       <div className="space-y-1">
-                        <span className="block text-2xs font-bold text-stone-500 dark:text-stone-400">
+                        <span className="mb-1.5 block text-sm font-bold text-stone-800 dark:text-stone-200">
                           {isEn ? 'Body Condition' : 'Condición Corporal'}
                         </span>
-                        <div className="grid grid-cols-3 gap-1.5 text-xs">
+                        <div className="grid grid-cols-3 gap-2">
                           {(
                             [
                               { id: 'underweight', es: 'Bajo peso', en: 'Underweight' },
@@ -606,10 +615,10 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                                     isEstimatedProfile: false,
                                   }))
                                 }
-                                className={`px-2 py-1.5 rounded-xl border font-bold transition-colors cursor-pointer text-center ${
+                                className={`min-h-12 px-1.5 rounded-xl border text-sm font-bold leading-tight transition-colors cursor-pointer text-center ${
                                   active
-                                    ? 'border-stone-900 dark:border-stone-100 bg-emerald-50/80 dark:bg-emerald-950/60 text-stone-900 dark:text-emerald-200'
-                                    : 'border-stone-900/15 dark:border-white/15 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800'
+                                    ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100 text-stone-900 dark:text-stone-100'
+                                    : 'border-stone-900/15 dark:border-white/15 text-stone-700 dark:text-stone-300 hover:border-stone-500'
                                 }`}
                               >
                                 {isEn ? opt.en : opt.es}
@@ -622,7 +631,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                       <div className="space-y-1">
                         <label
                           htmlFor="ideal-weight-input"
-                          className="block text-2xs font-bold text-stone-500 dark:text-stone-400"
+                          className="mb-1.5 block text-sm font-bold text-stone-800 dark:text-stone-200"
                         >
                           {isEn ? 'Target Weight (optional)' : 'Peso Meta (opcional)'}
                         </label>
@@ -647,16 +656,16 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                                 setProfile(prev => ({ ...prev, idealWeightKg: kg }));
                               }
                             }}
-                            className="w-20 px-2.5 py-1.5 rounded-xl border border-stone-900/15 dark:border-white/15 font-extrabold tabular-nums text-sm text-center bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100"
+                            className={`${FIELD} w-22 text-center font-extrabold tabular-nums`}
                           />
-                          <span className="text-xs font-bold text-stone-500">{weightUnit(lang)}</span>
+                          <span className="text-base font-bold text-stone-700 dark:text-stone-300">{weightUnit(lang)}</span>
                           {!isGrowingPet(profile) && <button
                             type="button"
                             onClick={() => {
                               setProfile(prev => ({ ...prev, idealWeightKg: suggestedIdealWeightKg }));
                               setIdealWeightInputText(String(displayWeightValue(suggestedIdealWeightKg, lang)));
                             }}
-                            className="text-2xs font-bold text-stone-900 dark:text-emerald-400 hover:underline cursor-pointer"
+                            className="min-h-11 text-sm font-bold text-stone-900 dark:text-stone-100 underline underline-offset-4 cursor-pointer"
                           >
                             {isEn
                               ? `Suggest (${formatWeight(suggestedIdealWeightKg, lang)})`
@@ -669,7 +678,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                                 setIdealWeightInputText('');
                                 setProfile(prev => ({ ...prev, idealWeightKg: undefined }));
                               }}
-                              className="text-2xs font-semibold text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 underline cursor-pointer"
+                              className="min-h-11 text-sm font-semibold text-stone-700 dark:text-stone-300 underline underline-offset-4 cursor-pointer"
                             >
                               {isEn ? 'Auto' : 'Automático'}
                             </button>
@@ -719,16 +728,16 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                         setTimeout(() => setSaveSuccessMessage(null), 3000);
                       }}
                       disabled={isSavingPet}
-                      className="px-5 py-2.5 rounded-xl bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                      className={`${BTN} min-h-14! w-full`}
                     >
                       {isProfileEmpty
                         ? (isEn ? '+ Register my real pet' : '+ Registrar mi mascota real')
                         : (isSavingPet
                             ? (isEn ? 'Saving...' : 'Guardando...')
-                            : (isEn ? 'Save Biometric Data' : 'Guardar Datos Biométricos'))}
+                            : (isEn ? 'Save details' : 'Guardar datos'))}
                     </button>
                     {saveSuccessMessage && (
-                      <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                      <span className="text-sm font-bold text-emerald-800 dark:text-emerald-400">
                         {saveSuccessMessage}
                       </span>
                     )}
@@ -740,56 +749,31 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
 
           {/* SUB-VISTA 3: NUTRICIÓN POR RAZA + REGLA DE LOS 7 DÍAS */}
           {calculatorSubTab === 'breed' && (
-            <div className="space-y-4 animate-fade-in">
+            <div className="space-y-9 animate-fade-in">
               {selectedBreedInfo && (
-                <div className="bg-white/95 dark:bg-stone-900/90 border border-stone-900/10 dark:border-white/10 rounded-2xl p-4 sm:p-6 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-900/8 dark:border-white/10">
-                    <h3 className="font-heading font-extrabold text-sm sm:text-base text-stone-900 dark:text-stone-100">
-                      {isEn ? 'Breed-Specific Nutrition · ' : 'Nutrición Específica · '}
-                      <span className="text-emerald-700 dark:text-emerald-400">{selectedBreedInfo.name}</span>
-                    </h3>
-                    <span className="text-2xs font-bold text-emerald-700 dark:text-emerald-400">
-                      FEDIAF / NRC
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:divide-x divide-stone-900/10 dark:divide-white/10">
+                <section>
+                  <h2 className={H2}>{isEn ? 'Food for this breed' : 'Comida para su raza'}</h2>
+                  <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{selectedBreedInfo.name} · {isEn ? 'based on' : 'según'} FEDIAF / NRC</p>
+                  <ul className="mt-3 space-y-3">
                     {selectedBreedInfo.recommendedFoodTypes.map((tier, idx) => {
                       const isSuper = tier.tier.includes('Súper Premium') || tier.tier.includes('Super Premium');
                       return (
-                        <div
-                          key={idx}
-                          className={`space-y-2.5 ${idx > 0 ? 'md:pl-5 pt-4 md:pt-0 border-t md:border-t-0 border-stone-900/8 dark:border-white/10' : ''}`}
-                        >
-                          <span
-                            className={`inline-block text-2xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                              isSuper
-                                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
-                                : 'bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200'
-                            }`}
-                          >
-                            {isSuper
-                              ? (isEn ? '★ Super Premium' : '★ Súper Premium')
-                              : (isEn ? '⚖ Best Value' : '⚖ Calidad-Precio')}
-                          </span>
-                          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed max-w-prose">
-                            {tier.why}
-                          </p>
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {tier.brands.map((brand, bIdx) => (
-                              <span
-                                key={bIdx}
-                                className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-2xs font-bold text-stone-800 dark:text-stone-200"
-                              >
-                                {brand}
-                              </span>
-                            ))}
+                        <li key={idx} className={`${CARD} p-4`}>
+                          <div className="flex items-center gap-3">
+                            <FoodPicture foodId={isSuper ? 'bolsa_super' : 'bolsa_valor'} className="h-16 w-16 shrink-0" />
+                            <div className="min-w-0">
+                              <h3 className="font-heading text-lg font-extrabold leading-tight text-stone-900 dark:text-stone-100">
+                                {isSuper ? (isEn ? 'Super premium' : 'Súper premium') : (isEn ? 'Best value' : 'Calidad-precio')}
+                              </h3>
+                              <p className="mt-0.5 text-sm font-semibold leading-snug text-stone-800 dark:text-stone-200">{tier.brands.join(', ')}</p>
+                            </div>
                           </div>
-                        </div>
+                          <p className="mt-3 text-base leading-relaxed text-stone-700 dark:text-stone-300">{tier.why}</p>
+                        </li>
                       );
                     })}
-                  </div>
-                </div>
+                  </ul>
+                </section>
               )}
 
               <FoodTransitionGuide
@@ -804,7 +788,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
             type="button"
             onClick={() => setShowTimeline((prev) => !prev)}
             aria-expanded={showTimeline}
-            className="w-full px-4 py-3 rounded-2xl bg-white/95 dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 flex items-center justify-between text-xs font-bold text-stone-800 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-900/80 transition-colors cursor-pointer"
+            className={`${CARD} flex min-h-14 w-full items-center justify-between px-4 text-base font-bold text-stone-900 dark:text-stone-100 cursor-pointer`}
           >
             <span className="inline-flex items-center gap-2">
               <Activity className="w-4 h-4 text-stone-900 dark:text-emerald-400" />

@@ -13,6 +13,7 @@ import { useLanguage } from '../context/LanguageContext';
 import type { PetProfile } from '../types';
 import { ProteinId, allergyRisk, normalizeText, proteinsOf } from '../utils/brandProteins';
 import { CountryFlag } from './CountryFlag';
+import { CARD } from './salud/ui';
 import { FoodPicture } from './FoodPicture';
 
 const BRAND_PARAM = 'marca';
@@ -265,7 +266,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
                 if (!isPicked) togglePick(opened.id);
                 backToList();
               }}
-              className="min-h-14 w-full rounded-2xl bg-stone-900 dark:bg-stone-100 px-5 text-base font-bold text-white dark:text-stone-900 cursor-pointer hover:bg-stone-800 dark:hover:bg-white"
+              className="min-h-14 w-full rounded-2xl bg-stone-900 dark:bg-stone-100 shadow-btn px-5 text-base font-bold text-white dark:text-stone-900 cursor-pointer hover:bg-stone-800 dark:hover:bg-white"
             >
               {isEn ? 'Compare with another brand' : 'Comparar con otra marca'}
             </button>
@@ -303,7 +304,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
             </div>
           )}
           {rows.map(({ title, cell }) => (
-            <section key={title} className="mt-5 border-t border-stone-200 dark:border-stone-800 pt-4">
+            <section key={title} className="mt-5 border-t border-stone-900/10 dark:border-white/10 pt-4">
               <h3 className="text-base font-extrabold text-stone-900 dark:text-stone-100">{title}</h3>
               <div className="mt-1.5 grid grid-cols-2 gap-3 sm:gap-6">
                 {compared.map(brand => (
@@ -318,7 +319,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
               setPicked([]);
               backToList();
             }}
-            className="mt-7 min-h-14 w-full rounded-2xl bg-stone-900 dark:bg-stone-100 px-5 text-base font-bold text-white dark:text-stone-900 cursor-pointer hover:bg-stone-800 dark:hover:bg-white"
+            className="mt-7 min-h-14 w-full rounded-2xl bg-stone-900 dark:bg-stone-100 shadow-btn px-5 text-base font-bold text-white dark:text-stone-900 cursor-pointer hover:bg-stone-800 dark:hover:bg-white"
           >
             {isEn ? 'Compare other brands' : 'Comparar otras marcas'}
           </button>
@@ -339,7 +340,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
             onChange={e => setQuery(e.target.value)}
             aria-label={isEn ? 'Search a brand' : 'Buscar una marca'}
             placeholder={isEn ? 'Search a brand' : 'Busca una marca'}
-            className="h-14 w-full rounded-2xl border border-stone-400 dark:border-stone-600 bg-[#ffffff] dark:bg-[#161e19] pl-12 pr-11 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100"
+            className="h-14 w-full rounded-2xl border border-stone-400 dark:border-stone-600 bg-transparent pl-12 pr-11 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100"
           />
           {query && (
             <button
@@ -358,7 +359,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
           <select
             value={country}
             onChange={e => setCountry(e.target.value as CountryCode)}
-            className="h-14 w-full rounded-2xl border border-stone-400 dark:border-stone-600 bg-[#ffffff] dark:bg-[#161e19] appearance-none pl-13 pr-9 text-base font-semibold max-sm:text-transparent! text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100"
+            className="h-14 w-full rounded-2xl border border-stone-400 dark:border-stone-600 bg-transparent appearance-none pl-13 pr-9 text-base font-semibold max-sm:text-transparent! text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-100"
           >
             {countries.map(c => (
               <option key={c.code} value={c.code} className="text-stone-900 dark:text-stone-100 dark:bg-stone-900">{c.name}</option>
@@ -378,7 +379,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
               aria-pressed={active}
               onClick={() => setTier(active ? null : t.id)}
               className={`flex min-w-0 flex-col items-center rounded-2xl px-1 pt-2 pb-2.5 text-center cursor-pointer border transition-colors lg:flex-row lg:gap-2 lg:px-3 lg:py-1.5 lg:text-left ${
-                active ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100' : 'border-transparent hover:border-stone-300 dark:hover:border-stone-700'
+                active ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100' : 'border-[#d8cdb9] dark:border-white/12 hover:border-stone-500'
               }`}
             >
               <FoodPicture foodId={TIER_BAG[t.id]} className="h-16 w-16 lg:h-20 lg:w-20" />
@@ -391,7 +392,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
         })}
       </div>
 
-      <div className="-mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label={isEn ? 'Protein' : 'Proteína'}>
+      <div className="-mx-4 mt-3.5 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label={isEn ? 'Protein' : 'Proteína'}>
         {proteinsHere.map(id => {
           const active = activeProtein === id;
           return (
@@ -435,8 +436,8 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
                     <li
                       key={brand.id}
                       id={`brand-${brand.id}`}
-                      className={`relative flex flex-col overflow-hidden rounded-3xl border ${
-                        isPicked ? 'border-stone-900 dark:border-stone-100 ring-1 ring-stone-900 dark:ring-stone-100' : 'border-stone-200 dark:border-stone-800 sm:hover:border-stone-400'
+                      className={`relative flex flex-col ${CARD} ${
+                        isPicked ? 'border-stone-900! dark:border-stone-100! ring-1 ring-stone-900 dark:ring-stone-100' : 'sm:hover:border-stone-500'
                       }`}
                     >
                       <button type="button" onClick={() => open(brand.id)} className="flex flex-1 text-left cursor-pointer sm:flex-col">
@@ -460,7 +461,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
                           className={`pointer-events-auto flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold cursor-pointer ${
                             isPicked
                               ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
-                              : 'bg-[#f4efe6] dark:bg-stone-800 text-stone-900 dark:text-stone-100 hover:bg-[#e6dfd2] dark:hover:bg-stone-700'
+                              : 'border border-stone-300 dark:border-stone-600 text-stone-900 dark:text-stone-100 hover:border-stone-900 dark:hover:border-stone-200'
                           }`}
                         >
                           {isPicked ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -487,7 +488,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
               setTier(null);
               setProtein(null);
             }}
-            className="mt-5 min-h-12 rounded-2xl bg-stone-900 dark:bg-stone-100 px-6 text-base font-bold text-white dark:text-stone-900 cursor-pointer"
+            className="mt-5 min-h-12 rounded-2xl bg-stone-900 dark:bg-stone-100 shadow-btn px-6 text-base font-bold text-white dark:text-stone-900 cursor-pointer"
           >
             {isEn ? 'See all brands' : 'Ver todas las marcas'}
           </button>
@@ -499,7 +500,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
           data-compare-tray
           role="region"
           aria-label={isEn ? 'Compare brands' : 'Comparar marcas'}
-          className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl items-center gap-2 rounded-3xl border border-stone-900/10 dark:border-white/15 bg-[#ffffff] dark:bg-[#1c241f] p-2 shadow-[0_12px_32px_-8px_rgba(28,25,23,0.35)] lg:bottom-5 no-print"
+          className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl items-center gap-2 rounded-3xl border border-stone-900/10 dark:border-white/15 relief bg-[#f4efe6] dark:bg-[#28332c] p-2 shadow-[0_12px_32px_-8px_rgba(28,25,23,0.35)] lg:bottom-5 no-print"
         >
           {[0, 1].map(slot => {
             const brand = pickedBrands[slot];
@@ -519,7 +520,7 @@ export const FoodBrands: React.FC<FoodBrandsProps> = ({ pet, petName }) => {
             );
           })}
           {pickedBrands.length === 2 ? (
-            <button type="button" onClick={compare} className="min-h-14 flex-1 rounded-2xl bg-stone-900 dark:bg-stone-100 px-4 text-base font-bold text-white dark:text-stone-900 cursor-pointer">
+            <button type="button" onClick={compare} className="min-h-14 flex-1 rounded-2xl bg-stone-900 dark:bg-stone-100 shadow-btn px-4 text-base font-bold text-white dark:text-stone-900 cursor-pointer">
               {isEn ? 'See comparison' : 'Ver comparación'}
             </button>
           ) : (

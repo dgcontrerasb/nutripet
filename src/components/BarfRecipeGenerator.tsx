@@ -18,8 +18,10 @@ import {
 } from '../utils/ingredientSafety';
 import { DEMO_PET_PROFILE } from '../data/demoPet';
 import { FoodPicture } from './FoodPicture';
-import { PageSheet } from './PageSheet';
-import { AlertTriangle, ArrowLeft, Ban, Check, ChevronRight, Copy, Plus, RefreshCw, Share2, ShieldAlert, Trash2 } from 'lucide-react';
+import { PageSheet, SHEET } from './PageSheet';
+import { WhatsAppIcon } from './salud/BrandIcons';
+import { CARD, CARD_TAP, LIST } from './salud/ui';
+import { AlertTriangle, ArrowLeft, Ban, Check, ChevronRight, Copy, Plus, RefreshCw, ShieldAlert, Trash2 } from 'lucide-react';
 import { calculatePetNutrition } from '../data';
 
 /** Imagen de cada receta en /public/alimentos. */
@@ -591,7 +593,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
     return (
       <div ref={topRef} className="scroll-mt-20" data-weight-unit={wUnit}>
-        <article className="-mx-3 -mt-2 sm:-mx-5 sm:-mt-3 lg:mx-0 lg:mt-0 bg-[#ffffff] dark:bg-[#161e19] px-4 pt-2 pb-8 sm:px-8 lg:rounded-3xl lg:border lg:border-stone-900/10 lg:dark:border-white/10 lg:pt-4">
+        <article className={`${SHEET} px-4 pt-2 pb-8 sm:px-8 lg:pt-4`}>
           <button
             type="button"
             onClick={() => (isCustom ? setGeneratedReport(null) : setParams({}, { replace: true }))}
@@ -604,7 +606,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
           <div className="mt-1 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
             <div>
               <header className="px-2 pb-4 text-center">
-                <FoodPicture foodId={isCustom ? 'plato_natural' : RECIPE_PICTURE[currentRecipe.id]} className="mx-auto h-48 w-48 lg:h-72 lg:w-72" />
+                <FoodPicture foodId={isCustom ? 'plato_natural' : RECIPE_PICTURE[currentRecipe.id]} className="mx-auto h-44 w-44 lg:h-64 lg:w-64" />
                 <h1 className="mt-1 font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-balance break-words text-stone-900 dark:text-stone-100">
                   {title}
                 </h1>
@@ -623,7 +625,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                   <span>{copied ? (isEn ? 'Copied!' : '¡Copiado!') : isEn ? 'Copy' : 'Copiar'}</span>
                 </button>
                 <button type="button" onClick={handleShareWhatsApp} className={actionClass}>
-                  <Share2 className="h-5 w-5" />
+                  <WhatsAppIcon className="h-5 w-5" />
                   <span>WhatsApp</span>
                 </button>
               </div>
@@ -671,7 +673,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                     {formattedDailyTotal} {isEn ? 'total' : 'en total'}
                   </p>
                 </div>
-                <ul className="mt-2 divide-y divide-stone-200 dark:divide-stone-800 border-y border-stone-200 dark:border-stone-800">
+                <ul className={`mt-3 px-4 ${CARD} ${LIST}`}>
                   {rows.map((row, idx) => (
                     <li key={idx} className="flex items-center justify-between gap-4 py-3">
                       <div className="min-w-0 flex-1">
@@ -797,14 +799,14 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
           </p>
         }
       >
-        <ul className="divide-y divide-stone-200 dark:divide-stone-800 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:divide-y-0">
+        <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3 lg:gap-4">
           {availableRecipes.map((recipe, index) => (
             <li key={recipe.id}>
               <button
                 type="button"
                 id={index === 0 ? 'barf-first-recipe-card' : undefined}
                 onClick={() => setParams({ [RECIPE_PARAM]: recipe.id }, { preventScrollReset: true })}
-                className="flex h-full w-full items-center gap-4 py-3.5 text-left cursor-pointer lg:flex-col lg:items-stretch lg:gap-0 lg:rounded-3xl lg:border lg:border-stone-200 lg:dark:border-stone-800 lg:p-3 lg:hover:border-stone-400 lg:dark:hover:border-stone-600"
+                className={`${CARD_TAP} flex h-full w-full items-center gap-3 p-3 text-left lg:flex-col lg:items-stretch lg:gap-0`}
               >
                 <span className="flex h-20 w-20 shrink-0 items-center justify-center lg:h-44 lg:w-full">
                   <FoodPicture foodId={RECIPE_PICTURE[recipe.id]} className="h-19 w-19 lg:h-44 lg:w-44" />
@@ -828,7 +830,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
           ))}
         </ul>
 
-        <section className="mt-6 border-t border-stone-200 dark:border-stone-800 pt-6 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:pt-8">
+        <section className="mt-6 border-t border-stone-900/10 dark:border-white/10 pt-6 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:pt-8">
           <div>
             <h2 className="font-heading text-2xl font-extrabold text-stone-900 dark:text-stone-100">
               {isEn ? 'With what you have at home' : 'Con lo que tienes en casa'}
@@ -877,7 +879,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                   setGeneratedReport(null);
                 }}
                 placeholder={isEn ? 'e.g., Chicken breast, carrot, sweet potato...' : 'Ej: Pechuga de pollo, zanahoria, camote...'}
-                className={`mt-2 w-full resize-none rounded-2xl border bg-[#ffffff] dark:bg-[#161e19] px-4 py-3 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 ${
+                className={`mt-2 w-full resize-none rounded-2xl border bg-transparent px-4 py-3 text-base text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 ${
                   safetyReport.hasCriticalRisk
                     ? 'border-red-600 focus:ring-red-600'
                     : 'border-stone-400 dark:border-stone-600 focus:ring-stone-900 dark:focus:ring-stone-100'
@@ -964,7 +966,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
             <button
               type="submit"
               disabled={aiGenerating || !safetyReport.canGenerate}
-              className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-stone-900 dark:bg-stone-100 px-5 text-base font-bold text-white dark:text-stone-900 cursor-pointer hover:bg-stone-800 dark:hover:bg-white disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-600 dark:disabled:bg-stone-800 dark:disabled:text-stone-400"
+              className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-stone-900 dark:bg-stone-100 shadow-btn px-5 text-base font-bold text-white dark:text-stone-900 cursor-pointer hover:bg-stone-800 dark:hover:bg-white disabled:shadow-none disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-600 dark:disabled:bg-stone-800 dark:disabled:text-stone-400"
             >
               {safetyReport.hasCriticalRisk ? <Ban className="h-5 w-5" /> : aiGenerating ? <RefreshCw className="h-5 w-5 animate-spin" /> : null}
               <span>

@@ -205,7 +205,6 @@ export const MedicalHistory: React.FC = () => {
   return (
     <>
       <PageSheet
-        raised
         title={isEn ? `${pet.name}’s records` : `Expediente de ${pet.name}`}
         subtitle={isDemo ? (isEn ? 'Example with a sample pet' : 'Ejemplo con una mascota de muestra') : (isEn ? 'Vet visits, exams and weight in one place' : 'Consultas, exámenes y peso en un solo lugar')}
         band={
