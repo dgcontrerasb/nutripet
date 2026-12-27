@@ -1,24 +1,30 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
 import { displayWeightValue, formatWeight, lbToKg, weightUnit } from '../utils/units';
-import {
-  Plus,
-  Trash2,
-  FileText,
-  Stethoscope,
-  Scissors,
-  Pill,
-  Activity,
-  Eye,
-  Scale,
-  X,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight
-} from 'lucide-react';
 import { MedicalRecord, WeightLog } from '../types';
+import { getSuggestedIdealWeight } from '../data';
 import { DEMO_PET_PROFILE, DEMO_WEIGHT_LOGS, DEMO_MEDICAL_RECORDS, demoDate } from '../data/demoPet';
+import { isGrowingPet } from '../utils/petAge';
+import { FoodPicture } from './FoodPicture';
+import { PageSheet } from './PageSheet';
+import { getLocalDateString } from './reminders/reminderUtils';
+import { WeightChart } from './salud/WeightChart';
+import { askForPet, BTN, DeleteButton, Dialog, Field, H2, INPUT, LINK, LIST, Segmented } from './salud/ui';
+
+type RecordType = MedicalRecord['type'];
+
+const RECORD_TYPES: Array<{ id: RecordType; picture: string; one: [string, string]; many: [string, string] }> = [
+  { id: 'consultation', picture: 'estetoscopio', one: ['Consulta', 'Vet visit'], many: ['Consultas', 'Visits'] },
+  { id: 'exam', picture: 'examen', one: ['Examen', 'Lab exam'], many: ['Exámenes', 'Lab exams'] },
+  { id: 'prescription', picture: 'pastillas', one: ['Fórmula médica', 'Prescription'], many: ['Fórmulas', 'Prescriptions'] },
+  { id: 'treatment', picture: 'venda', one: ['Tratamiento', 'Treatment'], many: ['Tratamientos', 'Treatments'] },
+  { id: 'xray', picture: 'radiografia', one: ['Radiografía o ecografía', 'X-ray or ultrasound'], many: ['Radiografías', 'X-rays'] },
+  { id: 'surgery', picture: 'cirugia', one: ['Cirugía', 'Surgery'], many: ['Cirugías', 'Surgeries'] }
+];
+const typeOf = (id: RecordType) => RECORD_TYPES.find(t => t.id === id) ?? RECORD_TYPES[0];
+const FIRST_WEIGHTS = 6;
 
 export const MedicalHistory: React.FC = () => {
   const { activePet, medicalRecords, weightLogs, addMedicalRecord, deleteMedicalRecord, addWeightLog, deleteWeightLog } = usePets();
@@ -71,49 +77,12 @@ export const MedicalHistory: React.FC = () => {
   const effectiveWeightLogs = isDemo ? (isEn ? demoWeightLogsEn : DEMO_WEIGHT_LOGS) : weightLogs;
 
   const [activeSubTab, setActiveSubTab] = useState<'records' | 'weights'>('records');
-  const [filterType, setFilterType] = useState<string>('all');
+  const [filterType, setFilterType] = useState<'all' | RecordType>('all');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [allWeights, setAllWeights] = useState(false);
+  const L = isEn ? 1 : 0;
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [showWeightModal, setShowWeightModal] = useState<boolean>(false);
-  const [confirmDeleteRecordId, setConfirmDeleteRecordId] = useState<string | null>(null);
-  const [confirmDeleteWeightId, setConfirmDeleteWeightId] = useState<string | null>(null);
-
-  // Estados para scroll y flechas de navegación del carrusel de filtros
-  const filterScrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-  const [hasOverflow, setHasOverflow] = useState(false);
-
-  const checkFilterScroll = useCallback(() => {
-    const el = filterScrollRef.current;
-    if (el) {
-      const overflow = el.scrollWidth > el.clientWidth + 4;
-      setHasOverflow(overflow);
-      setCanScrollLeft(overflow && el.scrollLeft > 4);
-      setCanScrollRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-    }
-  }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(checkFilterScroll, 60);
-    window.addEventListener('resize', checkFilterScroll);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('resize', checkFilterScroll);
-    };
-  }, [checkFilterScroll, effectiveMedicalRecords.length]);
-
-  const scrollFilters = (direction: 'left' | 'right') => {
-    const el = filterScrollRef.current;
-    if (el) {
-      const scrollAmount = 240;
-      el.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth'
-      });
-      setTimeout(checkFilterScroll, 320);
-    }
-  };
-
   // Form states
   const [recordForm, setRecordForm] = useState<{
     date: string;
@@ -123,7 +92,7 @@ export const MedicalHistory: React.FC = () => {
     diagnosis: string;
     notes: string;
   }>({
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalDateString(),
     type: 'consultation',
     title: '',
     veterinarian: pet?.veterinarian || '',
@@ -131,25 +100,27 @@ export const MedicalHistory: React.FC = () => {
     notes: ''
   });
 
-  const [weightForm, setWeightForm] = useState<{
-    date: string;
-    weightKg: number;
-    notes: string;
-  }>({
-    date: new Date().toISOString().split('T')[0],
-    weightKg: pet?.weightKg || 0,
-    notes: ''
-  });
+  /** El peso se guarda como texto mientras se escribe, para aceptar "13," a medias. */
+  const [weightForm, setWeightForm] = useState({ date: '', weight: '', notes: '' });
+
+  const handleOpenWeight = () => {
+    if (isDemo) {
+      askForPet();
+      return;
+    }
+    setWeightForm({ date: getLocalDateString(), weight: '', notes: '' });
+    setShowWeightModal(true);
+  };
 
   // Sincronización inteligente al abrir el modal con el tipo activo
   const handleOpenAddModal = (customType?: MedicalRecord['type']) => {
     if (isDemo) {
-      window.dispatchEvent(new Event('nutripet_open_add_pet'));
+      askForPet();
       return;
     }
-    const targetType: MedicalRecord['type'] = customType || (filterType !== 'all' ? (filterType as MedicalRecord['type']) : 'consultation');
+    const targetType: MedicalRecord['type'] = customType || (filterType !== 'all' ? filterType : 'consultation');
     setRecordForm({
-      date: new Date().toISOString().split('T')[0],
+      date: getLocalDateString(),
       type: targetType,
       title: '',
       veterinarian: pet?.veterinarian || '',
@@ -167,7 +138,7 @@ export const MedicalHistory: React.FC = () => {
   const handleCreateRecord = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isDemo) {
-      window.dispatchEvent(new Event('nutripet_open_add_pet'));
+      askForPet();
       return;
     }
     if (!recordForm.title.trim()) return;
@@ -183,7 +154,7 @@ export const MedicalHistory: React.FC = () => {
 
     setShowAddModal(false);
     setRecordForm({
-      date: new Date().toISOString().split('T')[0],
+      date: getLocalDateString(),
       type: 'consultation',
       title: '',
       veterinarian: pet?.veterinarian || '',
@@ -195,14 +166,15 @@ export const MedicalHistory: React.FC = () => {
   const handleCreateWeight = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isDemo) {
-      window.dispatchEvent(new Event('nutripet_open_add_pet'));
+      askForPet();
       return;
     }
-    if (!weightForm.weightKg || weightForm.weightKg <= 0) return;
+    const value = parseFloat(weightForm.weight.replace(',', '.'));
+    if (!(value > 0)) return;
 
     await addWeightLog({
       date: weightForm.date,
-      weightKg: weightForm.weightKg,
+      weightKg: isEn ? lbToKg(value) : value,
       notes: weightForm.notes.trim() || undefined
     });
 
@@ -210,697 +182,277 @@ export const MedicalHistory: React.FC = () => {
   };
 
   const formatDisplayDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr + 'T12:00:00');
-      if (isNaN(d.getTime())) return dateStr;
-      const day = d.getDate();
-      const month = d.toLocaleDateString(isEn ? 'en-US' : 'es-ES', { month: 'short' });
-      const year = d.getFullYear();
-      const cleanMonth = month.replace('.', '');
-      const capitalizedMonth = cleanMonth.charAt(0).toUpperCase() + cleanMonth.slice(1);
-      return isEn ? `${capitalizedMonth} ${day}, ${year}` : `${day} ${capitalizedMonth} ${year}`;
-    } catch {
-      return dateStr;
-    }
+    const [y, m, d] = dateStr.split('-').map(Number);
+    if (!y || !m || !d) return dateStr;
+    return new Date(y, m - 1, d).toLocaleDateString(isEn ? 'en-US' : 'es-ES', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  const getTypeBadge = (type: MedicalRecord['type']) => {
-    switch (type) {
-      case 'consultation':
-        return {
-          label: isEn ? 'Vet Visit' : 'Consulta Médica',
-          icon: <Stethoscope className="w-4 h-4" />,
-          medallion: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
-          tag: 'text-blue-700 dark:text-blue-300'
-        };
-      case 'surgery':
-        return {
-          label: isEn ? 'Surgery / Procedure' : 'Cirugía / Procedimiento',
-          icon: <Scissors className="w-4 h-4" />,
-          medallion: 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400',
-          tag: 'text-purple-700 dark:text-purple-300'
-        };
-      case 'exam':
-        return {
-          label: isEn ? 'Lab Exam' : 'Examen de Laboratorio',
-          icon: <Activity className="w-4 h-4" />,
-          medallion: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
-          tag: 'text-emerald-700 dark:text-emerald-300'
-        };
-      case 'xray':
-        return {
-          label: isEn ? 'X-Ray / Ultrasound' : 'Radiografía / Ecografía',
-          icon: <Eye className="w-4 h-4" />,
-          medallion: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
-          tag: 'text-amber-700 dark:text-amber-300'
-        };
-      case 'prescription':
-        return {
-          label: isEn ? 'Prescription' : 'Fórmula Médica',
-          icon: <Pill className="w-4 h-4" />,
-          medallion: 'bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-400',
-          tag: 'text-teal-700 dark:text-teal-300'
-        };
-      case 'treatment':
-        return {
-          label: isEn ? 'Ongoing Treatment' : 'Tratamiento Continuo',
-          icon: <CheckCircle2 className="w-4 h-4" />,
-          medallion: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
-          tag: 'text-rose-700 dark:text-rose-300'
-        };
-      default:
-        return {
-          label: isEn ? 'Record' : 'Registro',
-          icon: <FileText className="w-4 h-4" />,
-          medallion: 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400',
-          tag: 'text-stone-600 dark:text-stone-400'
-        };
-    }
-  };
+  const records = [...filteredRecords].sort((a, b) => b.date.localeCompare(a.date));
+  const usedTypes = RECORD_TYPES.filter(t => effectiveMedicalRecords.some(r => r.type === t.id));
+  const chips: Array<['all' | RecordType, string, number]> = [
+    ['all', isEn ? 'All' : 'Todos', effectiveMedicalRecords.length],
+    ...usedTypes.map((t): [RecordType, string, number] => [t.id, t.many[L], effectiveMedicalRecords.filter(r => r.type === t.id).length])
+  ];
 
-  const getAddButtonContent = () => {
-    switch (filterType) {
-      case 'surgery':
-        return { label: isEn ? 'New Surgery' : 'Nueva Cirugía', shortLabel: isEn ? 'Surgery' : 'Cirugía', icon: <Plus className="w-3.5 h-3.5" /> };
-      case 'exam':
-        return { label: isEn ? 'New Lab Exam' : 'Nuevo Examen', shortLabel: isEn ? 'Exam' : 'Examen', icon: <Plus className="w-3.5 h-3.5" /> };
-      case 'xray':
-        return { label: isEn ? 'New X-Ray / Echo' : 'Nueva Rayos X/Eco', shortLabel: isEn ? 'X-Ray' : 'Rayos X', icon: <Plus className="w-3.5 h-3.5" /> };
-      case 'prescription':
-        return { label: isEn ? 'New Prescription' : 'Nueva Fórmula', shortLabel: isEn ? 'Rx' : 'Fórmula', icon: <Plus className="w-3.5 h-3.5" /> };
-      case 'treatment':
-        return { label: isEn ? 'New Treatment' : 'Nuevo Tratamiento', shortLabel: isEn ? 'Treatment' : 'Tratam.', icon: <Plus className="w-3.5 h-3.5" /> };
-      case 'consultation':
-        return { label: isEn ? 'New Visit' : 'Nueva Consulta', shortLabel: isEn ? 'Visit' : 'Consulta', icon: <Plus className="w-3.5 h-3.5" /> };
-      default:
-        return { label: isEn ? 'New Entry' : 'Nueva Entrada', shortLabel: isEn ? 'New' : 'Nueva', icon: <Plus className="w-3.5 h-3.5" /> };
-    }
-  };
-
-  const addButtonContent = getAddButtonContent();
-
-  const filterCategories = isEn
-    ? [
-        { id: 'all', label: 'All' },
-        { id: 'consultation', label: '🩺 Visits' },
-        { id: 'surgery', label: '✂️ Surgeries' },
-        { id: 'exam', label: '🧪 Lab Exams' },
-        { id: 'xray', label: '📷 X-Ray / Echo' },
-        { id: 'prescription', label: '💊 Prescriptions' },
-        { id: 'treatment', label: '🩹 Treatments' },
-      ]
-    : [
-        { id: 'all', label: 'Todos' },
-        { id: 'consultation', label: '🩺 Consultas' },
-        { id: 'surgery', label: '✂️ Cirugías' },
-        { id: 'exam', label: '🧪 Exámenes' },
-        { id: 'xray', label: '📷 Rayos X / Eco' },
-        { id: 'prescription', label: '💊 Fórmulas' },
-        { id: 'treatment', label: '🩹 Tratamientos' },
-      ];
-
-  const getCategoryCount = (catId: string) => {
-    if (catId === 'all') return effectiveMedicalRecords.length;
-    return effectiveMedicalRecords.filter(r => r.type === catId).length;
-  };
+  const weights = [...effectiveWeightLogs].sort((a, b) => a.date.localeCompare(b.date));
+  const targetKg = isGrowingPet(pet) ? null : pet.idealWeightKg || getSuggestedIdealWeight(pet) || null;
+  const recentFirst = weights.map((log, i) => ({ log, prev: weights[i - 1] })).reverse();
+  const addLabel = isDemo ? (isEn ? 'Add my pet' : 'Registrar mi mascota') : null;
 
   return (
-    <div className="space-y-4">
-      {/* Barra superior abierta: pestañas con subrayado + acción compacta */}
-      <div id="medical-subtabs-cockpit" className="flex items-center justify-between gap-2 border-b border-stone-900/10 dark:border-white/10 animate-fade-in">
-        <div className="flex items-center gap-4 sm:gap-6 min-w-0">
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('records')}
-            className={`pb-2.5 -mb-px border-b-2 text-xs transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-              activeSubTab === 'records'
-                ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300 font-bold'
-                : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium'
-            }`}
-          >
-            <Stethoscope className="w-3.5 h-3.5 shrink-0" />
-            <span>{isEn ? `Visits (${effectiveMedicalRecords.length})` : `Consultas (${effectiveMedicalRecords.length})`}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('weights')}
-            className={`pb-2.5 -mb-px border-b-2 text-xs transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-              activeSubTab === 'weights'
-                ? 'border-[#143826] dark:border-emerald-400 text-[#143826] dark:text-emerald-300 font-bold'
-                : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium'
-            }`}
-          >
-            <Scale className="w-3.5 h-3.5 shrink-0" />
-            <span>{isEn ? `Weights (${effectiveWeightLogs.length})` : `Pesos (${effectiveWeightLogs.length})`}</span>
-          </button>
-        </div>
-
-        <div className="pb-1.5 shrink-0">
-          {activeSubTab === 'records' ? (
-            <button
-              type="button"
-              onClick={() => handleOpenAddModal()}
-              className="px-3 py-1.5 rounded-full bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95"
-            >
-              {addButtonContent.icon}
-              <span className="sm:hidden">{isDemo ? (isEn ? 'Add pet' : 'Registrar') : addButtonContent.shortLabel}</span>
-              <span className="hidden sm:inline">{isDemo ? (isEn ? 'Register my pet' : 'Registrar mi mascota') : addButtonContent.label}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => isDemo ? window.dispatchEvent(new Event('nutripet_open_add_pet')) : setShowWeightModal(true)}
-              className="px-3 py-1.5 rounded-full bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span className="sm:hidden">{isDemo ? (isEn ? 'Add pet' : 'Registrar') : (isEn ? 'Weight' : 'Peso')}</span>
-              <span className="hidden sm:inline">{isDemo ? (isEn ? 'Register my pet' : 'Registrar mi mascota') : (isEn ? 'Log Weight' : 'Registrar Peso')}</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div id="medical-records-printable" className="space-y-4">
-
-        {/* SUBPESTAÑA 1: CONSULTAS Y PROCEDIMIENTOS */}
+    <>
+      <PageSheet
+        title={isEn ? `${pet.name}’s records` : `Expediente de ${pet.name}`}
+        subtitle={isDemo ? (isEn ? 'Example with a sample pet' : 'Ejemplo con una mascota de muestra') : (isEn ? 'Vet visits, exams and weight in one place' : 'Consultas, exámenes y peso en un solo lugar')}
+        band={
+          <Segmented
+            id="medical-subtabs-cockpit"
+            value={activeSubTab}
+            onChange={setActiveSubTab}
+            label={isEn ? 'Sections' : 'Secciones'}
+            options={[['records', isEn ? 'Vet visits' : 'Consultas'], ['weights', isEn ? 'Weight' : 'Peso']]}
+          />
+        }
+      >
         {activeSubTab === 'records' && (
-          <div className="space-y-3">
-            {/* Filtros por categoría con carrusel deslizable y flechas laterales */}
-            <div className="flex items-center gap-1.5 w-full">
-              {hasOverflow && (
-                <button
-                  type="button"
-                  onClick={() => scrollFilters('left')}
-                  disabled={!canScrollLeft}
-                  aria-label={isEn ? 'Previous filters' : 'Ver filtros anteriores'}
-                  className={`shrink-0 w-7 h-7 rounded-full border transition-all flex items-center justify-center ${
-                    canScrollLeft
-                      ? 'bg-white/95 dark:bg-stone-900/95 border-stone-200/90 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-[#143826] hover:text-[#143826] dark:hover:text-emerald-400 cursor-pointer active:scale-90'
-                      : 'bg-white/40 dark:bg-stone-900/40 border-stone-200/40 dark:border-stone-800/40 text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-30'
-                  }`}
-                  title={canScrollLeft ? (isEn ? 'Previous filters' : 'Ver filtros anteriores') : undefined}
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-              )}
-
-              <div
-                ref={filterScrollRef}
-                onScroll={checkFilterScroll}
-                className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 flex-nowrap scroll-smooth"
-              >
-                {filterCategories.map(f => {
-                  const count = getCategoryCount(f.id);
-                  const isSelected = filterType === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setFilterType(f.id)}
-                      className={`shrink-0 px-2.5 py-1 rounded-full text-2xs font-semibold transition-all cursor-pointer border flex items-center gap-1.5 ${
-                        isSelected
-                          ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100'
-                          : 'bg-white/80 dark:bg-stone-900/60 text-stone-600 dark:text-stone-300 border-stone-200/80 dark:border-stone-800 hover:bg-white dark:hover:bg-stone-800'
-                      }`}
-                    >
-                      <span>{f.label}</span>
-                      <span
-                        className={`text-2xs font-mono font-bold leading-none ${
-                          isSelected
-                            ? 'text-white/75 dark:text-stone-900/70'
-                            : 'text-stone-400 dark:text-stone-500'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {hasOverflow && (
-                <button
-                  type="button"
-                  onClick={() => scrollFilters('right')}
-                  disabled={!canScrollRight}
-                  aria-label={isEn ? 'More filters' : 'Ver más filtros'}
-                  className={`shrink-0 w-7 h-7 rounded-full border transition-all flex items-center justify-center ${
-                    canScrollRight
-                      ? 'bg-white/95 dark:bg-stone-900/95 border-emerald-500/60 dark:border-emerald-700/60 text-[#143826] dark:text-emerald-400 hover:bg-[#143826] hover:text-white dark:hover:bg-emerald-700 dark:hover:text-white cursor-pointer active:scale-90'
-                      : 'bg-white/40 dark:bg-stone-900/40 border-stone-200/40 dark:border-stone-800/40 text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-30'
-                  }`}
-                  title={canScrollRight ? (isEn ? 'More filters' : 'Ver más filtros') : undefined}
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {filteredRecords.length === 0 ? (
-              <div className="border-t border-stone-900/10 dark:border-white/10 py-10 text-center space-y-2.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
-                  <FileText className="w-5 h-5" />
-                </div>
-                <h3 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-sm">
-                  {filterType === 'all'
-                    ? (isEn ? 'No medical records yet' : 'Sin registros médicos aún')
-                    : (isEn
-                        ? `No records in ${filterCategories.find(c => c.id === filterType)?.label || 'this category'}`
-                        : `Sin registros en ${filterCategories.find(c => c.id === filterType)?.label || 'esta categoría'}`)}
-                </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
-                  {isEn
-                    ? `Keep ${pet.name}’s vet visits, surgeries, diagnoses, and prescriptions organized in one place.`
-                    : `Lleva el historial de consultas, cirugías, diagnósticos y fórmulas médicas de ${pet.name} en un solo lugar.`}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => handleOpenAddModal()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#143826] hover:bg-[#1b4d34] dark:bg-[#3f6e58] dark:hover:bg-[#4d856b] text-white font-semibold text-xs cursor-pointer transition-all active:scale-95"
-                >
-                  {addButtonContent.icon}
-                  <span>{isEn ? 'Add first record' : 'Agregar primer registro'}</span>
-                </button>
-              </div>
-            ) : (
-              /* Lista editorial abierta con divisores finos (sin cuadros gigantes ni scroll atrapado) */
-              <div className="border-t border-b border-stone-900/10 dark:border-white/10 divide-y divide-stone-900/8 dark:divide-white/10 pb-6">
-                {filteredRecords.map(record => {
-                  const badge = getTypeBadge(record.type);
-                  return (
-                    <article key={record.id} className="py-3.5 sm:py-4 flex items-start gap-3 group">
-                      {/* Medallón de categoría */}
-                      <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${badge.medallion}`}
-                        title={badge.label}
-                      >
-                        {badge.icon}
-                      </div>
-
-                      {/* Contenido editorial compacto */}
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                        {/* Línea 1: Título + fecha + eliminar */}
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className={`text-2xs font-bold uppercase tracking-wider ${badge.tag}`}>
-                                {badge.label}
-                              </span>
-                              <span className="text-2xs font-mono text-stone-400 dark:text-stone-500">
-                                · {formatDisplayDate(record.date)}
-                              </span>
-                            </div>
-                            <h4 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-sm leading-snug break-words mt-0.5">
-                              {record.title}
-                            </h4>
-                          </div>
-
-                          {!isDemo && (
-                            <div className="shrink-0">
-                              {confirmDeleteRecordId === record.id ? (
-                                <div className="flex items-center gap-1 bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 rounded-lg border border-rose-200 dark:border-rose-800">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      deleteMedicalRecord(record.id);
-                                      setConfirmDeleteRecordId(null);
-                                    }}
-                                    className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-2xs font-bold cursor-pointer"
-                                  >
-                                    {isEn ? 'Delete' : 'Sí'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteRecordId(null)}
-                                    className="px-1.5 py-0.5 text-stone-600 dark:text-stone-300 rounded text-2xs font-semibold cursor-pointer"
-                                  >
-                                    No
-                                  </button>
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteRecordId(record.id)}
-                                  className="text-stone-300 dark:text-stone-600 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                                  title={isEn ? 'Delete this entry' : 'Eliminar esta entrada'}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Detalles clínicos compactos inline */}
-                        {(record.veterinarian || record.diagnosis || record.notes) && (
-                          <div className="space-y-1 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
-                            {record.veterinarian && (
-                              <p className="break-words">
-                                <span className="font-semibold text-stone-400 dark:text-stone-500">
-                                  {isEn ? 'Vet: ' : 'Vet: '}
-                                </span>
-                                <span className="font-medium text-stone-800 dark:text-stone-200">
-                                  {record.veterinarian}
-                                </span>
-                              </p>
-                            )}
-                            {record.diagnosis && (
-                              <p className="break-words">
-                                <span className="font-semibold text-amber-700 dark:text-amber-400">
-                                  {isEn ? 'Diagnosis: ' : 'Diagnóstico: '}
-                                </span>
-                                <span>{record.diagnosis}</span>
-                              </p>
-                            )}
-                            {record.notes && (
-                              <p className="whitespace-pre-line break-words pl-2.5 border-l-2 border-teal-500/40 dark:border-teal-400/40 text-stone-600 dark:text-stone-300">
-                                <span className="font-semibold text-teal-700 dark:text-teal-400">
-                                  {isEn ? 'Treatment: ' : 'Tratamiento: '}
-                                </span>
-                                {record.notes}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* SUBPESTAÑA 2: HISTÓRICO DE PESO (editorial abierto, sin tabla horizontal) */}
-        {activeSubTab === 'weights' && (
-          <div className="space-y-3 pb-8">
-            <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-stone-900/10 dark:border-white/10">
-              <div className="min-w-0">
-                <h3 className="font-heading font-bold text-stone-900 dark:text-stone-100 text-base flex items-center gap-2 flex-wrap">
-                  <span>{isEn ? `${pet.name}’s Weight History` : `Evolución del Peso de ${pet.name}`}</span>
-                  {isDemo && (
-                    <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
-                      {isEn ? 'Demo preview' : 'Vista de ejemplo'}
-                    </span>
-                  )}
-                </h3>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-2xs font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 hidden sm:inline">
-                  {isEn ? 'Current' : 'Actual'}
-                </span>
-                <span className="text-sm font-black font-heading font-tabular text-[#143826] dark:text-emerald-400">
-                  {formatWeight(pet.weightKg, lang)}
-                </span>
-              </div>
-            </div>
-
-            {effectiveWeightLogs.length === 0 ? (
-              <div className="py-8 text-center text-xs text-stone-500 dark:text-stone-400">
-                {isEn
-                  ? 'No weigh-ins logged yet. Add the first one to start tracking progress.'
-                  : 'No hay pesajes registrados. Agrega el primero para graficar la evolución.'}
-              </div>
-            ) : (
-              <div className="divide-y divide-stone-900/8 dark:divide-white/10 border-b border-stone-900/10 dark:border-white/10">
-                {effectiveWeightLogs.map((log, index) => {
-                  const prevLog = index > 0 ? effectiveWeightLogs[index - 1] : null;
-                  const currVal = displayWeightValue(log.weightKg, lang);
-                  const prevVal = prevLog ? displayWeightValue(prevLog.weightKg, lang) : null;
-                  const diff = prevVal !== null ? Number((currVal - prevVal).toFixed(2)) : 0;
-
-                  return (
-                    <div key={log.id} className="py-2.5 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <span className="text-2xs font-mono font-medium text-stone-500 dark:text-stone-400 block">
-                          {formatDisplayDate(log.date)}
-                        </span>
-                        {log.notes && (
-                          <p className="text-xs text-stone-600 dark:text-stone-300 break-words mt-0.5">
-                            {log.notes}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-sm font-black text-stone-900 dark:text-stone-100 font-heading font-tabular">
-                          {formatWeight(log.weightKg, lang)}
-                        </span>
-
-                        {prevLog ? (
-                          diff === 0 ? (
-                            <span className="text-2xs font-semibold text-stone-400 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-full">
-                              {isEn ? '= Stable' : '= Estable'}
-                            </span>
-                          ) : diff > 0 ? (
-                            <span className="text-2xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full font-tabular">
-                              ↑ +{diff.toFixed(1)} {wUnit}
-                            </span>
-                          ) : (
-                            <span className="text-2xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full font-tabular">
-                              ↓ -{Math.abs(diff).toFixed(1)} {wUnit}
-                            </span>
-                          )
-                        ) : (
-                          <span className="text-2xs font-medium text-stone-400 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-full">
-                            {isEn ? 'Initial' : 'Inicial'}
-                          </span>
-                        )}
-
-                        {!isDemo && (
-                          confirmDeleteWeightId === log.id ? (
-                            <div className="flex items-center gap-1 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded-lg border border-rose-200 dark:border-rose-800">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  deleteWeightLog(log.id);
-                                  setConfirmDeleteWeightId(null);
-                                }}
-                                className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-2xs font-bold cursor-pointer"
-                              >
-                                {isEn ? 'Yes' : 'Sí'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteWeightId(null)}
-                                className="px-1.5 py-0.5 text-stone-600 dark:text-stone-300 rounded text-2xs font-semibold cursor-pointer"
-                              >
-                                No
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteWeightId(log.id)}
-                              className="text-stone-300 dark:text-stone-600 hover:text-rose-600 dark:hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                              title={isEn ? 'Delete this weigh-in' : 'Eliminar este pesaje'}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-      </div> {/* Fin de #medical-records-printable */}
-
-      {/* MODAL: AGREGAR REGISTRO MÉDICO */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
-              <h3 className="font-heading font-extrabold text-lg text-stone-900 dark:text-stone-100">
-                {isEn ? 'New Medical Record Entry' : 'Nueva Entrada en Expediente'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
+          <div className="mx-auto max-w-4xl space-y-5">
+            {effectiveMedicalRecords.length > 0 && (
+              <button type="button" onClick={() => handleOpenAddModal()} className={`${BTN} min-h-14! w-full`}>
+                {addLabel ?? (isEn ? 'Add a record' : 'Agregar registro')}
               </button>
-            </div>
-
-            <form onSubmit={handleCreateRecord} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Date *' : 'Fecha *'}</label>
-                  <input
-                    type="date"
-                    required
-                    value={recordForm.date}
-                    onChange={e => setRecordForm({ ...recordForm, date: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Entry Type *' : 'Tipo de Entrada *'}</label>
-                  <select
-                    value={recordForm.type}
-                    onChange={e => setRecordForm({ ...recordForm, type: e.target.value as MedicalRecord['type'] })}
-                    className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+            )}
+            {usedTypes.length > 1 && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label={isEn ? 'Filter' : 'Filtrar'}>
+                {chips.map(([id, label, count]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={filterType === id}
+                    onClick={() => setFilterType(id)}
+                    className={`min-h-11 rounded-full border px-4 text-sm font-bold cursor-pointer ${
+                      filterType === id
+                        ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                        : 'border-stone-300 dark:border-stone-600 text-stone-800 dark:text-stone-200'
+                    }`}
                   >
-                    <option value="consultation">{isEn ? '🩺 General Visit' : '🩺 Consulta General'}</option>
-                    <option value="surgery">{isEn ? '✂️ Surgery / Spay-Neuter' : '✂️ Cirugía / Castración'}</option>
-                    <option value="exam">{isEn ? '🧪 Lab Exam / Test' : '🧪 Examen / Análisis'}</option>
-                    <option value="xray">{isEn ? '📷 X-Ray / Ultrasound' : '📷 Radiografía / Eco'}</option>
-                    <option value="prescription">{isEn ? '💊 Prescription / Medication' : '💊 Fórmula / Medicación'}</option>
-                    <option value="treatment">{isEn ? '🩹 Treatment' : '🩹 Tratamiento'}</option>
-                  </select>
+                    {label} {count}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {records.length === 0 ? (
+              filterType === 'all' ? (
+                <div>
+                  <h2 className={H2}>{isEn ? 'What do you want to save?' : '¿Qué quieres guardar?'}</h2>
+                  <p className="mt-1 text-base leading-relaxed text-stone-600 dark:text-stone-400">
+                    {isEn
+                      ? `Keep ${pet.name}’s vet visits, surgeries, diagnoses, and prescriptions organized in one place.`
+                      : `Lleva el historial de consultas, cirugías, diagnósticos y fórmulas médicas de ${pet.name} en un solo lugar.`}
+                  </p>
+                  <div className="mt-5 grid grid-cols-3 gap-x-2 gap-y-6 lg:grid-cols-6">
+                    {RECORD_TYPES.map(t => (
+                      <button key={t.id} type="button" onClick={() => handleOpenAddModal(t.id)} className="group flex min-w-0 flex-col items-center text-center cursor-pointer">
+                        <FoodPicture foodId={t.picture} className="h-24 w-24 sm:h-28 sm:w-28 transition-transform group-hover:-translate-y-0.5" />
+                        <span className="mt-1 text-sm font-bold leading-tight text-stone-900 dark:text-stone-100 [overflow-wrap:anywhere]">{t.one[L]}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-base text-stone-600 dark:text-stone-400">{isEn ? 'Nothing saved here.' : 'No hay nada guardado aquí.'}</p>
+              )
+            ) : (
+              <ul className={LIST}>
+                {records.map(record => {
+                  const type = typeOf(record.type);
+                  const open = openId === record.id;
+                  const more = Boolean(record.veterinarian || record.diagnosis || record.notes || !isDemo);
+                  return (
+                    <li key={record.id} className="py-3">
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(open ? null : record.id)}
+                        aria-expanded={open}
+                        disabled={!more}
+                        className="flex w-full items-center gap-3 text-left cursor-pointer sm:gap-5"
+                      >
+                        <FoodPicture foodId={type.picture} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm text-stone-600 dark:text-stone-400">{type.one[L]} · <span className="whitespace-nowrap">{formatDisplayDate(record.date)}</span></span>
+                          <span className="block font-heading text-lg font-extrabold leading-snug text-stone-900 dark:text-stone-100 break-words">{record.title}</span>
+                          {!open && record.diagnosis && <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-stone-600 dark:text-stone-400 break-words">{record.diagnosis}</span>}
+                        </span>
+                        {more && <ChevronDown className={`h-5 w-5 shrink-0 text-stone-500 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}
+                      </button>
+                      {open && (
+                        <div className="mt-2 space-y-3 text-base leading-relaxed text-stone-700 dark:text-stone-300 break-words sm:pl-[7.25rem]">
+                          {([
+                            [isEn ? 'Veterinarian' : 'Veterinario', record.veterinarian],
+                            [isEn ? 'Diagnosis' : 'Diagnóstico', record.diagnosis],
+                            [isEn ? 'Treatment and notes' : 'Tratamiento y notas', record.notes]
+                          ] as const).map(([label, value]) => value && (
+                            <p key={label} className="whitespace-pre-line"><strong className="block text-sm text-stone-900 dark:text-stone-100">{label}</strong>{value}</p>
+                          ))}
+                          {!isDemo && <DeleteButton isEn={isEn} onDelete={() => { deleteMedicalRecord(record.id); setOpenId(null); }} />}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {activeSubTab === 'weights' && (
+          <div className="grid gap-9 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
+            <div className="space-y-6">
+              <div className="flex items-center gap-4">
+                <FoodPicture foodId="balanza" className="h-28 w-28 shrink-0 sm:h-36 sm:w-36" />
+                <div className="min-w-0">
+                  <p className="text-sm text-stone-600 dark:text-stone-400">{isEn ? 'Weighs today' : 'Pesa hoy'}</p>
+                  <p className="font-heading text-4xl font-extrabold leading-none text-stone-900 dark:text-stone-100">{formatWeight(pet.weightKg, lang)}</p>
+                  <p className="mt-2 text-sm text-stone-700 dark:text-stone-300">
+                    {targetKg !== null ? `${isEn ? 'Goal' : 'Meta'}: ${formatWeight(targetKg, lang)}` : (isEn ? 'Still growing' : 'Está creciendo')}
+                  </p>
                 </div>
               </div>
-
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Title or Reason *' : 'Título o Motivo *'}</label>
-                <input
-                  type="text"
-                  required
-                  placeholder={isEn ? 'Briefly describe the reason for the visit or procedure' : 'Describe brevemente el motivo de la consulta o procedimiento'}
-                  value={recordForm.title}
-                  onChange={e => setRecordForm({ ...recordForm, title: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Veterinarian / Clinic' : 'Veterinario / Clínica'}</label>
-                <input
-                  type="text"
-                  placeholder={isEn ? 'Enter your veterinarian or clinic name' : 'Coloque aquí el nombre de su veterinario o clínica médica'}
-                  value={recordForm.veterinarian}
-                  onChange={e => setRecordForm({ ...recordForm, veterinarian: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Diagnosis or Findings' : 'Diagnóstico o Hallazgos'}</label>
-                <input
-                  type="text"
-                  placeholder={isEn ? 'Results, clinical observations, or diagnosis' : 'Resultados, observaciones médicas o diagnóstico emitido'}
-                  value={recordForm.diagnosis}
-                  onChange={e => setRecordForm({ ...recordForm, diagnosis: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Prescription / Treatment / Notes' : 'Fórmula Médica / Tratamiento / Notas'}</label>
-                <textarea
-                  rows={3}
-                  placeholder={isEn ? 'List prescribed medications, dosage, duration, or special care' : 'Detalla medicamentos recetados, posología, duración o cuidados especiales'}
-                  value={recordForm.notes}
-                  onChange={e => setRecordForm({ ...recordForm, notes: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-stone-100 dark:border-stone-800">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold cursor-pointer"
-                >
-                  {isEn ? 'Cancel' : 'Cancelar'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-2xs"
-                >
-                  {isEn ? 'Save Record' : 'Guardar en Expediente'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: AGREGAR PESAJE */}
-      {showWeightModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
-              <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                {isEn ? `Log Weight for ${pet.name}` : `Registrar Pesaje de ${pet.name}`}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowWeightModal(false)}
-                className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              {weights.length > 1 ? (
+                <WeightChart logs={weights} targetKg={targetKg} toDisplay={kg => displayWeightValue(kg, lang)} unit={wUnit} isEn={isEn} formatDate={formatDisplayDate} />
+              ) : (
+                <p className="text-base leading-relaxed text-stone-600 dark:text-stone-400">
+                  {weights.length === 1
+                    ? (isEn ? 'With one more weigh-in you will see the line here.' : 'Con un pesaje más verás aquí la línea.')
+                    : (isEn ? 'Save two weigh-ins and you will see how the weight changes.' : 'Guarda dos pesajes y verás aquí cómo cambia su peso.')}
+                </p>
+              )}
+              <button type="button" onClick={handleOpenWeight} className={`${BTN} min-h-14! w-full`}>{addLabel ?? (isEn ? 'Log weight' : 'Anotar peso')}</button>
             </div>
 
-            <form onSubmit={handleCreateWeight} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">{isEn ? 'Date' : 'Fecha'}</label>
-                <input
-                  type="date"
-                  required
-                  value={weightForm.date}
-                  onChange={e => setWeightForm({ ...weightForm, date: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  {isEn ? 'Weight in Pounds (lb) *' : 'Peso en Kilogramos (kg) *'}
-                </label>
-                <input
-                  type="number"
-                  step={isEn ? '0.1' : '0.05'}
-                  required
-                  value={weightForm.weightKg ? displayWeightValue(weightForm.weightKg, lang) : ''}
-                  onChange={e => {
-                    const num = parseFloat(e.target.value) || 0;
-                    setWeightForm({ ...weightForm, weightKg: isEn ? lbToKg(num) : num });
-                  }}
-                  className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-base font-black font-heading text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  {isEn ? 'Note or Condition (optional)' : 'Nota o Condición (opcional)'}
-                </label>
-                <input
-                  type="text"
-                  placeholder={isEn ? 'Details about the weigh-in or body condition' : 'Detalles sobre el momento o condición del pesaje'}
-                  value={weightForm.notes}
-                  onChange={e => setWeightForm({ ...weightForm, notes: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-stone-100 dark:border-stone-800">
-                <button
-                  type="button"
-                  onClick={() => setShowWeightModal(false)}
-                  className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold cursor-pointer"
-                >
-                  {isEn ? 'Cancel' : 'Cancelar'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer shadow-2xs"
-                >
-                  {isEn ? 'Save Weight' : 'Guardar Peso'}
-                </button>
-              </div>
-            </form>
+            {recentFirst.length > 0 && (
+              <section>
+                <h2 className={H2}>{isEn ? 'Weigh-ins' : 'Pesajes'}</h2>
+                <ul className={`mt-1 ${LIST}`}>
+                  {(allWeights ? recentFirst : recentFirst.slice(0, FIRST_WEIGHTS)).map(({ log, prev }) => {
+                    const diff = prev ? Number((displayWeightValue(log.weightKg, lang) - displayWeightValue(prev.weightKg, lang)).toFixed(2)) : null;
+                    return (
+                      <li key={log.id}>
+                        <button
+                          type="button"
+                          onClick={() => setOpenId(openId === log.id ? null : log.id)}
+                          aria-expanded={openId === log.id}
+                          disabled={isDemo}
+                          className="flex min-h-14 w-full items-center gap-3 py-2 text-left cursor-pointer disabled:cursor-default"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-base text-stone-800 dark:text-stone-200">{formatDisplayDate(log.date)}</span>
+                            {log.notes && <span className="block text-sm leading-snug text-stone-600 dark:text-stone-400 break-words">{log.notes}</span>}
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <strong className="block font-heading text-lg font-extrabold leading-tight text-stone-900 dark:text-stone-100">{formatWeight(log.weightKg, lang)}</strong>
+                            <span className="block text-sm text-stone-600 dark:text-stone-400">
+                              {diff === null ? (isEn ? 'first' : 'primero') : diff === 0 ? (isEn ? 'no change' : 'sin cambio') : `${diff > 0 ? '+' : '−'}${Math.abs(diff)} ${wUnit}`}
+                            </span>
+                          </span>
+                          {!isDemo && <ChevronDown className={`h-5 w-5 shrink-0 text-stone-500 transition-transform ${openId === log.id ? 'rotate-180' : ''}`} aria-hidden="true" />}
+                        </button>
+                        {openId === log.id && !isDemo && <div className="pb-2 text-right"><DeleteButton isEn={isEn} onDelete={() => deleteWeightLog(log.id)} /></div>}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {recentFirst.length > FIRST_WEIGHTS && (
+                  <button type="button" onClick={() => setAllWeights(v => !v)} className={LINK}>
+                    {allWeights ? (isEn ? 'Show less' : 'Ver menos') : (isEn ? `Show all (${recentFirst.length})` : `Ver todos (${recentFirst.length})`)}
+                  </button>
+                )}
+              </section>
+            )}
           </div>
-        </div>
+        )}
+      </PageSheet>
+
+      {showAddModal && (
+        <Dialog
+          title={isEn ? 'Add a record' : 'Agregar registro'}
+          subtitle={isEn ? `For ${pet.name}` : `Para ${pet.name}`}
+          onClose={() => setShowAddModal(false)}
+          isEn={isEn}
+          onSubmit={handleCreateRecord}
+          footer={<button type="submit" className={BTN}>{isEn ? 'Save' : 'Guardar'}</button>}
+        >
+          <Field label={isEn ? 'What is it?' : '¿Qué es?'}>
+            <select value={recordForm.type} onChange={e => setRecordForm({ ...recordForm, type: e.target.value as RecordType })} className={INPUT}>
+              {RECORD_TYPES.map(t => <option key={t.id} value={t.id}>{t.one[L]}</option>)}
+            </select>
+          </Field>
+          <Field label={isEn ? 'Reason' : 'Motivo'}>
+            <input
+              type="text"
+              required
+              value={recordForm.title}
+              onChange={e => setRecordForm({ ...recordForm, title: e.target.value })}
+              placeholder={isEn ? 'e.g. Yearly checkup' : 'Ej. Control anual'}
+              className={INPUT}
+            />
+          </Field>
+          <Field label={isEn ? 'Date' : 'Fecha'}>
+            <input type="date" required value={recordForm.date} onChange={e => setRecordForm({ ...recordForm, date: e.target.value })} className={INPUT} />
+          </Field>
+          <Field label={isEn ? 'Vet or clinic (optional)' : 'Veterinario o clínica (opcional)'}>
+            <input type="text" value={recordForm.veterinarian} onChange={e => setRecordForm({ ...recordForm, veterinarian: e.target.value })} className={INPUT} />
+          </Field>
+          <Field label={isEn ? 'Diagnosis or result (optional)' : 'Diagnóstico o resultado (opcional)'}>
+            <input type="text" value={recordForm.diagnosis} onChange={e => setRecordForm({ ...recordForm, diagnosis: e.target.value })} className={INPUT} />
+          </Field>
+          <Field label={isEn ? 'Treatment and notes (optional)' : 'Tratamiento y notas (opcional)'}>
+            <textarea
+              rows={3}
+              value={recordForm.notes}
+              onChange={e => setRecordForm({ ...recordForm, notes: e.target.value })}
+              placeholder={isEn ? 'Medicines, dose, how long, special care' : 'Medicamentos, dosis, cuántos días, cuidados'}
+              className={`${INPUT} py-3 leading-relaxed`}
+            />
+          </Field>
+        </Dialog>
       )}
 
-    </div>
+      {showWeightModal && (
+        <Dialog
+          title={isEn ? `How much does ${pet.name} weigh?` : `¿Cuánto pesa ${pet.name}?`}
+          onClose={() => setShowWeightModal(false)}
+          isEn={isEn}
+          onSubmit={handleCreateWeight}
+          footer={<button type="submit" className={BTN}>{isEn ? 'Save' : 'Guardar'}</button>}
+        >
+          <Field label={isEn ? 'Weight in pounds (lb)' : 'Peso en kilos (kg)'}>
+            <input
+              type="text"
+              inputMode="decimal"
+              required
+              pattern="[0-9]{1,3}([.,][0-9]{1,2})?"
+              title={isEn ? 'A number, e.g. 28.5' : 'Un número, por ejemplo 12,5'}
+              value={weightForm.weight}
+              onChange={e => setWeightForm({ ...weightForm, weight: e.target.value })}
+              placeholder={String(displayWeightValue(pet.weightKg, lang))}
+              className={`${INPUT} text-2xl! font-extrabold`}
+            />
+          </Field>
+          <Field label={isEn ? 'Date' : 'Fecha'}>
+            <input type="date" required max={getLocalDateString()} value={weightForm.date} onChange={e => setWeightForm({ ...weightForm, date: e.target.value })} className={INPUT} />
+          </Field>
+          <Field label={isEn ? 'Note (optional)' : 'Nota (opcional)'}>
+            <input
+              type="text"
+              value={weightForm.notes}
+              onChange={e => setWeightForm({ ...weightForm, notes: e.target.value })}
+              placeholder={isEn ? 'e.g. At the vet' : 'Ej. En la veterinaria'}
+              className={INPUT}
+            />
+          </Field>
+        </Dialog>
+      )}
+    </>
   );
 };

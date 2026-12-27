@@ -269,108 +269,91 @@ export const inferIntervalDays = (rem: Reminder): number => {
   return 30;
 };
 
-export const getUrgency = (
-  dueDate: string,
-  completed: boolean,
+/** Estado de una fecha en palabras; el tono solo resalta lo vencido y lo que toca en la semana. */
+export const getDueText = (
+  rem: Pick<Reminder, 'dueDate' | 'completed'>,
   todayStr: string,
   isEn: boolean
-) => {
-  if (completed) {
-    return {
-      label: isEn ? 'Completed' : 'Completado',
-      color: 'text-stone-400 bg-stone-100 border-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:border-stone-700'
-    };
+): { text: string; tone: 'late' | 'soon' | 'later' | 'done' } => {
+  if (rem.completed) return { text: isEn ? 'Done' : 'Hecho', tone: 'done' };
+  const days = getDiffDaysFromToday(todayStr, rem.dueDate);
+  if (days < 0) {
+    const n = Math.abs(days);
+    return { text: isEn ? `${n} ${n === 1 ? 'day' : 'days'} late` : `Venció hace ${n} ${n === 1 ? 'día' : 'días'}`, tone: 'late' };
   }
-  if (dueDate < todayStr) {
-    const diffDays = Math.abs(getDiffDaysFromToday(todayStr, dueDate));
-    return {
-      label: isEn ? `⚠️ Overdue (${diffDays}d)` : `⚠️ Vencido (${diffDays}d)`,
-      color: 'text-red-700 bg-red-100 border-red-300 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800 font-extrabold shadow-2xs'
-    };
-  }
-  if (dueDate === todayStr) {
-    return {
-      label: isEn ? 'Due Today!' : '¡Toca Hoy!',
-      color: 'text-amber-800 bg-amber-100 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 font-extrabold'
-    };
-  }
-
-  const diffDays = getDiffDaysFromToday(todayStr, dueDate);
-  if (diffDays <= 7) {
-    return {
-      label: isEn
-        ? (diffDays === 1 ? 'In 1 day' : `In ${diffDays} days`)
-        : (diffDays === 1 ? 'Falta 1 día' : `Faltan ${diffDays} días`),
-      color: 'text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-    };
-  }
-
-  return {
-    label: isEn ? `In ${diffDays} days` : `En ${diffDays} días`,
-    color: 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-  };
+  if (days === 0) return { text: isEn ? 'Today' : 'Es hoy', tone: 'soon' };
+  if (days === 1) return { text: isEn ? 'Tomorrow' : 'Es mañana', tone: 'soon' };
+  return { text: isEn ? `In ${days} days` : `En ${days} días`, tone: days <= 7 ? 'soon' : 'later' };
 };
 
-export const getReminderThemeBadge = (rem: Reminder, isEn: boolean) => {
-  const nameLower = rem.name.toLowerCase();
-  if (
-    rem.type === 'vaccine' ||
-    nameLower.includes('vacuna') ||
-    nameLower.includes('antirrábica') ||
-    nameLower.includes('triple') ||
-    nameLower.includes('polivalente') ||
-    nameLower.includes('vaccine') ||
-    nameLower.includes('rabies') ||
-    nameLower.includes('dhpp') ||
-    nameLower.includes('fvrcp') ||
-    nameLower.includes('bordetella') ||
-    nameLower.includes('felv')
-  ) {
-    return {
-      label: isEn ? '💉 Vaccine' : '💉 Vacuna',
-      cls: 'bg-purple-50 text-purple-800 border-purple-200/90 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800',
-      dot: 'bg-purple-500'
-    };
-  }
-  if (
-    nameLower.includes('pulga') ||
-    nameLower.includes('pipeta') ||
-    nameLower.includes('garrapata') ||
-    nameLower.includes('ectopar') ||
-    nameLower.includes('flea') ||
-    nameLower.includes('tick') ||
-    nameLower.includes('spot-on')
-  ) {
-    return {
-      label: isEn ? '🛡️ Flea & Tick' : '🛡️ Antipulgas',
-      cls: 'bg-amber-50 text-amber-800 border-amber-200/90 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-      dot: 'bg-amber-500'
-    };
-  }
-  if (rem.type === 'deworming' || nameLower.includes('desparasit') || nameLower.includes('deworm')) {
-    return {
-      label: isEn ? '💊 Deworming' : '💊 Desparasitación',
-      cls: 'bg-emerald-50 text-emerald-800 border-emerald-200/90 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-      dot: 'bg-emerald-500'
-    };
-  }
-  if (rem.type === 'bath' || nameLower.includes('baño') || nameLower.includes('grooming') || nameLower.includes('bath')) {
-    return {
-      label: isEn ? '🛁 Bath' : '🛁 Baño',
-      cls: 'bg-blue-50 text-blue-800 border-blue-200/90 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
-      dot: 'bg-blue-500'
-    };
-  }
-  if (rem.type === 'checkup') {
-    return {
-      label: isEn ? '🩺 Checkup' : '🩺 Control',
-      cls: 'bg-teal-50 text-teal-800 border-teal-200/90 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
-      dot: 'bg-teal-500'
-    };
-  }
-  return {
-    label: isEn ? '💊 Medication' : '💊 Medicación',
-    cls: 'bg-rose-50 text-rose-800 border-rose-200/90 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
-    dot: 'bg-rose-500'
-  };
+/** Dibujo para un baño o aseo según lo que se hizo. */
+export const getGroomingPicture = (text: string, type?: BathLog['type']): string => {
+  const t = text.toLowerCase();
+  if (/uñas|oídos|\bnails?\b|\bears?\b/.test(t)) return 'cortaunas';
+  if (/cepillad|brush/.test(t)) return 'cepillo';
+  if (type === 'medicated' || /medicad|medicated|dermatol/.test(t)) return 'champu_medicado';
+  if (type === 'grooming' || /corte|peluquer|grooming|trim|haircut/.test(t)) return 'tijeras';
+  return 'champu';
+};
+
+/** Uñas, oídos y cepillado se anotan junto a los baños, pero no cuentan como uno. */
+export const isRealBath = (text: string): boolean => !['cortaunas', 'cepillo'].includes(getGroomingPicture(text));
+
+const BATH_LABELS: Record<BathLog['type'], [string, string]> = {
+  routine: ['Baño rutinario', 'Routine bath'],
+  medicated: ['Baño medicado', 'Medicated bath'],
+  dry_wash: ['Baño en seco', 'Dry bath'],
+  grooming: ['Peluquería completa', 'Full grooming']
+};
+
+export const getBathTypeLabel = (type: BathLog['type'], isEn: boolean): string => BATH_LABELS[type][isEn ? 1 : 0];
+
+/** Nombre de lo que se hizo: los registros rápidos lo guardan entre paréntesis al final de la nota. */
+export const getBathLogName = (log: BathLog, isEn: boolean): string => {
+  const saved = /^(?:Registrado|Completado|Logged|Completed) .*?\((.+)\)$/.exec(log.notes || '')?.[1];
+  return saved ? saved.replace(/^(?:Próximo Baño|Next Bath):\s*/i, '') : getBathTypeLabel(log.type, isEn);
+};
+
+const VACCINE_WORDS = /vacuna|antirrábica|triple|polivalente|vaccine|rabies|dhpp|fvrcp|bordetella|felv/i;
+const FLEA_WORDS = /pulga|pipeta|garrapata|ectopar|flea|\btick|spot-on/i;
+const DEWORM_WORDS = /desparasit|deworm/i;
+
+/** Dibujo y nombre de la categoría de un recordatorio. */
+export const getReminderKind = (rem: Pick<Reminder, 'type' | 'name'>, isEn: boolean): { picture: string; label: string } => {
+  if (rem.type === 'bath') return { picture: getGroomingPicture(rem.name), label: isEn ? 'Grooming' : 'Higiene' };
+  if (rem.type === 'vaccine' || VACCINE_WORDS.test(rem.name)) return { picture: 'vacuna', label: isEn ? 'Vaccine' : 'Vacuna' };
+  if (FLEA_WORDS.test(rem.name)) return { picture: 'pipeta', label: isEn ? 'Fleas and ticks' : 'Pulgas y garrapatas' };
+  if (rem.type === 'deworming' || DEWORM_WORDS.test(rem.name)) return { picture: 'pastillas', label: isEn ? 'Deworming' : 'Desparasitación' };
+  if (rem.type === 'checkup') return { picture: 'estetoscopio', label: isEn ? 'Checkup' : 'Control' };
+  return { picture: 'pastillas', label: isEn ? 'Medicine' : 'Medicamento' };
+};
+
+const icsText = (text: string) => text.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+
+/** El formato pide partir las líneas largas y continuar con un espacio. */
+const icsFold = (line: string) => (line.match(/.{1,60}/gu) ?? [line]).join('\r\n ');
+
+/** Archivo de calendario con un evento de día completo por recordatorio. */
+export const buildCalendarFile = (reminders: Reminder[], petName: string, isEn: boolean, now = new Date()): string => {
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//NutriPet//${isEn ? 'EN' : 'ES'}`];
+  reminders.forEach(rem => {
+    const details = [
+      isEn ? `Health reminder for ${petName}.` : `Recordatorio de salud para ${petName}.`,
+      rem.dosage && `${isEn ? 'Dose' : 'Dosis'}: ${rem.dosage}.`,
+      rem.notes
+    ].filter(Boolean).join(' ');
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${rem.id}@nutripet`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${rem.dueDate.replace(/-/g, '')}`,
+      `DTEND;VALUE=DATE:${addDaysToDate(rem.dueDate, 1).replace(/-/g, '')}`,
+      `SUMMARY:${icsText(`[NutriPet] ${rem.name} - ${petName}`)}`,
+      `DESCRIPTION:${icsText(details)}`,
+      'END:VEVENT'
+    );
+  });
+  lines.push('END:VCALENDAR');
+  return lines.map(icsFold).join('\r\n') + '\r\n';
 };

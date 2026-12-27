@@ -541,7 +541,7 @@ export const UnifiedFoodCalculator: React.FC<Props> = ({ petName, petType, resul
             <ul className="mt-2 divide-y divide-stone-200 dark:divide-stone-800">
               {FRESH_PARTS.map(part => (
                 <li key={part} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:flex-nowrap">
-                  <FoodPicture foodId={partInfo[part].image} className="h-16 w-16 shrink-0 rounded-2xl bg-[#f4efe6] dark:bg-[#1c241f] p-1" />
+                  <FoodPicture foodId={partInfo[part].image} className="h-16 w-16 shrink-0" />
                   <div className="min-w-0 flex-1 basis-40">
                     <p className="text-base font-bold leading-snug text-stone-900 dark:text-stone-100">{partInfo[part].name}</p>
                     <p className="text-sm font-semibold tabular-nums text-stone-800 dark:text-stone-200">

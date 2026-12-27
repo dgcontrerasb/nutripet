@@ -34,21 +34,18 @@ const FOOD_PHRASES: Record<string, [string, string]> = {
   zanahoria: ['zanahoria', 'carrot']
 };
 
-const LEVEL_STYLE: Record<Level, { panel: string; title: string; tile: string }> = {
+const LEVEL_STYLE: Record<Level, { panel: string; title: string }> = {
   mortal: {
     panel: 'bg-[#fdeae8] dark:bg-[#3a1a18]',
-    title: 'text-[#9b1c15] dark:text-[#ffb4ac]',
-    tile: 'bg-[#fdeae8] dark:bg-[#3a1a18]'
+    title: 'text-[#9b1c15] dark:text-[#ffb4ac]'
   },
   danger: {
     panel: 'bg-[#fff1d6] dark:bg-[#35280f]',
-    title: 'text-[#7a4100] dark:text-[#ffd38a]',
-    tile: 'bg-[#fff1d6] dark:bg-[#35280f]'
+    title: 'text-[#7a4100] dark:text-[#ffd38a]'
   },
   superfood: {
     panel: 'bg-[#e7f6ee] dark:bg-[#14301f]',
-    title: 'text-[#0a5f3c] dark:text-[#9be3bd]',
-    tile: 'bg-[#e7f6ee] dark:bg-[#14301f]'
+    title: 'text-[#0a5f3c] dark:text-[#9be3bd]'
   }
 };
 
@@ -141,9 +138,7 @@ export const FoodTrafficLight: React.FC<FoodTrafficLightProps> = ({ profile, isP
         onClick={() => open(food.id)}
         className="flex w-full items-center gap-4 py-2.5 text-left cursor-pointer"
       >
-        <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl ${style.tile}`}>
-          <FoodPicture foodId={food.id} className="h-15 w-15" />
-        </span>
+        <FoodPicture foodId={food.id} className="h-16 w-16 shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block text-base font-bold leading-snug text-stone-900 dark:text-stone-100 break-words">{food.name}</span>
           <span className={`block text-sm break-words ${style.title}`}>{hasAllergy(food, profile.allergies) ? (isEn ? 'Allergy on record' : 'Alergia registrada') : food.dangerLevel}</span>

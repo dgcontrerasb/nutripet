@@ -603,7 +603,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
 
           <div className="mt-1 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
             <div>
-              <header className="rounded-[2rem] bg-[#f4efe6] dark:bg-[#1c241f] px-5 pt-5 pb-7 text-center">
+              <header className="px-2 pb-4 text-center">
                 <FoodPicture foodId={isCustom ? 'plato_natural' : RECIPE_PICTURE[currentRecipe.id]} className="mx-auto h-48 w-48 lg:h-72 lg:w-72" />
                 <h1 className="mt-1 font-heading text-[1.75rem] sm:text-4xl font-extrabold leading-[1.1] text-balance break-words text-stone-900 dark:text-stone-100">
                   {title}
@@ -806,7 +806,7 @@ Basado en tus ingredientes seguros verificados (${activeSafeSummary}) y en las p
                 onClick={() => setParams({ [RECIPE_PARAM]: recipe.id }, { preventScrollReset: true })}
                 className="flex h-full w-full items-center gap-4 py-3.5 text-left cursor-pointer lg:flex-col lg:items-stretch lg:gap-0 lg:rounded-3xl lg:border lg:border-stone-200 lg:dark:border-stone-800 lg:p-3 lg:hover:border-stone-400 lg:dark:hover:border-stone-600"
               >
-                <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[#f4efe6] dark:bg-[#1c241f] lg:h-44 lg:w-full">
+                <span className="flex h-20 w-20 shrink-0 items-center justify-center lg:h-44 lg:w-full">
                   <FoodPicture foodId={RECIPE_PICTURE[recipe.id]} className="h-19 w-19 lg:h-44 lg:w-44" />
                 </span>
                 <span className="min-w-0 flex-1 lg:px-2 lg:pt-3.5 lg:pb-2">

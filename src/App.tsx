@@ -599,8 +599,7 @@ export default function App() {
             }
           >
           {activeTab === 'routine' && (
-            <div className="w-full max-w-6xl mx-auto space-y-4">
-              <PetProfileHUD profile={profile} result={result} onSelectTab={handleSelectTab} onEditBiometrics={handleOpenBiometricsEditor} />
+            <div className="w-full max-w-7xl mx-auto space-y-4">
               <div id="routine-schedule-container" className="w-full space-y-4">
                 <RoutineSchedule profile={profile} result={result} />
               </div>
@@ -649,8 +648,7 @@ export default function App() {
           )}
 
           {activeTab === 'medical' && (
-            <div className="w-full max-w-6xl mx-auto space-y-4">
-              <PetProfileHUD profile={profile} result={result} onSelectTab={handleSelectTab} onEditBiometrics={handleOpenBiometricsEditor} />
+            <div className="w-full max-w-7xl mx-auto space-y-4">
               <div id="medical-history-container" className="w-full space-y-4">
                 {isProOrTrial ? (
                   <MedicalHistory />
@@ -683,8 +681,7 @@ export default function App() {
           )}
 
           {activeTab === 'reminders' && (
-            <div className="w-full max-w-6xl mx-auto space-y-4">
-              <PetProfileHUD profile={profile} result={result} onSelectTab={handleSelectTab} onEditBiometrics={handleOpenBiometricsEditor} />
+            <div className="w-full max-w-7xl mx-auto space-y-4">
               <div id="reminders-module-container" className="w-full space-y-4">
                 {isProOrTrial ? (
                   <RemindersModule />

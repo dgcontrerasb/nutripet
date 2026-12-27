@@ -1,43 +1,36 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { usePets } from '../context/PetContext';
 import { useLanguage } from '../context/LanguageContext';
-import {
-  Plus,
-  Trash2,
-  CheckCircle2,
-  Circle,
-  Calendar,
-  Pill,
-  AlertTriangle,
-  LayoutList,
-  CalendarDays,
-  Droplets,
-  Info,
-  ShieldCheck,
-  MessageCircle
-} from 'lucide-react';
 import { Reminder, BathLog } from '../types';
 import { DEMO_PET_PROFILE } from '../data/demoPet';
+import { PageSheet } from './PageSheet';
 import { RemindersCalendar } from './RemindersCalendar';
 import {
   addDaysToDate,
   BathFormState,
+  buildCalendarFile,
   CompletingReminderState,
   computeShieldPillars,
+  getBathLogName,
+  getBathTypeLabel,
+  getGroomingPicture,
   getLocalDateString,
   getLocalizedDemoReminders,
   getPetAgeInfo,
-  getReminderThemeBadge,
-  getUrgency,
   inferIntervalDays,
+  isRealBath,
   QuickBathState,
   QuickTemplateState,
   ReminderFormState
 } from './reminders/reminderUtils';
-import { BiologicalShieldRadar } from './reminders/BiologicalShieldRadar';
+import { HealthPillars } from './reminders/HealthPillars';
 import { BathTabSection } from './reminders/BathTabSection';
-import { PreventiveProtocolGuide } from './reminders/PreventiveProtocolGuide';
+import { getPreventiveTemplates, PreventiveProtocolGuide } from './reminders/PreventiveProtocolGuide';
 import { ReminderModals } from './reminders/ReminderModals';
+import { ReminderActions, ReminderRow } from './salud/ReminderRow';
+import { askForPet, BTN, H2, LINK, LIST, Segmented } from './salud/ui';
+
+const byDate = (a: Reminder, b: Reminder) => a.dueDate.localeCompare(b.dueDate);
 
 export const RemindersModule: React.FC = () => {
   const {
@@ -77,8 +70,8 @@ export const RemindersModule: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [showBathModal, setShowBathModal] = useState<boolean>(false);
   const [showClearAllModal, setShowClearAllModal] = useState<boolean>(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [showDone, setShowDone] = useState(false);
   const [showSyncInfo, setShowSyncInfo] = useState(false);
 
   const todayStr = useMemo(() => getLocalDateString(), []);
@@ -101,31 +94,11 @@ export const RemindersModule: React.FC = () => {
     notes: ''
   });
 
-  const isAnyModalOpen = Boolean(
-    showAddModal ||
-    showBathModal ||
-    showClearAllModal ||
-    confirmQuickTemplate ||
-    confirmQuickBath ||
-    completingReminderState
-  );
-
-  useEffect(() => {
-    if (isAnyModalOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isAnyModalOpen]);
-
   const sortedBathLogs = useMemo(() => {
     return [...bathLogs].sort((a, b) => b.date.localeCompare(a.date));
   }, [bathLogs]);
 
-  const lastBath = sortedBathLogs[0] || null;
+  const lastBath = sortedBathLogs.find(log => isRealBath(getBathLogName(log, isEn))) || null;
 
   const daysSinceLastBath = useMemo(() => {
     if (!lastBath) return null;
@@ -137,54 +110,24 @@ export const RemindersModule: React.FC = () => {
   }, [lastBath, todayStr]);
 
   const nextBathReminder = useMemo(() => {
-    return effectiveReminders.find(r => r.type === 'bath' && !r.completed);
+    return effectiveReminders.filter(r => r.type === 'bath' && !r.completed && isRealBath(r.name)).sort(byDate)[0] as Reminder | undefined;
   }, [effectiveReminders]);
 
-  const pendingThresholdStr = useMemo(() => {
-    const [ty, tm, td] = todayStr.split('-').map(Number);
-    const d = new Date(ty, tm - 1, td + 2);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }, [todayStr]);
-
-  const isDueSoonOrOverdue = useCallback(
-    (rem: Reminder) => !rem.completed && rem.dueDate <= pendingThresholdStr,
-    [pendingThresholdStr]
-  );
-
-  const healthReminders = useMemo(() => {
-    return effectiveReminders.filter(r => r.type !== 'bath');
-  }, [effectiveReminders]);
-
-  const pendingHealthCount = useMemo(() => {
-    return healthReminders.filter(isDueSoonOrOverdue).length;
-  }, [healthReminders, isDueSoonOrOverdue]);
-
-  const filteredHealthReminders = useMemo(() => {
-    return healthReminders.filter(r => {
-      if (filter === 'pending') return isDueSoonOrOverdue(r);
-      if (filter === 'completed') return r.completed;
-      return true;
-    });
-  }, [healthReminders, filter, isDueSoonOrOverdue]);
-
-  const bathRemindersList = useMemo(() => {
-    return effectiveReminders.filter(r => r.type === 'bath');
-  }, [effectiveReminders]);
-
-  const filteredBathReminders = useMemo(() => {
-    return bathRemindersList.filter(r => {
-      if (filter === 'pending') return isDueSoonOrOverdue(r);
-      if (filter === 'completed') return r.completed;
-      return true;
-    });
-  }, [bathRemindersList, filter, isDueSoonOrOverdue]);
-
-  const totalOverdue = useMemo(() => {
-    return effectiveReminders.filter(r => !r.completed && r.dueDate < todayStr).length;
+  const health = useMemo(() => {
+    const list = effectiveReminders.filter(r => r.type !== 'bath');
+    const pending = list.filter(r => !r.completed).sort(byDate);
+    return {
+      total: list.length,
+      late: pending.filter(r => r.dueDate < todayStr),
+      next: pending.filter(r => r.dueDate >= todayStr),
+      done: list.filter(r => r.completed).sort((a, b) => byDate(b, a))
+    };
   }, [effectiveReminders, todayStr]);
+
+  const bathReminders = useMemo(
+    () => effectiveReminders.filter(r => r.type === 'bath' && !r.completed).sort(byDate),
+    [effectiveReminders]
+  );
 
   const shieldPillars = useMemo(
     () => computeShieldPillars(effectiveReminders, todayStr),
@@ -195,7 +138,7 @@ export const RemindersModule: React.FC = () => {
 
   const handleOpenAddModalWithDate = (dateStr: string) => {
     if (isDemo) {
-      window.dispatchEvent(new Event('nutripet_open_add_pet'));
+      askForPet();
       return;
     }
     setForm(prev => ({ ...prev, dueDate: dateStr }));
@@ -259,16 +202,7 @@ export const RemindersModule: React.FC = () => {
     const pendingReminders = effectiveReminders.filter(r => !r.completed);
     if (pendingReminders.length === 0) return;
 
-    const events = pendingReminders.map(rem => {
-      const title = `[NutriPet] ${rem.name} - ${pet.name}`;
-      const details = isEn
-        ? `Health reminder for ${pet.name}. Dosage: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`
-        : `Recordatorio de salud para ${pet.name}. Dosis: ${rem.dosage || 'N/A'}. ${rem.notes || ''}`;
-      const dateFormatted = rem.dueDate.replace(/-/g, '');
-      return `BEGIN:VEVENT\nSUMMARY:${title}\nDESCRIPTION:${details}\nDTSTART;VALUE=DATE:${dateFormatted}\nDTEND;VALUE=DATE:${dateFormatted}\nEND:VEVENT`;
-    }).join('\n');
-
-    const icsContent = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//NutriPet//${isEn ? 'EN' : 'ES'}\n${events}\nEND:VCALENDAR`;
+    const icsContent = buildCalendarFile(pendingReminders, pet.name, isEn);
     const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -308,7 +242,7 @@ export const RemindersModule: React.FC = () => {
 
   const handleAttemptToggle = (rem: Reminder) => {
     if (isDemo) {
-      window.dispatchEvent(new Event('nutripet_open_add_pet'));
+      askForPet();
       return;
     }
 
@@ -341,13 +275,11 @@ export const RemindersModule: React.FC = () => {
       const nextDueDate = addDaysToDate(completionDate, recurringDays);
 
       let nextNotes = reminder.notes;
-      if (
-        !nextNotes ||
-        (!nextNotes.includes('Programado automáticamente') && !nextNotes.includes('Automatically scheduled'))
-      ) {
+      // La nota propia (indicaciones, clínica) se conserva; la automática se renueva con la fecha nueva
+      if (!nextNotes || /Programado automáticamente|Automatically scheduled/.test(nextNotes)) {
         nextNotes = isEn
-          ? `Automatically scheduled after completing on ${completionDate}.`
-          : `Programado automáticamente tras completar el ${completionDate}.`;
+          ? `Automatically scheduled after ${formatDisplayDate(completionDate)}.`
+          : `Programado automáticamente tras el ${formatDisplayDate(completionDate)}.`;
       }
 
       await addReminder({
@@ -363,10 +295,11 @@ export const RemindersModule: React.FC = () => {
 
     if (reminder.type === 'bath' && logBathHistory) {
       const nameLower = reminder.name.toLowerCase();
+      const picture = getGroomingPicture(reminder.name);
       const bathType: BathLog['type'] =
-        nameLower.includes('medicado') || nameLower.includes('medicated') ? 'medicated' :
-        nameLower.includes('corte') || nameLower.includes('peluquer') || nameLower.includes('grooming') || nameLower.includes('trim') ? 'grooming' :
-        nameLower.includes('seco') || nameLower.includes('dry') ? 'dry_wash' : 'routine';
+        picture === 'champu_medicado' ? 'medicated' :
+        picture === 'tijeras' ? 'grooming' :
+        picture === 'cepillo' || nameLower.includes('seco') || nameLower.includes('dry') ? 'dry_wash' : 'routine';
 
       await addBathLog({
         date: completionDate,
@@ -383,7 +316,7 @@ export const RemindersModule: React.FC = () => {
 
   const addQuickTemplate = (name: string, type: Reminder['type'], defaultDays: number, dosage?: string) => {
     if (isDemo) {
-      window.dispatchEvent(new Event('nutripet_open_add_pet'));
+      askForPet();
       return;
     }
 
@@ -407,6 +340,7 @@ export const RemindersModule: React.FC = () => {
       name: confirmQuickTemplate.name,
       dueDate: confirmQuickTemplate.editableDate,
       dosage: confirmQuickTemplate.dosage,
+      recurringDays: confirmQuickTemplate.days,
       completed: false
     });
 
@@ -415,7 +349,7 @@ export const RemindersModule: React.FC = () => {
 
   const addQuickBathTemplate = (name: string, bathType: BathLog['type'], daysToNext: number, shampooUsed: string) => {
     if (isDemo) {
-      window.dispatchEvent(new Event('nutripet_open_add_pet'));
+      askForPet();
       return;
     }
     setConfirmQuickBath({
@@ -443,12 +377,13 @@ export const RemindersModule: React.FC = () => {
 
     await addReminder({
       type: 'bath',
-      name: isEn ? `Next Bath: ${confirmQuickBath.name}` : `Próximo Baño: ${confirmQuickBath.name}`,
+      name: confirmQuickBath.name,
       dueDate: nextDate,
+      recurringDays: confirmQuickBath.daysToNext,
       dosage: confirmQuickBath.shampooUsed ? `Shampoo: ${confirmQuickBath.shampooUsed}` : undefined,
       notes: isEn
-        ? `Automatically scheduled after the bath on ${confirmQuickBath.bathDate}.`
-        : `Programado automáticamente tras el baño del ${confirmQuickBath.bathDate}.`,
+        ? `Automatically scheduled after ${formatDisplayDate(confirmQuickBath.bathDate)}.`
+        : `Programado automáticamente tras el ${formatDisplayDate(confirmQuickBath.bathDate)}.`,
       completed: false
     });
 
@@ -468,23 +403,17 @@ export const RemindersModule: React.FC = () => {
 
     const nextDate = addDaysToDate(bathForm.date, bathForm.nextBathDays);
 
-    const bathTypeLabel =
-      bathForm.type === 'routine'
-        ? (isEn ? 'Routine Bath' : 'Baño Rutinario')
-        : bathForm.type === 'medicated'
-        ? (isEn ? 'Medicated Bath' : 'Baño Medicado')
-        : bathForm.type === 'dry_wash'
-        ? (isEn ? 'Dry Bath' : 'Baño en Seco')
-        : (isEn ? 'Full Grooming' : 'Peluquería Completa');
+    const bathTypeLabel = getBathTypeLabel(bathForm.type, isEn);
 
     await addReminder({
       type: 'bath',
-      name: isEn ? `Next Bath: ${bathTypeLabel}` : `Próximo Baño: ${bathTypeLabel}`,
+      name: bathTypeLabel,
       dueDate: nextDate,
+      recurringDays: bathForm.nextBathDays,
       dosage: bathForm.shampooUsed ? `Shampoo: ${bathForm.shampooUsed}` : undefined,
       notes: isEn
-        ? `Automatically scheduled after the bath on ${bathForm.date}.`
-        : `Programado automáticamente tras el baño del ${bathForm.date}.`,
+        ? `Automatically scheduled after ${formatDisplayDate(bathForm.date)}.`
+        : `Programado automáticamente tras el ${formatDisplayDate(bathForm.date)}.`,
       completed: false
     });
 
@@ -498,190 +427,113 @@ export const RemindersModule: React.FC = () => {
     });
   };
 
+  const actions: ReminderActions = {
+    onToggle: handleAttemptToggle,
+    onWhatsApp: handleSendWhatsAppReminder,
+    onGoogleCalendar: exportToCalendar,
+    onDelete: deleteReminder
+  };
+
+  const openReminder = (rem: Reminder) => {
+    setOpenId(rem.id);
+    requestAnimationFrame(() => document.getElementById(`rec-${rem.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  };
+
+  const openAdd = (type: Reminder['type']) => {
+    if (isDemo) {
+      askForPet();
+      return;
+    }
+    setForm(prev => ({ ...prev, type, dueDate: addDaysToDate(todayStr, 14) }));
+    setShowAddModal(true);
+  };
+
+  const addPillar = (pillar: 'vaccine' | 'flea' | 'deworm') => {
+    if (pillar === 'vaccine') {
+      openAdd('vaccine');
+      return;
+    }
+    const item = getPreventiveTemplates(pet.type, isEn)[pillar];
+    addQuickTemplate(item.name, item.type, item.days, item.dosage);
+  };
+
+  const group = (title: string, list: Reminder[], late = false) =>
+    list.length > 0 && (
+      <section>
+        <h2 className={`${H2} ${late ? 'text-[#c0281f]! dark:text-[#ffb4ac]!' : ''}`}>{title}</h2>
+        <ul className={`mt-1 ${LIST}`}>
+          {list.map(rem => (
+            <ReminderRow key={rem.id} rem={rem} isEn={isEn} isDemo={isDemo} todayStr={todayStr} formatDate={formatDisplayDate} open={openId === rem.id} onOpen={setOpenId} {...actions} />
+          ))}
+        </ul>
+      </section>
+    );
+
+  const subtitle = isDemo
+    ? (isEn ? 'Example with a sample pet' : 'Ejemplo con una mascota de muestra')
+    : activeTab === 'bath'
+    ? (isEn ? 'Baths, nails, brushing and haircuts' : 'Baños, uñas, cepillado y peluquería')
+    : activeTab === 'calendar'
+    ? (isEn ? 'All the dates together' : 'Todas sus fechas juntas')
+    : health.late.length > 0
+    ? (isEn ? `${health.late.length} overdue` : `${health.late.length} ${health.late.length === 1 ? 'fecha vencida' : 'fechas vencidas'}`)
+    : health.next[0]
+    ? (isEn ? `Next: ${formatDisplayDate(health.next[0].dueDate)}` : `Lo próximo: ${formatDisplayDate(health.next[0].dueDate)}`)
+    : (isEn ? 'No dates saved yet' : 'Todavía no hay fechas guardadas');
+
+  const title = {
+    vaccines: isEn ? `${pet.name}’s vaccines` : `Vacunas de ${pet.name}`,
+    bath: isEn ? `${pet.name}’s grooming` : `Higiene de ${pet.name}`,
+    calendar: isEn ? `${pet.name}’s calendar` : `Calendario de ${pet.name}`
+  }[activeTab];
+
   return (
-    <div className="space-y-5 pb-28 sm:pb-8">
-      {/* CABECERA COMPACTA + PESTAÑAS + ACCIONES */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1a231d] border border-stone-900/10 dark:border-white/10 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800 flex items-center justify-center shrink-0 text-emerald-700 dark:text-emerald-400">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-heading font-extrabold text-base sm:text-lg text-stone-900 dark:text-stone-100 break-words">
-                {isEn ? 'Vaccines & Reminders' : 'Vacunas & Notificaciones'}
-              </h3>
-              {isDemo && (
-                <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
-                  {isEn ? 'Sample preview' : 'Vista de ejemplo'}
-                </span>
-              )}
-              <span className="text-2xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-                {pendingHealthCount === 0
-                  ? (isEn ? 'Nothing due soon' : 'Sin pendientes')
-                  : isEn
-                  ? `${pendingHealthCount} due soon`
-                  : `${pendingHealthCount} pendiente${pendingHealthCount === 1 ? '' : 's'}`}
-              </span>
-            </div>
-            <p className="text-2xs text-stone-500 dark:text-stone-400 font-medium">
-              {isEn
-                ? 'Vaccines, deworming, and grooming schedule.'
-                : 'Control preventivo de vacunas, desparasitación e higiene.'}
-            </p>
-          </div>
-        </div>
-
-        {/* Centro: Selector de subpestañas integrado */}
-        <div className="order-last w-full grid grid-cols-3 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('vaccines')}
-            className={`flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer min-w-0 ${
-              activeTab === 'vaccines'
-                ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
-            }`}
-          >
-            <LayoutList className="w-3.5 h-3.5 shrink-0" />
-            <span className="break-words">
-              <span className="sm:hidden">{isEn ? 'Vaccines' : 'Vacunas'}</span>
-              <span className="hidden sm:inline">{isEn ? 'Vaccines & Health' : 'Vacunas & Salud'}</span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('bath')}
-            className={`flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer min-w-0 ${
-              activeTab === 'bath'
-                ? 'bg-white dark:bg-stone-900 text-teal-900 dark:text-teal-300 shadow-2xs'
-                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
-            }`}
-          >
-            <Droplets className="w-3.5 h-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
-            <span className="break-words">
-              <span className="sm:hidden">{isEn ? 'Hygiene' : 'Higiene'}</span>
-              <span className="hidden sm:inline">{isEn ? 'Bath & Grooming' : 'Baño & Grooming'}</span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('calendar')}
-            className={`flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer min-w-0 ${
-              activeTab === 'calendar'
-                ? 'bg-white dark:bg-stone-900 text-blue-900 dark:text-blue-300 shadow-2xs'
-                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
-            }`}
-          >
-            <CalendarDays className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-            <span className="break-words">{isEn ? 'Calendar' : 'Calendario'}</span>
-          </button>
-        </div>
-
-        {/* Derecha: Botón unificado 'Crear Recordatorio' y 'Sincronizar Calendario' (.ics en bloque + ayuda) */}
-        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0">
-          <div className="flex items-center gap-1 min-w-0">
-            <button
-              type="button"
-              onClick={exportAllToCalendar}
-              className="flex-1 sm:flex-initial justify-center bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 min-w-0"
-              title={isEn ? 'Download all reminders (.ics) for Google, Apple or Outlook' : 'Descargar todos los recordatorios (.ics) para Google, Apple u Outlook'}
-            >
-              <Calendar className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400 shrink-0" />
-              <span className="break-words">
-                <span className="sm:hidden">{isEn ? 'Sync all' : 'Todos (.ics)'}</span>
-                <span className="hidden sm:inline">{isEn ? 'Sync all (.ics)' : 'Sincronizar todos (.ics)'}</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowSyncInfo(prev => !prev)}
-              aria-expanded={showSyncInfo}
-              aria-label={isEn ? 'How calendar sync works' : 'Cómo funciona la sincronización con el calendario'}
-              title={isEn ? 'How calendar sync works' : 'Cómo funciona la sincronización con el calendario'}
-              className={`shrink-0 w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
-                showSyncInfo
-                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-stone-100/80 dark:bg-stone-800/80 border-stone-200 dark:border-stone-700 text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-              }`}
-            >
-              <Info className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => isDemo ? window.dispatchEvent(new Event('nutripet_open_add_pet')) : setShowAddModal(true)}
-            className="w-full sm:w-auto justify-center bg-[#143826] hover:bg-[#1a4a32] text-white px-2.5 sm:px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 shrink-0 active:scale-95 cursor-pointer min-w-0"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span className="break-words">
-              <span className="sm:hidden">{isEn ? '+ Reminder' : '+ Recordatorio'}</span>
-              <span className="hidden sm:inline">
-                {isDemo
-                  ? (isEn ? '+ Add my pet' : '+ Registrar mi mascota')
-                  : (isEn ? 'New Reminder' : 'Crear Recordatorio')}
-              </span>
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Aviso desplegable de ayuda sobre cómo sincronizar el calendario */}
-      {showSyncInfo && (
-        <div className="border-l-2 border-emerald-600/60 dark:border-emerald-400/60 bg-emerald-50/50 dark:bg-emerald-950/25 px-3.5 py-2.5 rounded-r-xl flex items-start justify-between gap-3 text-xs text-stone-700 dark:text-stone-300 leading-relaxed animate-fade-in">
-          <div className="space-y-1">
-            <p className="font-semibold text-stone-900 dark:text-stone-100">
-              {isEn ? 'How calendar sync works' : '¿Cómo funciona la sincronización con tu calendario?'}
-            </p>
-            <p>
-              {isEn
-                ? '• Sync all (.ics): downloads a single calendar file with all upcoming reminders. Just open the downloaded file and confirm in your calendar app (Google, Apple, or Outlook) to add them all at once.'
-                : '• Sincronizar todos (.ics): descarga un archivo con todos tus recordatorios juntos. Solo ábrelo en tu celular o PC y confírmalo en tu app de calendario (Google, Apple u Outlook) para agregarlos de una sola vez.'}
-            </p>
-            <p>
-              {isEn
-                ? '• One by one (no download): tap "Google Calendar" inside any individual reminder to open it directly in Google Calendar and hit Save.'
-                : '• Uno por uno (sin descargar nada): toca el botón "Google Calendar" dentro de cada recordatorio para abrirlo directo en Google Calendar y darle Guardar.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowSyncInfo(false)}
-            className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 font-bold text-xs px-1.5 py-0.5 rounded cursor-pointer shrink-0"
-            aria-label={isEn ? 'Close help' : 'Cerrar ayuda'}
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {/* RADAR DE SALUD Y PROTECCIÓN PREVENTIVA */}
-      {activeTab === 'vaccines' && (
-        <BiologicalShieldRadar
-          shieldPillars={shieldPillars}
-          petAgeLabel={petAgeInfo.label}
-          isEn={isEn}
-          formatDisplayDate={formatDisplayDate}
-        />
-      )}
-
-      <div id="reminders-printable-container" className="space-y-5">
-        {/* PESTAÑA CALENDARIO MENSUAL */}
-        {activeTab === 'calendar' && (
-          <RemindersCalendar
-            onOpenAddModalWithDate={handleOpenAddModalWithDate}
-            onToggleReminder={handleAttemptToggle}
-            onSendWhatsApp={handleSendWhatsAppReminder}
-            onDeleteReminder={deleteReminder}
-            onQuickTemplate={addQuickTemplate}
+    <>
+      <PageSheet
+        title={title}
+        subtitle={subtitle}
+        band={
+          <Segmented
+            value={activeTab}
+            onChange={tab => { setActiveTab(tab); setOpenId(null); }}
+            label={isEn ? 'Sections' : 'Secciones'}
+            options={[
+              ['vaccines', isEn ? 'Vaccines' : 'Vacunas'],
+              ['bath', isEn ? 'Grooming' : 'Higiene'],
+              ['calendar', isEn ? 'Calendar' : 'Calendario']
+            ]}
           />
+        }
+      >
+        {activeTab === 'vaccines' && (
+          <div className="space-y-8">
+            <HealthPillars pillars={shieldPillars} isEn={isEn} formatDate={formatDisplayDate} onOpen={openReminder} onAdd={addPillar} />
+            <div className="grid gap-9 lg:grid-cols-2 lg:gap-12">
+              <div className="space-y-8">
+                <button type="button" onClick={() => openAdd('vaccine')} className={`${BTN} min-h-14! w-full`}>
+                  {isDemo ? (isEn ? 'Add my pet' : 'Registrar mi mascota') : (isEn ? 'Add a date' : 'Agregar fecha')}
+                </button>
+                {group(isEn ? 'Overdue' : 'Vencido', health.late, true)}
+                {group(isEn ? 'Coming up' : 'Próximo', health.next)}
+                {health.late.length + health.next.length === 0 && (
+                  <p className="text-base leading-relaxed text-stone-600 dark:text-stone-400">
+                    {isEn ? 'There is nothing pending. Add a date yourself or start from the usual list.' : 'No hay nada pendiente. Agrega una fecha o empieza por la lista de lo habitual.'}
+                  </p>
+                )}
+                {health.done.length > 0 && (
+                  <div>
+                    <button type="button" onClick={() => setShowDone(v => !v)} aria-expanded={showDone} className={LINK}>
+                      {showDone ? (isEn ? 'Hide what is done' : 'Ocultar lo ya hecho') : (isEn ? `See what is done (${health.done.length})` : `Ver lo ya hecho (${health.done.length})`)}
+                    </button>
+                    {showDone && group(isEn ? 'Done' : 'Ya hecho', health.done)}
+                  </div>
+                )}
+              </div>
+              <PreventiveProtocolGuide petType={pet.type} petAgeLabel={petAgeInfo.label} isEn={isEn} onAddQuickTemplate={addQuickTemplate} />
+            </div>
+          </div>
         )}
 
-        {/* PESTAÑA BAÑO & GROOMING */}
         {activeTab === 'bath' && (
           <BathTabSection
             pet={pet}
@@ -691,291 +543,67 @@ export const RemindersModule: React.FC = () => {
             lastBath={lastBath}
             daysSinceLastBath={daysSinceLastBath}
             nextBathReminder={nextBathReminder}
-            filteredBathReminders={filteredBathReminders}
-            sortedBathLogs={sortedBathLogs}
-            confirmDeleteId={confirmDeleteId}
-            setConfirmDeleteId={setConfirmDeleteId}
+            bathReminders={bathReminders}
+            bathLogs={sortedBathLogs}
+            openId={openId}
+            setOpenId={setOpenId}
+            actions={actions}
             formatDisplayDate={formatDisplayDate}
-            onOpenBathModal={() => setShowBathModal(true)}
+            onOpenBathModal={() => (isDemo ? askForPet() : setShowBathModal(true))}
             onAddQuickBathTemplate={addQuickBathTemplate}
-            onAttemptToggle={handleAttemptToggle}
-            onShareWhatsApp={handleSendWhatsAppReminder}
-            onDeleteReminder={deleteReminder}
             onDeleteBathLog={deleteBathLog}
           />
         )}
 
-        {/* PESTAÑA PRINCIPAL: VACUNAS & SALUD (1 COLUMNA LIMPIA SIN CALENDARIO DUPLICADO) */}
-        {activeTab === 'vaccines' && (
-          <div className="space-y-4">
-            <div className="bg-white dark:bg-[#161e19] border border-stone-900/10 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
-              {/* Barra unificada: título + alerta de vencidos + filtros + acceso a Calendario */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 border-b border-stone-900/8 dark:border-white/10">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h4 className="font-heading font-extrabold text-stone-900 dark:text-stone-100 text-sm sm:text-base">
-                    {isEn ? 'Upcoming Boosters & Milestones' : 'Próximos Refuerzos & Hitos'}
-                  </h4>
-                  {totalOverdue > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setFilter('pending')}
-                      className="inline-flex items-center gap-1 text-2xs font-bold px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200/80 dark:border-red-900/70 hover:bg-red-100 dark:hover:bg-red-950 transition-colors cursor-pointer"
-                    >
-                      <AlertTriangle className="w-3 h-3 shrink-0" />
-                      <span>
-                        {isEn
-                          ? `${totalOverdue} overdue · Filter`
-                          : `${totalOverdue} vencido${totalOverdue === 1 ? '' : 's'} · Ver`}
-                      </span>
-                    </button>
-                  )}
-                </div>
+        {activeTab === 'calendar' && (
+          <RemindersCalendar
+            reminders={effectiveReminders}
+            isEn={isEn}
+            isDemo={isDemo}
+            todayStr={todayStr}
+            formatDate={formatDisplayDate}
+            openId={openId}
+            setOpenId={setOpenId}
+            actions={actions}
+            onAddOnDate={handleOpenAddModalWithDate}
+          />
+        )}
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => setFilter('all')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                        filter === 'all'
-                          ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                          : 'text-stone-500 hover:text-stone-800 dark:text-stone-400'
-                      }`}
-                    >
-                      {isEn ? `All (${healthReminders.length})` : `Todos (${healthReminders.length})`}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFilter('pending')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                        filter === 'pending'
-                          ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                          : 'text-stone-500 hover:text-stone-800 dark:text-stone-400'
-                      }`}
-                    >
-                      {isEn
-                        ? `Pending (${pendingHealthCount})`
-                        : `Pendientes (${pendingHealthCount})`}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFilter('completed')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                        filter === 'completed'
-                          ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                          : 'text-stone-500 hover:text-stone-800 dark:text-stone-400'
-                      }`}
-                    >
-                      {isEn
-                        ? `Done (${healthReminders.filter(r => r.completed).length})`
-                        : `Listos (${healthReminders.filter(r => r.completed).length})`}
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('calendar')}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline px-1.5 py-1 cursor-pointer"
-                  >
-                    <CalendarDays className="w-3.5 h-3.5" />
-                    <span>{isEn ? 'View calendar' : 'Ver calendario'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {filteredHealthReminders.length === 0 ? (
-                <div className="py-8 text-center space-y-2.5">
-                  <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-5 h-5" />
-                  </div>
-                  <h4 className="font-heading font-extrabold text-stone-800 dark:text-stone-200 text-sm">
-                    {filter === 'all'
-                      ? (isEn ? 'No vaccines or boosters scheduled' : 'Sin vacunas ni refuerzos programados')
-                      : filter === 'pending'
-                      ? (isEn ? 'All caught up!' : '¡Todo al día!')
-                      : (isEn ? 'No completed records yet' : 'Aún no hay registros completados')}
-                  </h4>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
-                    {filter === 'pending'
-                      ? (isEn
-                          ? 'Only overdue reminders or those due within 2 days appear here. Future dates stay under "All" and in Calendar.'
-                          : 'Aquí solo aparecen los recordatorios vencidos o a 2 días de cumplirse. Las fechas lejanas siguen en "Todos" y en el Calendario.')
-                      : (isEn
-                          ? 'Use "+ New Reminder" or the suggested preventive plan below to schedule in 1 click.'
-                          : 'Usa "+ Crear Recordatorio" o el esquema preventivo sugerido abajo para agendar en 1 clic.')}
-                  </p>
-                </div>
-              ) : (
-                <div className="divide-y divide-stone-900/8 dark:divide-white/10">
-                  {filteredHealthReminders.map(rem => {
-                    const urgency = getUrgency(rem.dueDate, rem.completed, todayStr, isEn);
-                    const themeBadge = getReminderThemeBadge(rem, isEn);
-                    const isConfirming = confirmDeleteId === rem.id;
-
-                    return (
-                      <div
-                        key={rem.id}
-                        className={`py-3.5 first:pt-1 last:pb-1 transition-opacity space-y-2.5 ${
-                          rem.completed ? 'opacity-60' : ''
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-start gap-3 min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => handleAttemptToggle(rem)}
-                              className="mt-0.5 text-stone-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer transition-colors shrink-0"
-                              title={
-                                rem.completed
-                                  ? (isEn ? 'Mark as pending' : 'Marcar como pendiente')
-                                  : (isEn ? 'Mark as completed' : 'Marcar como completado')
-                              }
-                            >
-                              {rem.completed ? (
-                                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                              ) : (
-                                <Circle className="w-5 h-5" />
-                              )}
-                            </button>
-
-                            <div className="space-y-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className={`text-2xs font-extrabold uppercase px-2 py-0.5 rounded-md border ${themeBadge.cls}`}>
-                                  {themeBadge.label}
-                                </span>
-                                <h4 className={`font-heading font-bold text-stone-900 dark:text-stone-100 text-sm leading-tight ${rem.completed ? 'line-through text-stone-400 dark:text-stone-500' : ''}`}>
-                                  {rem.name}
-                                </h4>
-                              </div>
-
-                              {(rem.dosage || rem.notes) && (
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500 dark:text-stone-400">
-                                  {rem.dosage && (
-                                    <span className="flex items-center gap-1 text-stone-700 dark:text-stone-300 font-medium">
-                                      <Pill className="w-3.5 h-3.5 text-stone-400" /> {rem.dosage}
-                                    </span>
-                                  )}
-                                  {rem.notes && (
-                                    <span className="text-stone-500 dark:text-stone-400 italic text-2xs">
-                                      • {rem.notes}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          <span className={`text-2xs font-bold px-2.5 py-1 rounded-lg border shrink-0 ${urgency.color}`}>
-                            {urgency.label}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 pl-8">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-stone-500 dark:text-stone-400 font-tabular">
-                            <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                            {formatDisplayDate(rem.dueDate)}
-                          </span>
-
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleSendWhatsAppReminder(rem)}
-                              className="bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
-                              title={isEn ? 'Send clinical reminder via WhatsApp' : 'Enviar recordatorio clínico por WhatsApp'}
-                            >
-                              <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                              <span>WhatsApp</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => exportToCalendar(rem)}
-                              className="px-2.5 py-1 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
-                              title={isEn ? 'Open directly in Google Calendar (no file download)' : 'Abrir directo en Google Calendar (sin descargar archivo)'}
-                            >
-                              <Calendar className="w-3.5 h-3.5 text-stone-500" />
-                              <span className="hidden sm:inline">Google Calendar</span>
-                            </button>
-
-                            {isConfirming ? (
-                              <div className="flex items-center gap-1 bg-red-50 dark:bg-red-950/60 px-2 py-1 rounded-lg border border-red-200 dark:border-red-900">
-                                <span className="text-2xs font-bold text-red-700 dark:text-red-300">{isEn ? 'Delete?' : '¿Borrar?'}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    deleteReminder(rem.id);
-                                    setConfirmDeleteId(null);
-                                  }}
-                                  className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded-md text-2xs font-bold cursor-pointer"
-                                >
-                                  {isEn ? 'Yes' : 'Sí'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(null)}
-                                  className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-md text-2xs font-bold cursor-pointer"
-                                >
-                                  No
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(rem.id)}
-                                className="text-stone-400 hover:text-red-600 dark:hover:text-red-400 p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
-                                title={isEn ? 'Delete this reminder' : 'Eliminar este recordatorio'}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+        {effectiveReminders.length > 0 && (
+          <div className="mt-9 border-t border-stone-900/10 dark:border-white/10 pt-4 no-print">
+            <div className="flex flex-wrap gap-x-6">
+              {effectiveReminders.some(r => !r.completed) && (
+                <>
+                  <button type="button" onClick={exportAllToCalendar} className={LINK}>{isEn ? 'Send all to my calendar' : 'Pasar todo a mi calendario'}</button>
+                  <button type="button" onClick={() => setShowSyncInfo(v => !v)} aria-expanded={showSyncInfo} className={LINK}>{isEn ? 'How does it work?' : '¿Cómo funciona?'}</button>
+                </>
               )}
-
-              {healthReminders.length > 0 && (
-                <div className="pt-2 border-t border-stone-900/8 dark:border-white/10 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setShowClearAllModal(true)}
-                    className="text-2xs font-bold text-stone-400 hover:text-red-600 transition-colors flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>{isEn ? 'Clear reminder list' : 'Vaciar lista de recordatorios'}</span>
-                  </button>
-                </div>
-              )}
+              {!isDemo && <button type="button" onClick={() => setShowClearAllModal(true)} className={LINK}>{isEn ? 'Clear the list' : 'Vaciar la lista'}</button>}
             </div>
-
-            {/* ESQUEMA PREVENTIVO SUGERIDO (revelación progresiva: colapsado si ya hay recordatorios) */}
-            <PreventiveProtocolGuide
-              petType={pet.type}
-              petAgeLabel={petAgeInfo.label}
-              isEn={isEn}
-              defaultOpen={healthReminders.length === 0}
-              onAddQuickTemplate={addQuickTemplate}
-            />
+            {showSyncInfo && (
+              <div className="mt-2 max-w-2xl space-y-2 text-base leading-relaxed text-stone-700 dark:text-stone-300">
+                <p>
+                  {isEn
+                    ? 'All at once: a calendar file (.ics) is downloaded. Open it and confirm in Google, Apple or Outlook Calendar.'
+                    : 'Todo de una vez: se descarga un archivo de calendario (.ics). Ábrelo y confírmalo en el calendario de Google, Apple u Outlook.'}
+                </p>
+                <p>
+                  {isEn
+                    ? 'One by one: open a date in the list, tap “Google Calendar” and save.'
+                    : 'Uno por uno: abre una fecha de la lista, toca “Google Calendar” y guarda.'}
+                </p>
+              </div>
+            )}
           </div>
         )}
-      </div>
 
-      {/* AVISO COMPACTO DE SEGURIDAD MÉDICA */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-red-200/90 dark:border-red-900/50 shadow-2xs flex items-start gap-3 no-print">
-        <div className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 shrink-0 mt-0.5">
-          <Info className="w-4 h-4" />
-        </div>
-        <div className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-          <strong className="font-bold text-stone-900 dark:text-stone-100">
-            {isEn ? 'Preventive Clinical Note:' : 'Nota Clínica Preventiva:'}
-          </strong>{' '}
+        <p className="mt-6 border-l-2 border-[#c0281f] dark:border-[#ffb4ac] pl-4 text-base leading-relaxed text-stone-700 dark:text-stone-300">
+          <strong className="text-stone-900 dark:text-stone-100">{isEn ? 'Preventive Clinical Note:' : 'Nota Clínica Preventiva:'}</strong>{' '}
           {isEn
             ? `This schedule is a companion guide. Never medicate or vaccinate ${pet.name} without a prescription from a licensed veterinarian.`
             : `Este cronograma es una guía de acompañamiento. Nunca mediques ni vacunes a ${pet.name} sin prescripción de un médico veterinario colegiado.`}
-        </div>
-      </div>
+        </p>
+      </PageSheet>
 
       <ReminderModals
         petName={pet.name}
@@ -1005,6 +633,6 @@ export const RemindersModule: React.FC = () => {
         setCompletingReminderState={setCompletingReminderState}
         onConfirmCompleteReminder={confirmCompleteReminder}
       />
-    </div>
+    </>
   );
 };

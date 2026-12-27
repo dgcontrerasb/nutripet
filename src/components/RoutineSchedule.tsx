@@ -1,17 +1,15 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  Download, Plus, Trash2, Heart, Edit3, Check, X, RotateCcw,
-  Sparkles, Droplets, ShieldAlert, BookOpen
-} from 'lucide-react';
 import { PetProfile, CalculationResult } from '../types';
 import { DEMO_ROUTINES } from '../data/demoPet';
-import { sortByTime } from '../utils/todayMeals';
+import { formatMealTime, sortByTime, toMinutes } from '../utils/todayMeals';
 import { getMealPlan } from '../utils/mealPlan';
 import { useLanguage } from '../context/LanguageContext';
+import { FoodPicture } from './FoodPicture';
+import { PageSheet } from './PageSheet';
+import { BTN, BTN_LINE, DeleteButton, Dialog, Field, H2, INPUT, LINK, LIST } from './salud/ui';
 import {
   formatPortion,
   formatWaterRange,
-  formatWeight,
 } from '../utils/units';
 
 interface RoutineScheduleProps {
@@ -26,6 +24,31 @@ interface RoutineItem {
   notes: string;
   type: 'food' | 'walk' | 'water' | 'care';
 }
+
+/** Hora guardada ("07:30 PM") a la del selector ("19:30"), y al revés. */
+const toInputTime = (time: string): string => {
+  const minutes = toMinutes(time);
+  return minutes === null ? '' : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+};
+
+const toSavedTime = (value: string, isEn: boolean): string => {
+  const minutes = toMinutes(value);
+  if (minutes === null) return isEn ? 'Flexible time' : 'Hora libre';
+  const hour = Math.floor(minutes / 60);
+  return `${String(hour % 12 || 12).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+};
+
+const routinePicture = (item: RoutineItem, natural: boolean): string => {
+  if (item.type === 'food') return natural || /natural\)/i.test(item.activity) ? 'plato_natural' : 'plato_croquetas';
+  if (item.type === 'walk') return 'correa';
+  if (item.type === 'water') return 'agua';
+  const text = item.activity.toLowerCase();
+  if (/jueg|jugar|play|estimul/.test(text)) return 'pelota';
+  if (/dormir|siesta|descans|sleep|nap|\brest\b/.test(text)) return 'cama';
+  if (/medic|pastilla|pill/.test(text)) return 'pastillas';
+  if (/baño|bath/.test(text)) return 'champu';
+  return 'cepillo';
+};
 
 const escapeHtml = (str: string) => {
   return str
@@ -323,13 +346,9 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
     }
   }, [routines, profile.id, isDemo]);
 
-  const [newTime, setNewTime] = useState<string>('');
-  const [newActivity, setNewActivity] = useState<string>('');
-  const [newNotes, setNewNotes] = useState<string>('');
-  const [newType, setNewType] = useState<'food' | 'walk' | 'water' | 'care'>('care');
-  const [showAddForm, setShowAddForm] = useState<boolean>(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  /** Hábito abierto en la ventana; con id vacío es uno nuevo. */
   const [editingItem, setEditingItem] = useState<RoutineItem | null>(null);
+  const [askReset, setAskReset] = useState(false);
 
   // Posición de cada comida en el día, para darle la cantidad que le toca
   const portionById = useMemo(
@@ -343,6 +362,9 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
 
   const scheduledMeals = routines.filter(r => r.type === 'food').length;
   const editingPortion = (editingItem && portionById.get(editingItem.id)) ?? portionAt(scheduledMeals);
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nextId = routines.find(r => (toMinutes(r.time) ?? -1) >= nowMinutes)?.id;
   const missingMeals = getExtraMeals()
     .filter(meal => !routines.some(r => r.id === meal.id))
     .slice(0, Math.max(0, result.mealsPerDay - scheduledMeals));
@@ -371,7 +393,6 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
   };
 
   const handleStartEdit = (item: RoutineItem) => {
-    setConfirmDeleteId(null);
     let preparedItem = { ...item };
     if (preparedItem.type === 'food' && FOOD_PORTION.test(preparedItem.activity)) {
       preparedItem.activity = withPortion(preparedItem.activity, portionById.get(item.id) ?? portionAt(0));
@@ -379,30 +400,16 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
     setEditingItem(preparedItem);
   };
 
-  const handleAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newActivity.trim()) return;
-
-    const newItem: RoutineItem = {
-      id: Date.now().toString(),
-      time: newTime.trim() || (isEn ? 'Flexible time' : 'Hora libre'),
-      activity: newActivity.trim(),
-      notes: newNotes.trim() || (isEn ? 'Daily habit' : 'Hábito diario'),
-      type: newType,
-    };
-
-    setRoutines(prev => [...prev, newItem]);
-    setNewTime('');
-    setNewActivity('');
-    setNewNotes('');
-    setNewType('care');
-    setShowAddForm(false);
-  };
-
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem || !editingItem.activity.trim()) return;
-    setRoutines(prev => prev.map((r) => (r.id === editingItem.id ? editingItem : r)));
+    const item = {
+      ...editingItem,
+      time: editingItem.time || (isEn ? 'Flexible time' : 'Hora libre'),
+      activity: editingItem.activity.trim(),
+      notes: editingItem.notes.trim()
+    };
+    setRoutines(prev => sortByTime(item.id ? prev.map(r => (r.id === item.id ? item : r)) : [...prev, { ...item, id: Date.now().toString() }]));
     setEditingItem(null);
   };
 
@@ -438,7 +445,7 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
       care: '✨',
     };
 
-    const rowsHtml = routines.map((r) => `
+    const rowsHtml = sortByTime(routines).map((r) => `
       <tr style="border-bottom: 1px solid #e7e5e4;">
         <td style="padding: 10px 8px; font-weight: bold; color: #1c1917; font-size: 13px;">${escapeHtml(r.time)}</td>
         <td style="padding: 10px 8px;">
@@ -519,608 +526,252 @@ export const RoutineSchedule: React.FC<RoutineScheduleProps> = ({ profile, resul
     printWindow.document.close();
   };
 
+  const meals = isEn
+    ? `${result.mealsPerDay} ${result.mealsPerDay === 1 ? 'meal' : 'meals'} of ${mealPortionStr}`
+    : `${result.mealsPerDay} ${result.mealsPerDay === 1 ? 'comida' : 'comidas'} de ${mealPortionStr}`;
+  const facts: Array<[string, React.ReactNode, React.ReactNode]> = [
+    [
+      diet === 'kibble' ? 'plato_croquetas' : 'plato_natural',
+      <>{mealPortionStr}<span className="block text-sm font-normal text-stone-600 dark:text-stone-400">{isEn ? `per meal, ${result.mealsPerDay} a day` : `por comida, ${result.mealsPerDay} al día`}</span></>,
+      isEn
+        ? `Splitting daily food into ${result.mealsPerDay} meals prevents glucose spikes and reduces gut fermentation in ${petName}.`
+        : `Dividir el alimento en ${result.mealsPerDay} tomas previene picos de glucosa y reduce la fermentación intestinal en ${petName}.`
+    ],
+    [
+      'agua',
+      <>{waterRange.text} {waterRange.unit}<span className="block text-sm font-normal text-stone-600 dark:text-stone-400">{isEn ? 'of water a day' : 'de agua al día'}</span></>,
+      isEn ? 'About 1 fl oz per pound of body weight.' : 'Unos 50 a 60 ml por cada kilo de peso.'
+    ]
+  ];
+  const guides: Array<{ picture: string; title: string; points: Array<[string, string]> }> = [
+    {
+      picture: 'cama',
+      title: isEn ? 'Golden rule: digestive rest' : 'Regla de oro: reposo digestivo',
+      points: isEn
+        ? [
+            ['Pre-meal pause:', 'Rest 30 min before feeding.'],
+            ['Post-meal rest:', 'Avoid jumping or running for 60-90 min to prevent gastric bloat (GDV).'],
+            ['Gastric emptying:', 'Dry kibble takes 8 to 10 hours to digest completely.']
+          ]
+        : [
+            ['Sin ejercicio previo:', 'Reposar 30 min antes de comer.'],
+            ['Reposo posterior:', 'Evitar saltos o carreras 60-90 min tras comer para prevenir dilatación gástrica.'],
+            ['Vaciado fisiológico:', 'El pienso seco tarda entre 8 y 10 horas en digerirse.']
+          ]
+    },
+    {
+      picture: 'cepillo',
+      title: isEn ? 'Hygiene and coat' : 'Higiene y manto',
+      points: isEn
+        ? [
+            ['Regular brushing:', '2 to 3 times/week to aerate skin and remove loose fur.'],
+            ['Bath frequency:', 'Every 3 to 5 weeks with pH-balanced pet shampoo.'],
+            ['Dates:', 'log them in Vaccines, under Grooming.']
+          ]
+        : [
+            ['Cepillado regular:', '2 a 3 veces/semana para oxigenar su piel.'],
+            ['Frecuencia de baño:', 'Cada 3 a 5 semanas con champú específico.'],
+            ['Las fechas:', 'anótalas en Vacunas, dentro de Higiene.']
+          ]
+    }
+  ];
+
   return (
-    <div className="w-full">
-      {/* Encabezado exclusivo para impresión */}
-      <div className="hidden print:block pb-3 mb-3 border-b-2 border-stone-800">
-        <h1 className="text-xl font-black text-black">
-          {isEn ? 'NutriPet • Daily Routine & Feeding Schedule' : 'NutriPet • Horario de Rutina y Alimentación'}
-        </h1>
-        <p className="text-xs text-stone-700 mt-1">
-          {isEn ? (
-            <>
-              Pet: <strong>{petName}</strong> ({profile.type === 'dog' ? 'Dog' : 'Cat'} - {formatWeight(profile.weightKg, lang)}) | Recommended portion: <strong>{mealPortionStr}</strong> per meal ({result.mealsPerDay} meals/day) | Water goal: <strong>{waterTargetStr}</strong>
-            </>
-          ) : (
-            <>
-              Mascota: <strong>{petName}</strong> ({profile.type === 'dog' ? 'Perro' : 'Gato'} - {formatWeight(profile.weightKg, lang)}) | Ración recomendada: <strong>{mealPortionStr}</strong> por toma ({result.mealsPerDay} tomas/día) | Meta de agua: <strong>{waterTargetStr}</strong>
-            </>
-          )}
-        </p>
-      </div>
-
-      {/* Cabecera editorial abierta + barra de acciones */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-stone-900/10 dark:border-white/10 print:hidden">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-2xs font-mono uppercase tracking-[0.14em] text-[#143826] dark:text-emerald-400 font-bold mb-1">
-            <span>🗓️</span>
-            <span>{isEn ? 'Daily Habit Planner' : 'Organizador de Rutina'}</span>
-            <span className="text-stone-300 dark:text-stone-700">·</span>
-            <span className="text-stone-500 dark:text-stone-400">
-              {isEn ? `${routines.length} events` : `${routines.length} eventos`}
-            </span>
-          </div>
-          <h3 className="font-heading font-black text-stone-900 dark:text-stone-100 text-xl sm:text-2xl tracking-tight leading-tight">
-            {isEn ? `${petName}’s Daily Schedule` : `Rutina diaria de ${petName}`}
-          </h3>
-          <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">
-            {isEn
-              ? `Meals (${mealPortionStr}, ${result.mealsPerDay} a day), walks, hydration & care.`
-              : `Tomas de comida (${mealPortionStr}, ${result.mealsPerDay} al día), paseos, agua y cuidados.`}
-          </p>
-        </div>
-
-        {/* Trío de Botones alineados */}
-        <div className="grid grid-cols-3 sm:flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleDownloadPdf}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 text-xs font-bold transition-all cursor-pointer active:scale-95"
-            title={isEn ? 'Download schedule as PDF' : 'Descargar horario en PDF'}
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>PDF</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleResetToSuggested}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold transition-all cursor-pointer active:scale-95"
-            title={isEn ? 'Reset to suggested schedule' : 'Restablecer sugerido'}
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
-            <span>{isEn ? 'Reset' : 'Restablecer'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white text-xs font-bold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{showAddForm ? (isEn ? 'Close' : 'Cerrar') : (isEn ? 'Add' : 'Añadir')}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Layout editorial abierto en 2 columnas sin cajas contenedoras pesadas */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-
-        {/* Columna Izquierda: Cronograma */}
-        <div className="xl:col-span-7 space-y-4">
-
-          {/* Formulario para agregar nuevo hábito */}
-          {showAddForm && (
-            <form onSubmit={handleAdd} className="bg-stone-50 dark:bg-stone-800/60 p-3 sm:p-4 rounded-xl border border-stone-200 dark:border-stone-700 space-y-2.5 no-print animate-fade-in print:hidden">
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                <div>
-                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
-                    {isEn ? 'Category' : 'Categoría'}
-                  </label>
-                  <select
-                    value={newType}
-                    onChange={(e) => setNewType(e.target.value as any)}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-                  >
-                    <option value="food">{isEn ? '🥣 Meal' : '🥣 Comida'}</option>
-                    <option value="walk">{isEn ? '🦮 Walk / Exercise' : '🦮 Paseo / Ejercicio'}</option>
-                    <option value="water">{isEn ? '💧 Water / Hydration' : '💧 Agua / Hidratación'}</option>
-                    <option value="care">{isEn ? '✨ Care / Treat' : '✨ Cuidado / Premio'}</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
-                    {isEn ? 'Time' : 'Hora'}
-                  </label>
-                  <input
-                    type="text"
-                    value={newTime}
-                    onChange={(e) => setNewTime(e.target.value)}
-                    placeholder={isEn ? 'e.g. 04:00 PM' : 'ej. 04:00 PM'}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold focus:outline-hidden focus:ring-1 focus:ring-emerald-500 placeholder:text-stone-400"
-                  />
-                </div>
-                <div>
-                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
-                    {isEn ? 'Activity or Meal *' : 'Actividad o Toma *'}
-                  </label>
-                  <input
-                    type="text"
-                    value={newActivity}
-                    onChange={(e) => setNewActivity(e.target.value)}
-                    placeholder={isEn ? 'e.g. Brushing or meal' : 'ej. Cepillado o comida'}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold focus:outline-hidden focus:ring-1 focus:ring-emerald-500 placeholder:text-stone-400"
-                    required
-                  />
-                  {newType === 'food' && (
-                    <div className="mt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNewActivity(withPortion(newActivity.trim() || (isEn ? 'Meal' : 'Comida'), portionAt(scheduledMeals)));
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-2xs font-bold cursor-pointer"
-                      >
-                        <Sparkles className="w-3 h-3 text-emerald-600" />
-                        <span>{isEn ? `Insert ${portionAt(scheduledMeals)}` : `Insertar ${portionAt(scheduledMeals)}`}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
-                    {isEn ? 'Short notes' : 'Notas breves'}
-                  </label>
-                  <input
-                    type="text"
-                    value={newNotes}
-                    onChange={(e) => setNewNotes(e.target.value)}
-                    placeholder={isEn ? 'e.g. 15 minutes' : 'ej. 15 minutos'}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-medium focus:outline-hidden focus:ring-1 focus:ring-emerald-500 placeholder:text-stone-400"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowAddForm(false)}
-                  className="px-2.5 py-1 rounded-xl text-stone-500 hover:bg-stone-200 dark:hover:bg-stone-700 text-xs font-semibold cursor-pointer"
-                >
-                  {isEn ? 'Cancel' : 'Cancelar'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-3 py-1 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white text-xs font-bold cursor-pointer shadow-3xs active:scale-95"
-                >
-                  {isEn ? 'Save habit' : 'Guardar hábito'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* Modal / Formulario para editar rutina existente */}
-          {editingItem && (
-            <form onSubmit={handleSaveEdit} className="bg-stone-50 dark:bg-stone-800/60 p-3 sm:p-4 rounded-xl border border-stone-200 dark:border-stone-700 space-y-2.5 no-print animate-fade-in shadow-xs print:hidden">
-              <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-700 pb-1.5">
-                <span className="text-xs font-black text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-                  <Edit3 className="w-3.5 h-3.5 text-emerald-600" />
-                  {isEn ? 'Edit Routine Habit' : 'Editar Hábito de Rutina'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setEditingItem(null)}
-                  className="text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 p-1 rounded-lg cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                <div>
-                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
-                    {isEn ? 'Category' : 'Categoría'}
-                  </label>
-                  <select
-                    value={editingItem.type}
-                    onChange={(e) => setEditingItem({ ...editingItem, type: e.target.value as any })}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-                  >
-                    <option value="food">{isEn ? '🥣 Meal' : '🥣 Comida'}</option>
-                    <option value="walk">{isEn ? '🦮 Walk / Exercise' : '🦮 Paseo / Ejercicio'}</option>
-                    <option value="water">{isEn ? '💧 Water / Hydration' : '💧 Agua / Hidratación'}</option>
-                    <option value="care">{isEn ? '✨ Care / Treat' : '✨ Cuidado / Premio'}</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
-                    {isEn ? 'Time' : 'Hora'}
-                  </label>
-                  <input
-                    type="text"
-                    value={editingItem.time}
-                    onChange={(e) => setEditingItem({ ...editingItem, time: e.target.value })}
-                    placeholder={isEn ? 'e.g. 08:00 AM' : 'ej. 08:00 AM'}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold focus:outline-hidden focus:ring-1 focus:ring-emerald-500 placeholder:text-stone-400"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
-                    {isEn ? 'Activity or Meal *' : 'Actividad o Toma *'}
-                  </label>
-                  <input
-                    type="text"
-                    value={editingItem.activity}
-                    onChange={(e) => setEditingItem({ ...editingItem, activity: e.target.value })}
-                    placeholder={isEn ? `e.g. Breakfast (${portionAt(0)})` : `ej. Desayuno (${portionAt(0)})`}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-bold focus:outline-hidden focus:ring-1 focus:ring-emerald-500 placeholder:text-stone-400"
-                    required
-                  />
-                  {editingItem.type === 'food' && (
-                    <div className="mt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingItem({
-                            ...editingItem,
-                            activity: withPortion(editingItem.activity.trim() || (isEn ? 'Meal' : 'Comida'), editingPortion)
-                          });
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-2xs font-bold cursor-pointer"
-                      >
-                        <Sparkles className="w-3 h-3 text-emerald-600" />
-                        <span>{isEn ? `Insert ${editingPortion}` : `Insertar ${editingPortion}`}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label className="text-2xs font-bold text-stone-600 dark:text-stone-300 block mb-1">
-                    {isEn ? 'Short notes' : 'Notas breves'}
-                  </label>
-                  <input
-                    type="text"
-                    value={editingItem.notes}
-                    onChange={(e) => setEditingItem({ ...editingItem, notes: e.target.value })}
-                    placeholder={isEn ? 'e.g. With warm water' : 'ej. Con agua tibia'}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 font-medium focus:outline-hidden focus:ring-1 focus:ring-emerald-500 placeholder:text-stone-400"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setEditingItem(null)}
-                  className="px-2.5 py-1 rounded-xl text-stone-600 dark:text-stone-300 text-xs font-semibold cursor-pointer"
-                >
-                  {isEn ? 'Cancel' : 'Cancelar'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-3.5 py-1 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white text-xs font-bold cursor-pointer shadow-3xs active:scale-95 flex items-center gap-1"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Save' : 'Guardar'}</span>
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* La ración por toma supone un número de comidas: avisar si el horario tiene otro */}
-          {!isDemo && scheduledMeals !== result.mealsPerDay && (
-            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 rounded-xl p-3 text-xs print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <p className="text-amber-900 dark:text-amber-200 leading-snug font-medium">
-                {isEn
-                  ? `This schedule has ${scheduledMeals} ${scheduledMeals === 1 ? 'meal' : 'meals'}, but ${petName}’s portion is split into ${result.mealsPerDay} meals of ${mealPortionStr}.`
-                  : `Este horario tiene ${scheduledMeals} ${scheduledMeals === 1 ? 'comida' : 'comidas'}, pero la ración de ${petName} se divide en ${result.mealsPerDay} de ${mealPortionStr}.`}
-                {scheduledMeals > result.mealsPerDay && (isEn ? ' Remove the extra ones.' : ' Quita las que sobran.')}
-              </p>
-              {missingMeals.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setRoutines(prev => sortByTime([...prev, ...missingMeals]))}
-                  className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 font-bold text-xs active:scale-95 transition-all cursor-pointer shrink-0"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Add missing meals' : 'Agregar las que faltan'}</span>
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Banner de alerta de gramaje desactualizado */}
-          {hasOutdatedFoodGrams && (
-            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 rounded-xl p-3 text-xs shadow-3xs animate-fade-in print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-start sm:items-center gap-2">
-                <span className="text-sm shrink-0">⚠️</span>
-                <p className="text-amber-900 dark:text-amber-200 leading-snug font-medium text-2xs sm:text-xs">
-                  {isEn ? (
-                    <>Meal portions are outdated (calculated: <strong className="font-extrabold text-amber-950 dark:text-amber-100">{mealPortionStr}</strong> per meal).</>
-                  ) : (
-                    <>Comidas con gramaje desactualizado (calculado: <strong className="font-extrabold text-amber-950 dark:text-amber-100">{mealPortionStr}</strong> por toma).</>
-                  )}
+    <>
+      <PageSheet
+        title={isEn ? `${petName}’s routine` : `Rutina de ${petName}`}
+        subtitle={isDemo ? (isEn ? `Example. ${meals}` : `Ejemplo. ${meals}`) : meals}
+      >
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-14">
+          <div>
+            {/* La ración por toma supone un número de comidas: avisar si el horario tiene otro */}
+            {!isDemo && scheduledMeals !== result.mealsPerDay && (
+              <div className="mb-5 border-l-2 border-stone-900 dark:border-stone-100 pl-4">
+                <p className="text-base leading-relaxed text-stone-800 dark:text-stone-200">
+                  {isEn
+                    ? `This schedule has ${scheduledMeals} ${scheduledMeals === 1 ? 'meal' : 'meals'}, but ${petName}’s portion is split into ${result.mealsPerDay} meals of ${mealPortionStr}.`
+                    : `Este horario tiene ${scheduledMeals} ${scheduledMeals === 1 ? 'comida' : 'comidas'}, pero la ración de ${petName} se divide en ${result.mealsPerDay} de ${mealPortionStr}.`}
+                  {scheduledMeals > result.mealsPerDay && (isEn ? ' Remove the extra ones.' : ' Quita las que sobran.')}
                 </p>
+                {missingMeals.length > 0 && (
+                  <button type="button" onClick={() => setRoutines(prev => sortByTime([...prev, ...missingMeals]))} className={`${BTN_LINE} mt-3`}>
+                    {isEn ? 'Add missing meals' : 'Agregar las que faltan'}
+                  </button>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={handleUpdateAllFoodGrams}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-2xs shadow-3xs active:scale-95 transition-all cursor-pointer shrink-0"
-              >
-                <Sparkles className="w-3 h-3" />
-                <span>{isEn ? `Update to ${mealPortionStr}` : `Actualizar a ${mealPortionStr}`}</span>
-              </button>
-            </div>
-          )}
+            )}
 
-          {/* Lista cronológica editorial con medallones visuales */}
-          <div id="routine-schedule-events-box" className="divide-y divide-stone-900/8 dark:divide-white/10">
-            {routines.map((item, index) => {
-              const typeMeta: Record<RoutineItem['type'], { icon: string; badgeBg: string; timeClass: string }> = {
-                food: {
-                  icon: '🥣',
-                  badgeBg: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/70 dark:border-emerald-800/60',
-                  timeClass: 'bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300',
-                },
-                walk: {
-                  icon: '🦮',
-                  badgeBg: 'bg-amber-50 dark:bg-amber-950/60 border-amber-200/70 dark:border-amber-800/60',
-                  timeClass: 'bg-amber-50/90 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300',
-                },
-                water: {
-                  icon: '💧',
-                  badgeBg: 'bg-sky-50 dark:bg-sky-950/60 border-sky-200/70 dark:border-sky-800/60',
-                  timeClass: 'bg-sky-50/90 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300',
-                },
-                care: {
-                  icon: '✨',
-                  badgeBg: 'bg-violet-50 dark:bg-violet-950/60 border-violet-200/70 dark:border-violet-800/60',
-                  timeClass: 'bg-violet-50/90 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300',
-                },
-              };
-              const meta = typeMeta[item.type] || typeMeta.care;
+            {hasOutdatedFoodGrams && (
+              <div className="mb-5 border-l-2 border-stone-900 dark:border-stone-100 pl-4">
+                <p className="text-base leading-relaxed text-stone-800 dark:text-stone-200">
+                  {isEn ? `The amounts below are old. Now it is ${mealPortionStr} per meal.` : `Las cantidades de abajo son viejas. Ahora son ${mealPortionStr} por comida.`}
+                </p>
+                <button type="button" onClick={handleUpdateAllFoodGrams} className={`${BTN_LINE} mt-3`}>
+                  {isEn ? `Update to ${mealPortionStr}` : `Actualizar a ${mealPortionStr}`}
+                </button>
+              </div>
+            )}
 
-              const isEditingThis = editingItem?.id === item.id;
-
-              return (
-                <div
-                  key={item.id}
-                  id={index === 0 ? "first-routine-event-card" : undefined}
-                  className={`flex items-center justify-between py-3.5 px-2.5 -mx-2.5 rounded-xl transition-colors print:border-b print:border-stone-300 print:bg-white print:text-black print:p-2 print:mx-0 ${
-                    isEditingThis
-                      ? 'bg-emerald-50/60 dark:bg-emerald-950/30'
-                      : 'hover:bg-stone-100/70 dark:hover:bg-white/[0.03]'
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5 min-w-0 pr-2">
-                    <span
-                      className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg shrink-0 print:w-7 print:h-7 print:text-base print:border-none print:bg-transparent ${meta.badgeBg}`}
-                      aria-hidden="true"
-                    >
-                      {meta.icon}
+            <ol id="routine-schedule-events-box" className={LIST}>
+              {routines.map((item, index) => (
+                <li key={item.id} id={index === 0 ? 'first-routine-event-card' : undefined}>
+                  <button type="button" onClick={() => handleStartEdit(item)} className="flex w-full items-center gap-3 py-3 text-left cursor-pointer sm:gap-5">
+                    <FoodPicture foodId={routinePicture(item, diet === 'barf')} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-stone-600 dark:text-stone-400">
+                        {formatMealTime(item.time, isEn)}
+                        {item.id === nextId && <span className="text-[#1f7a4d] dark:text-[#7fd3a6]">{isEn ? 'Up next' : 'Lo que sigue'}</span>}
+                      </span>
+                      <span className="block font-heading text-lg font-extrabold leading-snug text-stone-900 dark:text-stone-100 break-words">{item.activity}</span>
+                      {item.notes && <span className="mt-0.5 block text-sm leading-snug text-stone-600 dark:text-stone-400 break-words">{item.notes}</span>}
                     </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-2xs font-tabular font-extrabold px-2 py-0.5 rounded-md shrink-0 print:bg-transparent print:px-0 print:text-black ${meta.timeClass}`}>
-                          {item.time}
-                        </span>
-                        <span className="text-sm font-bold text-stone-900 dark:text-stone-100 break-words">
-                          {item.activity}
-                        </span>
-                      </div>
-                      {item.notes && (
-                        <p className="text-xs text-stone-500 dark:text-stone-400 break-words mt-0.5">
-                          {item.notes}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                    <span className="shrink-0 self-center text-sm font-bold text-stone-800 dark:text-stone-200 underline underline-offset-4 decoration-stone-400">{isEn ? 'Edit' : 'Editar'}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
 
-                  <div className="flex items-center gap-1 shrink-0 print:hidden">
-                    <button
-                      type="button"
-                      onClick={() => handleStartEdit(item)}
-                      title={isEn ? 'Edit habit' : 'Editar hábito'}
-                      className="w-8 h-8 rounded-lg text-stone-400 hover:text-amber-700 dark:text-stone-400 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-
-                    {confirmDeleteId === item.id ? (
-                      <div className="flex items-center gap-1 bg-rose-50 dark:bg-rose-950/80 p-0.5 rounded-lg border border-rose-200 dark:border-rose-800 animate-in fade-in">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleDelete(item.id);
-                            setConfirmDeleteId(null);
-                          }}
-                          className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-2xs font-bold cursor-pointer"
-                        >
-                          {isEn ? 'Yes' : 'Sí'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 rounded text-2xs font-bold cursor-pointer"
-                        >
-                          No
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingItem(null);
-                          setConfirmDeleteId(item.id);
-                        }}
-                        title={isEn ? 'Delete habit' : 'Eliminar hábito'}
-                        className="w-8 h-8 rounded-lg text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Consejo al pie de la lista */}
-          <div className="pt-3 border-t border-stone-900/8 dark:border-white/10 flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 print:border-stone-400 print:text-black">
-            <Heart className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 print:text-black" />
-            <span className="leading-snug">
+            <button type="button" onClick={() => setEditingItem({ id: '', time: '', activity: '', notes: '', type: 'care' })} className={`${BTN} mt-5 min-h-14! w-full`}>
+              {isEn ? 'Add to the routine' : 'Agregar a la rutina'}
+            </button>
+            <div className="mt-2 flex flex-wrap items-center gap-x-6">
+              <button type="button" onClick={handleDownloadPdf} className={LINK}>{isEn ? 'Print or save as PDF' : 'Imprimir o guardar en PDF'}</button>
+              <button type="button" onClick={() => setAskReset(true)} className={LINK}>{isEn ? 'Back to the suggested one' : 'Volver a la sugerida'}</button>
+            </div>
+            <p className="mt-4 text-base leading-relaxed text-stone-600 dark:text-stone-400">
               {isEn
                 ? 'Dogs and cats feel much calmer and more secure when their meal and walk times stay consistent.'
                 : 'Los perros y gatos se sienten mucho más seguros y tranquilos cuando sus horarios de paseo y comida son estables.'}
-            </span>
+            </p>
           </div>
 
-        </div>
-
-        {/* Columna Derecha: Guía Clínica Editorial (sin cajas pastel apiladas) */}
-        <aside className="xl:col-span-5 xl:border-l xl:border-stone-900/10 dark:xl:border-white/10 xl:pl-7 divide-y divide-stone-900/8 dark:divide-white/10 print:hidden">
-
-          {/* Cabecera del rail clínico */}
-          <div className="flex items-center justify-between pb-4">
-            <h4 className="font-heading font-black text-xs uppercase tracking-[0.12em] text-stone-700 dark:text-stone-200 flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              {isEn ? 'Clinical Guide & Pacing' : 'Guía Clínica & Pautas'}
-            </h4>
-            <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">
-              FEDIAF / NRC
-            </span>
-          </div>
-
-          {/* Bloque 1: Dosificación & Hidratación (números abiertos con medallones) */}
-          <div className="py-5 space-y-3">
+          <aside className="space-y-8">
             <div className="grid grid-cols-2 gap-4">
-              <div className="flex items-start gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center text-base shrink-0" aria-hidden="true">
-                  🥣
-                </span>
-                <div className="min-w-0">
-                  <span className="text-2xs font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
-                    {isEn ? 'Per Meal' : 'Por Toma'}
-                  </span>
-                  <div className="text-lg font-black text-stone-900 dark:text-stone-100 font-tabular leading-tight mt-0.5">
-                    {mealPortionStr}
-                  </div>
-                  <span className="text-2xs text-emerald-700 dark:text-emerald-400 font-semibold block">
-                    {isEn ? `${result.mealsPerDay} meals/day` : `${result.mealsPerDay} tomas/día`}
-                  </span>
+              {facts.map(([picture, value, text]) => (
+                <div key={picture} className="min-w-0">
+                  <FoodPicture foodId={picture} className="h-24 w-24 sm:h-28 sm:w-28" />
+                  <p className="mt-1 font-heading text-lg font-extrabold leading-tight text-stone-900 dark:text-stone-100">{value}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">{text}</p>
                 </div>
-              </div>
-
-              <div className="flex items-start gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200/70 dark:border-sky-800/60 flex items-center justify-center text-base shrink-0" aria-hidden="true">
-                  💧
-                </span>
-                <div className="min-w-0">
-                  <span className="text-2xs font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 block">
-                    {isEn ? 'Water Goal' : 'Agua Diaria'}
-                  </span>
-                  <div className="text-lg font-black text-stone-900 dark:text-stone-100 font-tabular leading-tight mt-0.5">
-                    {waterRange.text} <span className="text-xs font-semibold text-stone-400">{waterRange.unit}</span>
-                  </div>
-                  <span className="text-2xs text-sky-700 dark:text-sky-400 font-semibold flex items-center gap-0.5">
-                    <Droplets className="w-3 h-3 shrink-0" />
-                    {isEn ? '~1 fl oz/lb' : '50-60 ml/kg'}
-                  </span>
+              ))}
+            </div>
+            {guides.map(g => (
+              <section key={g.title} className="border-t border-stone-900/10 dark:border-white/10 pt-6">
+                <div className="flex items-center gap-3">
+                  <FoodPicture foodId={g.picture} className="h-16 w-16 shrink-0" />
+                  <h2 className={H2}>{g.title}</h2>
                 </div>
-              </div>
-            </div>
+                <ul className="mt-3 space-y-2 text-base leading-relaxed text-stone-700 dark:text-stone-300">
+                  {g.points.map(([name, text]) => <li key={name}><strong className="text-stone-900 dark:text-stone-100">{name}</strong> {text}</li>)}
+                </ul>
+              </section>
+            ))}
+            <p className="text-sm text-stone-600 dark:text-stone-400">{isEn ? 'Portions based on FEDIAF / NRC.' : 'Raciones según FEDIAF / NRC.'}</p>
+          </aside>
+        </div>
+      </PageSheet>
 
-            <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-              {isEn
-                ? `Splitting daily food into ${result.mealsPerDay} meals prevents glucose spikes and reduces gut fermentation in ${petName}.`
-                : `Dividir el alimento en ${result.mealsPerDay} tomas previene picos de glucosa y reduce la fermentación intestinal en ${petName}.`}
-            </p>
+      {editingItem && (
+        <Dialog
+          title={editingItem.id ? (isEn ? 'Edit' : 'Editar') : (isEn ? 'Add to the routine' : 'Agregar a la rutina')}
+          onClose={() => setEditingItem(null)}
+          isEn={isEn}
+          onSubmit={handleSaveEdit}
+          footer={
+            <>
+              <button type="submit" className={BTN}>{isEn ? 'Save' : 'Guardar'}</button>
+              {editingItem.id && (
+                <span className="flex justify-center">
+                  <DeleteButton isEn={isEn} label={isEn ? 'Remove from the routine' : 'Quitar de la rutina'} onDelete={() => { handleDelete(editingItem.id); setEditingItem(null); }} />
+                </span>
+              )}
+            </>
+          }
+        >
+          <div role="group" aria-label={isEn ? 'Type' : 'Tipo'} className="grid grid-cols-4 gap-2">
+            {([
+              ['food', diet === 'kibble' ? 'plato_croquetas' : 'plato_natural', isEn ? 'Meal' : 'Comida'],
+              ['walk', 'correa', isEn ? 'Walk' : 'Paseo'],
+              ['water', 'agua', isEn ? 'Water' : 'Agua'],
+              ['care', 'cepillo', isEn ? 'Care' : 'Cuidado']
+            ] as const).map(([type, picture, label]) => (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={editingItem.type === type}
+                onClick={() => setEditingItem({ ...editingItem, type })}
+                className={`flex min-w-0 flex-col items-center rounded-2xl border-2 px-1 pt-1 pb-2 text-sm cursor-pointer ${
+                  editingItem.type === type
+                    ? 'border-stone-900 dark:border-stone-100 font-extrabold text-stone-900 dark:text-stone-100'
+                    : 'border-transparent font-bold text-stone-600 dark:text-stone-400'
+                }`}
+              >
+                <FoodPicture foodId={picture} className="h-14 w-14" />
+                {label}
+              </button>
+            ))}
           </div>
+          <Field label={isEn ? 'What is done' : 'Qué se hace'}>
+            <input
+              type="text"
+              required
+              value={editingItem.activity}
+              onChange={e => setEditingItem({ ...editingItem, activity: e.target.value })}
+              placeholder={
+                editingItem.type === 'food' ? (isEn ? `e.g. Breakfast (${portionAt(0)})` : `Ej. Desayuno (${portionAt(0)})`)
+                  : editingItem.type === 'walk' ? (isEn ? 'e.g. Evening walk' : 'Ej. Paseo de la tarde')
+                  : editingItem.type === 'water' ? (isEn ? 'e.g. Fresh water' : 'Ej. Agua fresca')
+                  : (isEn ? 'e.g. Brushing or play' : 'Ej. Cepillado o juego')
+              }
+              className={INPUT}
+            />
+          </Field>
+          {editingItem.type === 'food' && !editingItem.activity.includes(`(${editingPortion})`) && (
+            <button
+              type="button"
+              onClick={() => setEditingItem({ ...editingItem, activity: withPortion(editingItem.activity.trim() || (isEn ? 'Meal' : 'Comida'), editingPortion) })}
+              className={`${BTN_LINE} -mt-2`}
+            >
+              {isEn ? `Add its portion: ${editingPortion}` : `Poner su ración: ${editingPortion}`}
+            </button>
+          )}
+          <Field label={isEn ? 'Time (optional)' : 'Hora (opcional)'}>
+            <input
+              type="time"
+              value={toInputTime(editingItem.time)}
+              onChange={e => setEditingItem({ ...editingItem, time: e.target.value ? toSavedTime(e.target.value, isEn) : '' })}
+              className={INPUT}
+            />
+          </Field>
+          <Field label={isEn ? 'Note (optional)' : 'Nota (opcional)'}>
+            <input
+              type="text"
+              value={editingItem.notes}
+              onChange={e => setEditingItem({ ...editingItem, notes: e.target.value })}
+              placeholder={isEn ? 'e.g. 15 minutes' : 'Ej. 15 minutos'}
+              className={INPUT}
+            />
+          </Field>
+        </Dialog>
+      )}
 
-          {/* Bloque 2: Regla de Oro — Reposo Digestivo */}
-          <div className="py-5 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/60 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              </span>
-              <span className="font-heading font-bold text-sm text-stone-900 dark:text-stone-100">
-                {isEn ? 'Golden Rule: Digestive Rest' : 'Regla de Oro: Reposo Digestivo'}
-              </span>
-            </div>
-
-            <ul className="space-y-2 text-xs text-stone-600 dark:text-stone-300 leading-relaxed pl-1">
-              <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
-                <span>
-                  {isEn ? (
-                    <><strong className="text-stone-800 dark:text-stone-100">Pre-meal pause:</strong> Rest 30 min before feeding.</>
-                  ) : (
-                    <><strong className="text-stone-800 dark:text-stone-100">Sin ejercicio previo:</strong> Reposar 30 min antes de comer.</>
-                  )}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
-                <span>
-                  {isEn ? (
-                    <><strong className="text-stone-800 dark:text-stone-100">Post-meal rest:</strong> Avoid jumping or running for 60-90 min to prevent gastric bloat (GDV).</>
-                  ) : (
-                    <><strong className="text-stone-800 dark:text-stone-100">Reposo posterior:</strong> Evitar saltos o carreras 60-90 min tras comer para prevenir dilatación gástrica.</>
-                  )}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
-                <span>
-                  {isEn ? (
-                    <><strong className="text-stone-800 dark:text-stone-100">Gastric emptying:</strong> Dry kibble takes 8 to 10 hours to digest completely.</>
-                  ) : (
-                    <><strong className="text-stone-800 dark:text-stone-100">Vaciado fisiológico:</strong> El pienso seco tarda entre 8 y 10 horas en digerirse.</>
-                  )}
-                </span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Bloque 3: Protocolo de Higiene & Manto */}
-          <div className="pt-5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center text-base shrink-0" aria-hidden="true">
-                  🛁
-                </span>
-                <span className="font-heading font-bold text-sm text-stone-900 dark:text-stone-100">
-                  {isEn ? 'Hygiene & Coat Protocol' : 'Higiene & Manto'}
-                </span>
-              </div>
-              <span className="text-2xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300">
-                {profile.type === 'dog' ? (isEn ? 'Canine' : 'Canino') : (isEn ? 'Feline' : 'Felino')}
-              </span>
-            </div>
-
-            <ul className="space-y-2 text-xs text-stone-600 dark:text-stone-300 leading-relaxed pl-1">
-              <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 shrink-0" />
-                <span>
-                  {isEn ? (
-                    <><strong className="text-stone-800 dark:text-stone-100">Regular brushing:</strong> 2 to 3 times/week to aerate skin and remove loose fur.</>
-                  ) : (
-                    <><strong className="text-stone-800 dark:text-stone-100">Cepillado regular:</strong> 2 a 3 veces/semana para oxigenar su piel.</>
-                  )}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 shrink-0" />
-                <span>
-                  {isEn ? (
-                    <><strong className="text-stone-800 dark:text-stone-100">Bath frequency:</strong> Every 3 to 5 weeks with pH-balanced pet shampoo.</>
-                  ) : (
-                    <><strong className="text-stone-800 dark:text-stone-100">Frecuencia de baño:</strong> Cada 3 a 5 semanas con shampoo específico.</>
-                  )}
-                </span>
-              </li>
-            </ul>
-
-            <p className="text-2xs text-teal-700 dark:text-teal-400 font-medium pt-0.5">
-              {isEn
-                ? '💡 Link grooming days in Vaccines & Alerts for automatic reminders.'
-                : '💡 Vincula los días de aseo en Vacunas & Alertas para recibir recordatorios.'}
-            </p>
-          </div>
-
-        </aside>
-
-      </div>
-    </div>
+      {askReset && (
+        <Dialog
+          title={isEn ? 'Go back to the suggested routine?' : '¿Volver a la rutina sugerida?'}
+          onClose={() => setAskReset(false)}
+          isEn={isEn}
+          footer={
+            <>
+              <button type="button" onClick={() => { handleResetToSuggested(); setAskReset(false); }} className={BTN}>{isEn ? 'Yes, go back' : 'Sí, volver'}</button>
+              <button type="button" onClick={() => setAskReset(false)} className={BTN_LINE}>{isEn ? 'Cancel' : 'Cancelar'}</button>
+            </>
+          }
+        >
+          <p className="text-base leading-relaxed text-stone-700 dark:text-stone-300">
+            {isEn ? 'Your times and what you added will be replaced.' : 'Se reemplazan tus horarios y lo que hayas agregado.'}
+          </p>
+        </Dialog>
+      )}
+    </>
   );
 };

@@ -1113,8 +1113,10 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setWeightLogs(prev => [...prev, newLog]);
 
+    // Un pesaje antiguo no cambia el peso actual ni las raciones
+    const hasNewer = weightLogs.some(w => w.petId === activePetId && w.date > data.date);
     const activePet = pets.find(p => p.id === activePetId);
-    if (activePet) {
+    if (activePet && !hasNewer) {
       savePet({ ...activePet, weightKg: data.weightKg });
     }
 
@@ -1127,7 +1129,7 @@ export const PetProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.error('Error adding weight log:', e);
       }
     }
-  }, [user, activePetId, pets, savePet]);
+  }, [user, activePetId, pets, savePet, weightLogs]);
 
   const deleteWeightLog = useCallback(async (logId: string) => {
     setWeightLogs(prev => prev.filter(w => w.id !== logId));

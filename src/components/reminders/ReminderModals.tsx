@@ -1,12 +1,6 @@
 import React from 'react';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Droplets,
-  X
-} from 'lucide-react';
 import { BathLog, Reminder } from '../../types';
+import { BTN, BTN_LINE, Dialog, Field, INPUT } from '../salud/ui';
 import {
   addDaysToDate,
   BathFormState,
@@ -51,6 +45,9 @@ interface ReminderModalsProps {
   onConfirmCompleteReminder: () => Promise<void>;
 }
 
+const CHECK = 'flex min-h-11 items-center gap-3 text-base font-bold text-stone-900 dark:text-stone-100 cursor-pointer';
+const BOX = 'h-6 w-6 shrink-0 cursor-pointer accent-[#1f7a4d]';
+
 export const ReminderModals: React.FC<ReminderModalsProps> = ({
   petName,
   isEn,
@@ -79,663 +76,296 @@ export const ReminderModals: React.FC<ReminderModalsProps> = ({
   setCompletingReminderState,
   onConfirmCompleteReminder
 }) => {
+  const done = completingReminderState;
+  const submit = (action: () => Promise<void>) => (e: React.FormEvent) => {
+    e.preventDefault();
+    void action();
+  };
+
   return (
     <>
-      {/* MODAL: VACIAR TODOS LOS RECORDATORIOS */}
       {showClearAllModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto animate-in fade-in">
-          <div className="bg-white dark:bg-[#1a231d] rounded-3xl max-w-sm w-full shadow-2xl border border-stone-100 dark:border-stone-800 flex flex-col max-h-[90dvh] my-auto overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#1a231d]">
-              <div className="flex items-center gap-3 text-red-600">
-                <div className="w-9 h-9 rounded-2xl bg-red-50 dark:bg-red-950/60 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                    {isEn ? 'Clear all reminders?' : '¿Vaciar todos los recordatorios?'}
-                  </h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    {isEn
-                      ? `All current reminders for ${petName} will be deleted.`
-                      : `Se eliminarán todos los recordatorios actuales de ${petName}.`}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowClearAllModal(false)}
-                className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
-                aria-label={isEn ? 'Close' : 'Cerrar'}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
-              <p className="text-xs text-stone-600 dark:text-stone-300 bg-stone-50 dark:bg-stone-900/40 p-3 rounded-xl border border-stone-100 dark:border-stone-800 leading-relaxed">
-                {isEn
-                  ? 'This action will remove your pet’s logged vaccines and dates so you can start with a blank list.'
-                  : 'Esta acción borrará las vacunas y fechas registradas de tu mascota para que puedas comenzar con una lista en blanco.'}
-              </p>
-            </div>
-
-            <div className="p-4 sm:p-5 border-t border-stone-100 dark:border-stone-800 bg-stone-50/90 dark:bg-stone-900/90 flex items-center justify-end gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowClearAllModal(false)}
-                className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
-              >
-                {isEn ? 'Cancel' : 'Cancelar'}
-              </button>
+        <Dialog
+          title={isEn ? 'Clear the whole list?' : '¿Vaciar toda la lista?'}
+          onClose={() => setShowClearAllModal(false)}
+          isEn={isEn}
+          footer={
+            <>
               <button
                 type="button"
                 onClick={async () => {
                   await onClearAllReminders();
                   setShowClearAllModal(false);
                 }}
-                className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
+                className="min-h-12 rounded-2xl bg-[#c0281f] px-5 text-base font-bold text-white cursor-pointer"
               >
-                {isEn ? 'Yes, clear all' : 'Sí, vaciar todo'}
+                {isEn ? 'Yes, clear it' : 'Sí, vaciar todo'}
               </button>
-            </div>
-          </div>
-        </div>
+              <button type="button" onClick={() => setShowClearAllModal(false)} className={BTN_LINE}>{isEn ? 'Cancel' : 'Cancelar'}</button>
+            </>
+          }
+        >
+          <p className="text-base leading-relaxed text-stone-700 dark:text-stone-300">
+            {isEn
+              ? `This deletes every vaccine, treatment and grooming date saved for ${petName}, including the ones already done. It cannot be undone.`
+              : `Se borran todas las fechas guardadas de ${petName}: vacunas, tratamientos e higiene, también las que ya se hicieron. No se puede deshacer.`}
+          </p>
+        </Dialog>
       )}
 
-      {/* MODAL: CONFIRMAR PLANTILLA RÁPIDA */}
       {confirmQuickTemplate && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto animate-in fade-in">
-          <div className="bg-white dark:bg-[#1a231d] rounded-3xl max-w-md w-full shadow-2xl border border-stone-100 dark:border-stone-800 flex flex-col max-h-[90dvh] my-auto overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#1a231d]">
-              <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                {isEn ? 'Confirm Reminder' : 'Confirmar Recordatorio'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setConfirmQuickTemplate(null)}
-                className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
-                aria-label={isEn ? 'Close' : 'Cerrar'}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
-              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800">
-                <p className="text-xs text-stone-600 dark:text-stone-400 mb-1">
-                  {isEn ? '📌 Treatment:' : '📌 Tratamiento:'}
-                </p>
-                <p className="font-bold text-stone-900 dark:text-stone-100 text-sm">{confirmQuickTemplate.name}</p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  {isEn ? '📅 Scheduled date:' : '📅 Fecha programada:'}
-                </label>
-                <input
-                  type="date"
-                  value={confirmQuickTemplate.editableDate}
-                  onChange={e => setConfirmQuickTemplate({
-                    ...confirmQuickTemplate,
-                    editableDate: e.target.value
-                  })}
-                  className="w-full px-3 py-2.5 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden text-sm font-bold"
-                />
-                <p className="text-2xs text-stone-500 dark:text-stone-400 mt-1">
-                  {isEn
-                    ? `Suggested: ${formatDisplayDate(confirmQuickTemplate.calculatedDate)} (+${confirmQuickTemplate.days} days)`
-                    : `Sugerido: ${formatDisplayDate(confirmQuickTemplate.calculatedDate)} (+${confirmQuickTemplate.days} días)`}
-                </p>
-              </div>
-
-              {confirmQuickTemplate.dosage && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800">
-                  <p className="text-xs text-stone-600 dark:text-stone-400 mb-1">
-                    {isEn ? '💊 Dosage / Schedule:' : '💊 Dosis / Pauta:'}
-                  </p>
-                  <p className="font-bold text-amber-900 dark:text-amber-300 text-sm">{confirmQuickTemplate.dosage}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="p-4 sm:p-5 border-t border-stone-100 dark:border-stone-800 bg-stone-50/90 dark:bg-stone-900/90 flex items-center justify-end gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setConfirmQuickTemplate(null)}
-                className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
-              >
-                {isEn ? 'Cancel' : 'Cancelar'}
-              </button>
-              <button
-                type="button"
-                onClick={onConfirmQuickTemplate}
-                className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
-              >
-                {isEn ? 'Confirm & Schedule' : 'Confirmar y Agendar'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog
+          title={confirmQuickTemplate.name}
+          subtitle={confirmQuickTemplate.dosage}
+          onClose={() => setConfirmQuickTemplate(null)}
+          isEn={isEn}
+          onSubmit={submit(onConfirmQuickTemplate)}
+          footer={<button type="submit" className={BTN}>{isEn ? 'Save date' : 'Guardar fecha'}</button>}
+        >
+          <Field
+            label={isEn ? 'When is the next one?' : '¿Cuándo toca la próxima?'}
+            hint={
+              isEn
+                ? `We suggest ${formatDisplayDate(confirmQuickTemplate.calculatedDate)}, ${confirmQuickTemplate.days} days from today. Change it if your vet gave you another date.`
+                : `Sugerimos el ${formatDisplayDate(confirmQuickTemplate.calculatedDate)}, ${confirmQuickTemplate.days} días desde hoy. Cámbiala si tu veterinario te dio otra.`
+            }
+          >
+            <input
+              type="date"
+              required
+              value={confirmQuickTemplate.editableDate}
+              onChange={e => setConfirmQuickTemplate({ ...confirmQuickTemplate, editableDate: e.target.value })}
+              className={INPUT}
+            />
+          </Field>
+        </Dialog>
       )}
 
-      {/* MODAL: NUEVO RECORDATORIO MANUAL */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto animate-in fade-in">
-          <div className="bg-white dark:bg-[#1a231d] rounded-3xl max-w-md w-full shadow-2xl border border-stone-100 dark:border-stone-800 flex flex-col max-h-[90dvh] my-auto overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#1a231d]">
-              <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                {isEn ? 'New Health Reminder' : 'Nuevo Recordatorio de Salud'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
-                aria-label={isEn ? 'Close' : 'Cerrar'}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={onCreateReminder} className="flex flex-col flex-1 overflow-hidden">
-              <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs flex-1">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      {isEn ? 'Category *' : 'Categoría *'}
-                    </label>
-                    <select
-                      value={form.type}
-                      onChange={e => setForm({ ...form, type: e.target.value as Reminder['type'] })}
-                      className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden font-bold"
-                    >
-                      <option value="vaccine">{isEn ? '💉 Vaccine' : '💉 Vacuna'}</option>
-                      <option value="deworming">{isEn ? '🧴 Flea & Tick / Dewormer' : '🧴 Antipulgas / Desparasitante'}</option>
-                      <option value="medication">{isEn ? '💊 Medication' : '💊 Medicamento'}</option>
-                      <option value="checkup">{isEn ? '🩺 Vet Checkup' : '🩺 Control Veterinario'}</option>
-                      <option value="bath">{isEn ? '🛁 Bath & Grooming' : '🛁 Baño & Grooming'}</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      {isEn ? 'Scheduled Date *' : 'Fecha Programada *'}
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={form.dueDate}
-                      onChange={e => setForm({ ...form, dueDate: e.target.value })}
-                      className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    {isEn ? 'Vaccine or treatment name *' : 'Nombre de la vacuna o tratamiento *'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder={isEn ? 'e.g. DHPP Booster, Monthly Flea Spot-On...' : 'Ej. Vacuna Séxtuple, Pipeta Mensual...'}
-                    value={form.name}
-                    onChange={e => setForm({ ...form, name: e.target.value })}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    {isEn ? 'Dosage / Schedule' : 'Dosis / Pauta'}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={isEn ? 'e.g. 1 chewable tablet, 1 ml...' : 'Ej. 1 tableta masticable, 1 ml...'}
-                    value={form.dosage}
-                    onChange={e => setForm({ ...form, dosage: e.target.value })}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    {isEn ? 'Additional notes (optional)' : 'Notas adicionales (opcional)'}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={isEn ? 'Instructions or veterinary clinic' : 'Indicaciones o clínica veterinaria'}
-                    value={form.notes}
-                    onChange={e => setForm({ ...form, notes: e.target.value })}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-              </div>
-
-              <div className="p-4 sm:p-5 border-t border-stone-100 dark:border-stone-800 bg-stone-50/90 dark:bg-stone-900/90 flex items-center justify-end gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
-                >
-                  {isEn ? 'Cancel' : 'Cancelar'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
-                >
-                  {isEn ? 'Save Reminder' : 'Guardar Recordatorio'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Dialog
+          title={isEn ? 'Add a date' : 'Agregar fecha'}
+          subtitle={isEn ? `For ${petName}` : `Para ${petName}`}
+          onClose={() => setShowAddModal(false)}
+          isEn={isEn}
+          onSubmit={onCreateReminder}
+          footer={<button type="submit" className={BTN}>{isEn ? 'Save' : 'Guardar'}</button>}
+        >
+          <Field label={isEn ? 'What is it?' : '¿Qué es?'}>
+            <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value as Reminder['type'] })} className={INPUT}>
+              <option value="vaccine">{isEn ? 'Vaccine' : 'Vacuna'}</option>
+              <option value="deworming">{isEn ? 'Fleas or deworming' : 'Antipulgas o desparasitante'}</option>
+              <option value="medication">{isEn ? 'Medicine' : 'Medicamento'}</option>
+              <option value="checkup">{isEn ? 'Vet checkup' : 'Control veterinario'}</option>
+              <option value="bath">{isEn ? 'Bath or grooming' : 'Baño o peluquería'}</option>
+            </select>
+          </Field>
+          <Field label={isEn ? 'Name' : 'Nombre'}>
+            <input
+              type="text"
+              required
+              value={form.name}
+              onChange={e => setForm({ ...form, name: e.target.value })}
+              placeholder={isEn ? 'e.g. Rabies vaccine' : 'Ej. Vacuna antirrábica'}
+              className={INPUT}
+            />
+          </Field>
+          <Field label={isEn ? 'Date' : 'Fecha'}>
+            <input type="date" required value={form.dueDate} onChange={e => setForm({ ...form, dueDate: e.target.value })} className={INPUT} />
+          </Field>
+          <Field label={isEn ? 'Dose (optional)' : 'Dosis (opcional)'}>
+            <input
+              type="text"
+              value={form.dosage}
+              onChange={e => setForm({ ...form, dosage: e.target.value })}
+              placeholder={isEn ? 'e.g. 1 chewable tablet' : 'Ej. 1 tableta masticable'}
+              className={INPUT}
+            />
+          </Field>
+          <Field label={isEn ? 'Notes (optional)' : 'Notas (opcional)'}>
+            <input
+              type="text"
+              value={form.notes}
+              onChange={e => setForm({ ...form, notes: e.target.value })}
+              placeholder={isEn ? 'Instructions or clinic' : 'Indicaciones o clínica'}
+              className={INPUT}
+            />
+          </Field>
+        </Dialog>
       )}
 
-      {/* MODAL: REGISTRAR BAÑO */}
       {showBathModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto animate-in fade-in">
-          <div className="bg-white dark:bg-[#1a231d] rounded-3xl max-w-md w-full shadow-2xl border border-stone-100 dark:border-stone-800 flex flex-col max-h-[90dvh] my-auto overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#1a231d]">
-              <div className="flex items-center gap-2">
-                <span className="p-2 bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 rounded-xl">
-                  <Droplets className="w-5 h-5" />
-                </span>
-                <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                  {isEn ? `Log Bath for ${petName}` : `Registrar Baño de ${petName}`}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowBathModal(false)}
-                className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
-                aria-label={isEn ? 'Close' : 'Cerrar'}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={onSaveBathLog} className="flex flex-col flex-1 overflow-hidden">
-              <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs flex-1">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      {isEn ? 'Bath Date *' : 'Fecha del Baño *'}
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={bathForm.date}
-                      onChange={e => setBathForm({ ...bathForm, date: e.target.value })}
-                      className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-teal-500 font-bold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      {isEn ? 'Bath Type *' : 'Tipo de Baño *'}
-                    </label>
-                    <select
-                      value={bathForm.type}
-                      onChange={e => setBathForm({ ...bathForm, type: e.target.value as BathLog['type'] })}
-                      className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-teal-500 font-bold"
-                    >
-                      <option value="routine">{isEn ? '🧼 Routine (Water + Shampoo)' : '🧼 Rutinario (Agua + Shampoo)'}</option>
-                      <option value="medicated">{isEn ? '🧴 Medicated / Dermatological' : '🧴 Medicado / Dermatológico'}</option>
-                      <option value="dry_wash">{isEn ? '🧽 Dry Bath / Foam' : '🧽 En Seco / Espuma'}</option>
-                      <option value="grooming">{isEn ? '✂️ Grooming & Trim' : '✂️ Peluquería & Corte'}</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    {isEn ? 'Shampoo / Product Used' : 'Shampoo / Producto Usado'}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={isEn ? 'e.g. Hypoallergenic Oatmeal, Chlorhexidine' : 'Ej. Hipoalergénico Avena, Clorhexidina'}
-                    value={bathForm.shampooUsed}
-                    onChange={e => setBathForm({ ...bathForm, shampooUsed: e.target.value })}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-teal-500 font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    {isEn ? 'Schedule Next Bath In *' : 'Programar Próximo Baño En *'}
-                  </label>
-                  <select
-                    value={bathForm.nextBathDays}
-                    onChange={e => setBathForm({ ...bathForm, nextBathDays: Number(e.target.value) })}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl focus:ring-2 focus:ring-teal-500 font-bold text-teal-800 dark:text-teal-300 bg-teal-50/50 dark:bg-teal-950/40"
-                  >
-                    <option value={7}>{isEn ? 'In 7 days (Recommended for Medicated Bath)' : 'En 7 días (Recomendado Baño Medicado)'}</option>
-                    <option value={15}>{isEn ? 'In 15 days (Recommended for Long Coat)' : 'En 15 días (Recomendado Pelo Largo)'}</option>
-                    <option value={21}>{isEn ? 'In 21 days (Standard Canine Frequency)' : 'En 21 días (Frecuencia Estándar Canina)'}</option>
-                    <option value={30}>{isEn ? 'In 30 days (Short Coat Frequency)' : 'En 30 días (Frecuencia Pelo Corto)'}</option>
-                    <option value={45}>{isEn ? 'In 45 days (Grooming & Cats)' : 'En 45 días (Peluquería & Felinos)'}</option>
-                    <option value={60}>{isEn ? 'In 60 days (Cats / Dry Bath)' : 'En 60 días (Felinos / Baño Seco)'}</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    {isEn ? 'Notes (optional)' : 'Notas (opcional)'}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={isEn ? 'e.g. Calm with dryer, clean ears' : 'Ej. Secador tranquilo, oídos limpios'}
-                    value={bathForm.notes}
-                    onChange={e => setBathForm({ ...bathForm, notes: e.target.value })}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-teal-500"
-                  />
-                </div>
-              </div>
-
-              <div className="p-4 sm:p-5 border-t border-stone-100 dark:border-stone-800 bg-stone-50/90 dark:bg-stone-900/90 flex items-center justify-end gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowBathModal(false)}
-                  className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
-                >
-                  {isEn ? 'Cancel' : 'Cancelar'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
-                >
-                  {isEn ? 'Save & Schedule Next' : 'Guardar y Programar Siguiente'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Dialog
+          title={isEn ? 'Log a bath' : 'Anotar un baño'}
+          subtitle={isEn ? `For ${petName}` : `Para ${petName}`}
+          onClose={() => setShowBathModal(false)}
+          isEn={isEn}
+          onSubmit={onSaveBathLog}
+          footer={<button type="submit" className={BTN}>{isEn ? 'Save' : 'Guardar'}</button>}
+        >
+          <Field label={isEn ? 'What day was it?' : '¿Qué día fue?'}>
+            <input type="date" required max={todayStr} value={bathForm.date} onChange={e => setBathForm({ ...bathForm, date: e.target.value })} className={INPUT} />
+          </Field>
+          <Field label={isEn ? 'Type' : 'Tipo'}>
+            <select value={bathForm.type} onChange={e => setBathForm({ ...bathForm, type: e.target.value as BathLog['type'] })} className={INPUT}>
+              <option value="routine">{isEn ? 'Routine, water and shampoo' : 'Rutinario, con agua y champú'}</option>
+              <option value="medicated">{isEn ? 'Medicated' : 'Medicado'}</option>
+              <option value="dry_wash">{isEn ? 'Dry bath or foam' : 'En seco o espuma'}</option>
+              <option value="grooming">{isEn ? 'Grooming and haircut' : 'Peluquería y corte'}</option>
+            </select>
+          </Field>
+          <Field label={isEn ? 'Product used (optional)' : 'Producto usado (opcional)'}>
+            <input
+              type="text"
+              value={bathForm.shampooUsed}
+              onChange={e => setBathForm({ ...bathForm, shampooUsed: e.target.value })}
+              placeholder={isEn ? 'e.g. Oatmeal shampoo' : 'Ej. Champú de avena'}
+              className={INPUT}
+            />
+          </Field>
+          <Field
+            label={isEn ? 'When is the next one?' : '¿Cuándo toca el próximo?'}
+            hint={bathForm.date ? formatDisplayDate(addDaysToDate(bathForm.date, bathForm.nextBathDays)) : undefined}
+          >
+            <select value={bathForm.nextBathDays} onChange={e => setBathForm({ ...bathForm, nextBathDays: Number(e.target.value) })} className={INPUT}>
+              <option value={7}>{isEn ? 'In 7 days (medicated)' : 'En 7 días (medicado)'}</option>
+              <option value={15}>{isEn ? 'In 15 days (long coat)' : 'En 15 días (pelo largo)'}</option>
+              <option value={21}>{isEn ? 'In 21 days (most dogs)' : 'En 21 días (la mayoría de perros)'}</option>
+              <option value={30}>{isEn ? 'In 30 days (short coat)' : 'En 30 días (pelo corto)'}</option>
+              <option value={45}>{isEn ? 'In 45 days (grooming, cats)' : 'En 45 días (peluquería, gatos)'}</option>
+              <option value={60}>{isEn ? 'In 60 days (cats, dry bath)' : 'En 60 días (gatos, baño en seco)'}</option>
+            </select>
+          </Field>
+          <Field label={isEn ? 'Notes (optional)' : 'Notas (opcional)'}>
+            <input
+              type="text"
+              value={bathForm.notes}
+              onChange={e => setBathForm({ ...bathForm, notes: e.target.value })}
+              placeholder={isEn ? 'e.g. Calm with the dryer' : 'Ej. Tranquilo con el secador'}
+              className={INPUT}
+            />
+          </Field>
+        </Dialog>
       )}
 
-      {/* MODAL: CONFIRMAR PLANTILLA RÁPIDA DE BAÑO */}
       {confirmQuickBath && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto animate-in fade-in">
-          <div className="bg-white dark:bg-[#1a231d] rounded-3xl max-w-md w-full shadow-2xl border border-stone-100 dark:border-stone-800 flex flex-col max-h-[90dvh] my-auto overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#1a231d]">
-              <div className="flex items-center gap-2">
-                <span className="p-2 bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 rounded-xl">
-                  <Droplets className="w-5 h-5" />
-                </span>
-                <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                  {isEn ? 'Log Bath & Schedule Next' : 'Registrar Baño & Programar Siguiente'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setConfirmQuickBath(null)}
-                className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
-                aria-label={isEn ? 'Close' : 'Cerrar'}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
-              <div className="p-3 bg-teal-50 dark:bg-teal-950/40 rounded-2xl border border-teal-200 dark:border-teal-800 text-teal-950 dark:text-teal-200 font-bold flex items-center justify-between">
-                <span>{isEn ? 'Service:' : 'Servicio:'}</span>
-                <span className="text-teal-700 dark:text-teal-300 font-extrabold">{confirmQuickBath.name}</span>
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  {isEn ? '📅 Date completed *' : '📅 Fecha realizada *'}
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={confirmQuickBath.bathDate}
-                  onChange={e => setConfirmQuickBath({ ...confirmQuickBath, bathDate: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-teal-500 font-bold text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  {isEn ? '🧴 Shampoo / Product:' : '🧴 Shampoo / Producto:'}
-                </label>
-                <input
-                  type="text"
-                  value={confirmQuickBath.shampooUsed}
-                  onChange={e => setConfirmQuickBath({ ...confirmQuickBath, shampooUsed: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl focus:ring-2 focus:ring-teal-500 font-bold"
-                />
-              </div>
-
-              <div className="p-3 bg-stone-50 dark:bg-stone-900/40 rounded-2xl border border-stone-200 dark:border-stone-800 space-y-1">
-                <span className="text-stone-500 dark:text-stone-400 block text-2xs">
-                  {isEn ? '⏰ Next Automatic Reminder:' : '⏰ Próximo Recordatorio Automático:'}
-                </span>
-                <p className="font-bold text-teal-800 dark:text-teal-300">
-                  {isEn
-                    ? `In ${confirmQuickBath.daysToNext} days (${formatDisplayDate(addDaysToDate(confirmQuickBath.bathDate, confirmQuickBath.daysToNext))})`
-                    : `En ${confirmQuickBath.daysToNext} días (${formatDisplayDate(addDaysToDate(confirmQuickBath.bathDate, confirmQuickBath.daysToNext))})`}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 border-t border-stone-100 dark:border-stone-800 bg-stone-50/90 dark:bg-stone-900/90 flex items-center justify-end gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setConfirmQuickBath(null)}
-                className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
-              >
-                {isEn ? 'Cancel' : 'Cancelar'}
-              </button>
-              <button
-                type="button"
-                onClick={onConfirmQuickBath}
-                className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-bold text-xs cursor-pointer shadow-xs transition-colors"
-              >
-                {isEn ? 'Save & Schedule' : 'Guardar y Programar'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog
+          title={confirmQuickBath.name}
+          onClose={() => setConfirmQuickBath(null)}
+          isEn={isEn}
+          onSubmit={submit(onConfirmQuickBath)}
+          footer={<button type="submit" className={BTN}>{isEn ? 'Save' : 'Guardar'}</button>}
+        >
+          <Field label={isEn ? 'What day was it done?' : '¿Qué día se hizo?'}>
+            <input
+              type="date"
+              required
+              max={todayStr}
+              value={confirmQuickBath.bathDate}
+              onChange={e => setConfirmQuickBath({ ...confirmQuickBath, bathDate: e.target.value })}
+              className={INPUT}
+            />
+          </Field>
+          <Field label={isEn ? 'Product used' : 'Producto usado'}>
+            <input type="text" value={confirmQuickBath.shampooUsed} onChange={e => setConfirmQuickBath({ ...confirmQuickBath, shampooUsed: e.target.value })} className={INPUT} />
+          </Field>
+          {confirmQuickBath.bathDate && (
+            <p className="text-base text-stone-700 dark:text-stone-300">
+              {isEn ? 'Next one: ' : 'La próxima queda para el '}
+              <strong className="text-stone-900 dark:text-stone-100">{formatDisplayDate(addDaysToDate(confirmQuickBath.bathDate, confirmQuickBath.daysToNext))}</strong>
+              {isEn ? `, in ${confirmQuickBath.daysToNext} days.` : `, a los ${confirmQuickBath.daysToNext} días.`}
+            </p>
+          )}
+        </Dialog>
       )}
 
-      {/* MODAL: COMPLETAR RECORDATORIO Y RE-PROGRAMAR CICLO */}
-      {completingReminderState && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto animate-in fade-in">
-          <div className="bg-white dark:bg-[#1a231d] rounded-3xl max-w-lg w-full shadow-2xl border border-stone-100 dark:border-stone-800 flex flex-col max-h-[90dvh] my-auto overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#1a231d]">
-              <div className="flex items-center gap-2.5">
-                <div className={`p-2.5 rounded-2xl ${
-                  completingReminderState.reminder.dueDate < todayStr
-                    ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
-                    : completingReminderState.reminder.dueDate > todayStr
-                    ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                    : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                }`}>
-                  {completingReminderState.reminder.dueDate < todayStr ? (
-                    <AlertTriangle className="w-5 h-5" />
-                  ) : completingReminderState.reminder.dueDate > todayStr ? (
-                    <Clock className="w-5 h-5" />
-                  ) : (
-                    <CheckCircle2 className="w-5 h-5" />
-                  )}
-                </div>
-                <div>
-                  <h3 className="font-heading font-extrabold text-base text-stone-900 dark:text-stone-100">
-                    {isEn ? 'Confirm Treatment Completion' : 'Confirmar Realización de Tratamiento'}
-                  </h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    {petName} • {completingReminderState.reminder.name}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setCompletingReminderState(null)}
-                className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 cursor-pointer transition-colors"
-                aria-label={isEn ? 'Close' : 'Cerrar'}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
-              <div className="space-y-2">
-                <label className="block font-extrabold text-stone-800 dark:text-stone-200">
-                  {isEn ? '📅 On what date was it completed? *' : '📅 ¿En qué fecha se aplicó? *'}
-                </label>
-
-                <input
-                  type="date"
-                  required
-                  value={completingReminderState.completionDate}
-                  onChange={e => setCompletingReminderState({
-                    ...completingReminderState,
-                    completionDate: e.target.value
-                  })}
-                  className="w-full px-3.5 py-2.5 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-xl font-bold text-sm focus:ring-2 focus:ring-emerald-500"
-                />
-
-                <div className="flex gap-2 flex-wrap pt-1">
+      {done && (
+        <Dialog
+          title={done.reminder.name}
+          subtitle={petName}
+          onClose={() => setCompletingReminderState(null)}
+          isEn={isEn}
+          onSubmit={submit(onConfirmCompleteReminder)}
+          footer={<button type="submit" className={BTN}>{isEn ? 'Mark as done' : 'Marcar como hecho'}</button>}
+        >
+          <div>
+            <Field label={isEn ? 'What day was it done?' : '¿Qué día se hizo?'}>
+              <input
+                type="date"
+                required
+                value={done.completionDate}
+                onChange={e => setCompletingReminderState({ ...done, completionDate: e.target.value })}
+                className={INPUT}
+              />
+            </Field>
+            {done.reminder.dueDate !== todayStr && (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {([[todayStr, isEn ? 'Today' : 'Hoy'], [done.reminder.dueDate, formatDisplayDate(done.reminder.dueDate)]] as const).map(([date, label]) => (
                   <button
+                    key={date}
                     type="button"
-                    onClick={() => setCompletingReminderState({
-                      ...completingReminderState,
-                      completionDate: todayStr
-                    })}
-                    className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                      completingReminderState.completionDate === todayStr
-                        ? 'bg-[#143826] text-white border-[#143826] shadow-2xs'
-                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
+                    aria-pressed={done.completionDate === date}
+                    onClick={() => setCompletingReminderState({ ...done, completionDate: date })}
+                    className={`min-h-11 rounded-xl border px-3 text-sm font-bold cursor-pointer ${
+                      done.completionDate === date
+                        ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                        : 'border-stone-300 dark:border-stone-600 text-stone-800 dark:text-stone-200'
                     }`}
                   >
-                    {isEn ? `Completed TODAY (${formatDisplayDate(todayStr)})` : `Realizado HOY (${formatDisplayDate(todayStr)})`}
+                    {label}
                   </button>
-
-                  {completingReminderState.reminder.dueDate !== todayStr && (
-                    <button
-                      type="button"
-                      onClick={() => setCompletingReminderState({
-                        ...completingReminderState,
-                        completionDate: completingReminderState.reminder.dueDate
-                      })}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                        completingReminderState.completionDate === completingReminderState.reminder.dueDate
-                          ? 'bg-[#143826] text-white border-[#143826] shadow-2xs'
-                          : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
-                      }`}
-                    >
-                      {isEn
-                        ? `On scheduled date (${formatDisplayDate(completingReminderState.reminder.dueDate)})`
-                        : `En fecha programada (${formatDisplayDate(completingReminderState.reminder.dueDate)})`}
-                    </button>
-                  )}
-                </div>
+                ))}
               </div>
+            )}
+          </div>
 
-              <div className="p-4 bg-emerald-50/70 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200/80 dark:border-emerald-900/40 space-y-3">
-                <label className="flex items-center gap-2 cursor-pointer font-bold text-emerald-950 dark:text-emerald-200">
+          <div className="border-t border-stone-900/10 dark:border-white/10 pt-4">
+            <label className={CHECK}>
+              <input type="checkbox" checked={done.autoReschedule} onChange={e => setCompletingReminderState({ ...done, autoReschedule: e.target.checked })} className={BOX} />
+              {isEn ? 'Schedule the next one' : 'Programar la próxima'}
+            </label>
+            {done.autoReschedule && (
+              <div className="mt-2 pl-9">
+                <span className="flex items-center gap-2 text-base text-stone-800 dark:text-stone-200">
+                  {isEn ? 'Every' : 'Cada'}
                   <input
-                    type="checkbox"
-                    checked={completingReminderState.autoReschedule}
-                    onChange={e => setCompletingReminderState({
-                      ...completingReminderState,
-                      autoReschedule: e.target.checked
-                    })}
-                    className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 accent-emerald-600 cursor-pointer"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    max="730"
+                    aria-label={isEn ? 'Days until the next one' : 'Días hasta la próxima'}
+                    value={done.recurringDays || ''}
+                    onChange={e => setCompletingReminderState({ ...done, recurringDays: Math.min(730, Math.max(0, parseInt(e.target.value, 10) || 0)) })}
+                    className={`${INPUT} w-24! text-center font-bold`}
+                    required
                   />
-                  <span>
-                    {isEn ? '🔁 Automatically schedule next booster' : '🔁 Programar automáticamente el próximo refuerzo'}
-                  </span>
-                </label>
-
-                {completingReminderState.autoReschedule && (
-                  <div className="space-y-2.5 pl-6 pt-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-stone-700 dark:text-stone-300 font-medium">
-                        {isEn ? 'Repeat cycle every:' : 'Repetir ciclo cada:'}
-                      </span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="730"
-                        value={completingReminderState.recurringDays}
-                        onChange={e => setCompletingReminderState({
-                          ...completingReminderState,
-                          recurringDays: Math.max(1, parseInt(e.target.value) || 1)
-                        })}
-                        className="w-20 px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-emerald-300 dark:border-emerald-700 rounded-lg text-center font-extrabold text-stone-900 dark:text-stone-100"
-                      />
-                      <span className="text-stone-700 dark:text-stone-300 font-medium">
-                        {isEn ? 'days' : 'días'}
-                      </span>
-                    </div>
-
-                    <div className="p-2.5 bg-white dark:bg-stone-900 rounded-xl border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-300 font-bold">
-                      {isEn ? '🗓️ Next calculated date: ' : '🗓️ Próxima fecha calculada: '}
-                      <span className="text-emerald-700 dark:text-emerald-400 font-black">
-                        {formatDisplayDate(addDaysToDate(completingReminderState.completionDate, completingReminderState.recurringDays))}
-                      </span>
-                    </div>
-                  </div>
+                  {isEn ? 'days' : 'días'}
+                </span>
+                {done.completionDate && done.recurringDays > 0 && (
+                  <p className="mt-2 text-base text-stone-700 dark:text-stone-300">
+                    {isEn ? 'Next one: ' : 'La próxima: '}
+                    <strong className="text-stone-900 dark:text-stone-100">{formatDisplayDate(addDaysToDate(done.completionDate, done.recurringDays))}</strong>
+                  </p>
                 )}
               </div>
+            )}
+          </div>
 
-              {completingReminderState.reminder.type === 'bath' && (
-                <div className="p-4 bg-teal-50/70 dark:bg-teal-950/30 rounded-2xl border border-teal-200/80 dark:border-teal-900/40 space-y-3">
-                  <label className="flex items-center gap-2 cursor-pointer font-bold text-teal-950 dark:text-teal-200">
-                    <input
-                      type="checkbox"
-                      checked={completingReminderState.logBathHistory}
-                      onChange={e => setCompletingReminderState({
-                        ...completingReminderState,
-                        logBathHistory: e.target.checked
-                      })}
-                      className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 accent-teal-600 cursor-pointer"
-                    />
-                    <span>
-                      {isEn ? '🛁 Also save to Completed Bath History' : '🛁 Guardar también en Historial de Baños Realizados'}
-                    </span>
-                  </label>
-
-                  {completingReminderState.logBathHistory && (
-                    <div className="pl-6 pt-1 space-y-1">
-                      <label className="block text-2xs font-bold text-teal-900 dark:text-teal-300">
-                        {isEn ? 'Shampoo / Product Used:' : 'Shampoo / Producto Usado:'}
-                      </label>
-                      <input
-                        type="text"
-                        placeholder={isEn ? 'e.g. Hypoallergenic shampoo...' : 'Ej. Shampoo hipoalergénico...'}
-                        value={completingReminderState.shampooUsed}
-                        onChange={e => setCompletingReminderState({
-                          ...completingReminderState,
-                          shampooUsed: e.target.value
-                        })}
-                        className="w-full px-3 py-1.5 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 border border-teal-300 dark:border-teal-700 rounded-xl font-medium"
-                      />
-                    </div>
-                  )}
+          {done.reminder.type === 'bath' && (
+            <div className="border-t border-stone-900/10 dark:border-white/10 pt-4">
+              <label className={CHECK}>
+                <input type="checkbox" checked={done.logBathHistory} onChange={e => setCompletingReminderState({ ...done, logBathHistory: e.target.checked })} className={BOX} />
+                {isEn ? 'Save it in the history' : 'Guardarlo en el historial'}
+              </label>
+              {done.logBathHistory && (
+                <div className="mt-2 pl-9">
+                  <Field label={isEn ? 'Product used (optional)' : 'Producto usado (opcional)'}>
+                    <input type="text" value={done.shampooUsed} onChange={e => setCompletingReminderState({ ...done, shampooUsed: e.target.value })} className={INPUT} />
+                  </Field>
                 </div>
               )}
             </div>
-
-            <div className="p-4 sm:p-5 border-t border-stone-100 dark:border-stone-800 bg-stone-50/90 dark:bg-stone-900/90 flex items-center justify-end gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setCompletingReminderState(null)}
-                className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer text-stone-700 dark:text-stone-300"
-              >
-                {isEn ? 'Cancel' : 'Cancelar'}
-              </button>
-              <button
-                type="button"
-                onClick={onConfirmCompleteReminder}
-                className="px-5 py-2.5 rounded-xl bg-[#143826] hover:bg-[#1a4a32] text-white font-extrabold text-xs cursor-pointer shadow-xs transition-all"
-              >
-                {isEn ? 'Confirm & Complete' : 'Confirmar y Completar'}
-              </button>
-            </div>
-          </div>
-        </div>
+          )}
+        </Dialog>
       )}
     </>
   );

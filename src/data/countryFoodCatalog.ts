@@ -597,7 +597,7 @@ export const COUNTRY_FOOD_CATALOG_EN: PetFoodBrand[] = [
     pros: 'Offers both grain-inclusive and grain-free lines crafted in Kentucky and Alberta kitchens.',
     notes: 'Slightly more moderate protein than Orijen, making it easier on sensitive digestive tracts.',
     canMixWithBarf: true,
-    mixGuidelines: 'Space raw meals 8 hours from Acana kibble; pairs great with unsalted bone broth or poached egg.',
+    mixGuidelines: 'Space raw meals 8 hours from Acana kibble; pairs great with unsalted bone broth or a fully cooked egg.',
   },
   {
     id: 'en_open_farm',
@@ -815,7 +815,7 @@ export const COUNTRY_FOOD_CATALOG_EN: PetFoodBrand[] = [
     pros: 'Meets WSAVA nutritional guidelines at an accessible everyday supermarket price point.',
     notes: 'Dependable digestibility and hairball/weight-control formulas for cats and dogs.',
     canMixWithBarf: true,
-    mixGuidelines: 'Keep raw meals in a separate feeding window; eggs or bone broth can be added directly.',
+    mixGuidelines: 'Keep raw meals in a separate feeding window; cooked eggs or bone broth can be added directly.',
   },
   {
     id: 'en_purina_one',
@@ -877,7 +877,7 @@ export const COUNTRY_FOOD_CATALOG_EN: PetFoodBrand[] = [
     pros: 'Universally available in grocery stores at an entry-level budget.',
     notes: 'Meets baseline maintenance standards; pairing with whole-food toppers boosts amino acid quality.',
     canMixWithBarf: true,
-    mixGuidelines: 'Add a lightly cooked egg or 2-4 tbsp unsalted bone broth to elevate moisture and protein.',
+    mixGuidelines: 'Add a fully cooked egg or 2-4 tbsp unsalted bone broth to elevate moisture and protein.',
   },
   {
     id: 'en_friskies_beneful',
@@ -944,7 +944,7 @@ export const MIXED_DIET_KNOWLEDGE_ES: MixedDietGuide = {
     },
     {
       rule: 'REGLA #3: Mezclas Seguras en el MISMO plato',
-      explanation: '¿Qué SÍ puedes mezclar directamente en el plato de croquetas sin esperar horas? Caldo de huesos tibio (sin sal, cebolla ni condimentos), huevo crudo o cocido entero (1 a 2 veces por semana), kéfir natural sin azúcar, o una cucharada de puré de calabaza/zapallo cocido.',
+      explanation: '¿Qué SÍ puedes mezclar directamente en el plato de croquetas sin esperar horas? Caldo de huesos tibio (sin sal, cebolla ni condimentos), huevo entero bien cocido, nunca crudo (1 a 2 veces por semana), kéfir natural sin azúcar, o una cucharada de puré de calabaza/zapallo cocido.',
       icon: '🍲',
     },
     {
@@ -961,8 +961,8 @@ export const MIXED_DIET_KNOWLEDGE_ES: MixedDietGuide = {
       details: '100% seguro y muy saludable. Hidrata las croquetas, cuida los riñones y aporta colágeno natural para las articulaciones.',
     },
     {
-      type: 'Croquetas + Huevo (Crudo o Pochado)',
-      howTo: 'Colocar un huevo sobre las croquetas 2 veces por semana.',
+      type: 'Croquetas + Huevo Bien Cocido',
+      howTo: 'Poner un huevo bien cocido, sin sal ni aceite, sobre las croquetas 1 o 2 veces por semana. Nunca crudo: puede tener Salmonella y la clara cruda bloquea la biotina.',
       safetyLevel: 'safe',
       details: 'Aporta la proteína de mayor valor biológico del planeta, biotina y ácidos grasos para un pelaje brillante.',
     },
@@ -1003,7 +1003,7 @@ export const MIXED_DIET_KNOWLEDGE_EN: MixedDietGuide = {
     },
     {
       rule: 'RULE #3: Safe Same-Bowl Toppers',
-      explanation: 'What CAN you mix directly into kibble without waiting? Warm unsalted bone broth (no onion or garlic), a whole poached or raw egg (1-2 times per week), plain unsweetened kefir, or a spoonful of plain cooked pumpkin puree.',
+      explanation: 'What CAN you mix directly into kibble without waiting? Warm unsalted bone broth (no onion or garlic), a whole fully cooked egg, never raw (1-2 times per week), plain unsweetened kefir, or a spoonful of plain cooked pumpkin puree.',
       icon: '🍲',
     },
     {
@@ -1020,8 +1020,8 @@ export const MIXED_DIET_KNOWLEDGE_EN: MixedDietGuide = {
       details: '100% safe and deeply hydrating. Supports kidney health, boosts palatability, and supplies natural joint-supporting collagen.',
     },
     {
-      type: 'Dry Kibble + Whole Egg (Poached or Raw)',
-      howTo: 'Top kibble with one whole egg 1 to 2 times per week.',
+      type: 'Dry Kibble + Fully Cooked Egg',
+      howTo: 'Top kibble with one fully cooked egg, no salt or oil, 1 to 2 times per week. Never raw: it can carry Salmonella, and raw egg white blocks biotin.',
       safetyLevel: 'safe',
       details: 'Delivers the highest biological-value protein available along with biotin and fatty acids for a glossy coat.',
     },
