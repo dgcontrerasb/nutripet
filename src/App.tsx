@@ -96,8 +96,8 @@ export default function App() {
     } else {
       document.documentElement.classList.remove('dark');
     }
-    // Barra de estado del celular, del mismo color que la app
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#1c241f' : '#f4efe6');
+    // Barra de estado del celular, del mismo color que la app (mientras dura la entrada, la pone index.html)
+    if (!document.querySelector('.app-intro:not(.leave)')) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#1c241f' : '#f4efe6');
   }, [darkMode]);
 
   const handleToggleDarkMode = () => {

@@ -95,14 +95,12 @@
       }
       /* Entrada de la app instalada. Una cosa cada vez: silueta quieta (la misma de la pantalla del celular),
          aparece el nombre, pausa, se va todo y solo entonces se ve la app. */
-      .app-intro { --mark: min(35vw, 10rem); --ease: cubic-bezier(0.22, 1, 0.36, 1); display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; background: #f4efe6; }
+      .app-intro { --mark: 152px; --ease: cubic-bezier(0.22, 1, 0.36, 1); display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; background: #1c241f; }
       .app-intro.play { display: flex; }
-      .app-intro.dark { background: #1c241f; }
-      .app-intro div { position: relative; width: var(--mark); }
+      .app-intro div { position: relative; top: var(--dy, -7px); width: var(--mark); } /* mismo tamaño y lugar que en la pantalla del celular */
       .app-intro img { display: block; height: auto; }
       .app-intro .intro-mark { width: 100%; animation: intro-mark 900ms 500ms var(--ease) both; }
       .app-intro .intro-word { position: absolute; left: 50%; top: calc(100% - 0.75rem); width: calc(var(--mark) * 1.25); margin-left: calc(var(--mark) * -0.625); animation: intro-word 900ms 750ms var(--ease) both; }
-      .app-intro.dark img { filter: invert(1) hue-rotate(180deg); }
       .app-intro.leave { animation: intro-fade 450ms 300ms ease-in-out forwards; }
       .app-intro.leave div { animation: intro-fade 300ms ease-in-out forwards; }
       @keyframes intro-mark { from { transform: none; } to { transform: translateY(-2rem); } }
@@ -130,11 +128,12 @@
       (function () {
         var intro = document.querySelector('.app-intro');
         var play = false;
+        var bar = document.querySelector('meta[name="theme-color"]');
+        var appColor = '#f4efe6';
         try {
           if (localStorage.getItem('nutripet_dark_mode') === 'true') {
             document.querySelector('.pets-page').classList.add('dark');
-            intro.classList.add('dark');
-            document.querySelector('meta[name="theme-color"]').content = '#1c241f';
+            appColor = '#1c241f';
           }
           // Solo al abrir la app instalada, una vez por apertura; nunca delante de una ficha de emergencia
           play = (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true)
@@ -143,7 +142,10 @@
             && !sessionStorage.getItem('nutripet_intro');
           if (play) sessionStorage.setItem('nutripet_intro', '1');
         } catch (e) { play = false; }
-        if (!play) { intro.remove(); return; }
+        if (!play) { bar.content = appColor; intro.remove(); return; }
+        bar.content = '#1c241f';
+        // iPhone centra su imagen en toda la pantalla; la página empieza debajo de la barra de estado
+        if (navigator.standalone === true) intro.style.setProperty('--dy', (innerHeight - screen.height) / 2 + 'px');
         intro.classList.add('play');
         var start = Date.now();
         // Se va cuando ya se leyó y la app está lista detrás (8 s como mucho)
@@ -152,6 +154,7 @@
           if (time < 2400 || (time < 8000 && document.querySelector('#root .pets-page'))) return;
           clearInterval(timer);
           intro.classList.add('leave');
+          bar.content = appColor;
           setTimeout(function () { intro.remove(); }, 800);
         }, 100);
       })();
