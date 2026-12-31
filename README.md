@@ -11,7 +11,7 @@
     <img src="https://img.shields.io/badge/TypeScript-Strict-0c9964?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-0c9964?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/Firebase-Auth_%26_Firestore-143826?style=flat-square&logo=firebase&logoColor=white" alt="Firebase" />
-    <img src="https://img.shields.io/badge/PWA_%26_Capacitor-Android-1c1917?style=flat-square" alt="PWA y Android" />
+    <img src="https://img.shields.io/badge/PWA-Instalable-1c1917?style=flat-square" alt="PWA instalable" />
   </p>
 </div>
 
@@ -25,13 +25,17 @@
 
 ## Módulos Principales
 
-- **Inicio Inteligente & Modo Exploración (`/inicio`, `/en/home`):** Resumen diario personalizado (*Hoy con tu mascota*: ración, agua, próximo cuidado y accesos rápidos) más vista previa interactiva con mascota de ejemplo antes de registrarse y tour guiado bajo demanda (`SpotlightTour`).
-- **Calculadora Metabólica & Presupuesto de Alimentación:** Cálculo de **RER** y **MER** ajustado por especie, edad, esterilización y nivel de actividad física, con soporte para croquetas secas, dieta mixta (50/50) y **BARF 100% fresca**, rendimiento por saco/lote y selector multidivisa con detección regional (`COP`, `USD`, `MXN`, `EUR`, `ARS`, `CLP`, `PEN`, `PLN`, etc.).
-- **Credencial Clínica & Modo SOS con QR:** Carnet digital interactivo de doble cara (anverso clínico y reverso de emergencia) con acceso directo por teléfono al veterinario y tutor responsable, alertas de alergias, exportación a **PDF** y enlace público escaneable por código **QR**.
-- **Curva y Control de Peso:** Gráfica evolutiva sincronizada con el peso actual del perfil frente a la meta ideal recomendada según raza, simulador de ritmo semanal e historial de pesajes.
-- **Historial Clínico, Vacunas & Calendario de Recordatorios:** Registro organizado de consultas, vacunas, desparasitaciones, baños, cirugías, exámenes e imágenes diagnósticas con agenda de vencimientos y guía de protocolos preventivos.
-- **Organizador de Rutina & Hábitos:** Cronograma diario de tomas, hidratación y paseos sincronizado automáticamente con el gramaje calculado de la mascota y exportable para impresión.
-- **Semáforo Toxicológico, Razas, Recetas BARF & Marcas por País:** Guía de alimentos seguros, restringidos y tóxicos, enciclopedia de 27 razas, generador de recetas caseras/BARF con alertas por alergias del perfil y comparativa de marcas separada por mercado (LATAM/España en ES; EE. UU./Global en EN).
+El menú tiene cuatro lugares: **Hoy**, **Comida**, **Salud** y el de la mascota, que lleva su nombre.
+
+- **Hoy (`/inicio`, `/en/home`):** Ración del día, comida del momento y próximo cuidado. Sin cuenta se puede explorar con una mascota de ejemplo, y hay un tour guiado (`SpotlightTour`).
+- **Porciones:** Ración diaria según especie, edad, esterilización y actividad, con las pautas de **FEDIAF 2024**. Admite croquetas, dieta mixta y comida natural (BARF), y calcula rendimiento del saco y gasto en varias monedas.
+- **Semáforo:** 78 alimentos clasificados por riesgo para perros y gatos, cada uno con su figura 3D.
+- **Recetas y Marcas:** Recetas caseras y BARF que respetan las alergias registradas, y comparador de marcas por país (Latinoamérica y España en español; EE. UU. y mercado global en inglés).
+- **Vacunas, higiene y calendario:** Recordatorios de vacunas, desparasitación y baños, con envío a WhatsApp y Google Calendar.
+- **Expediente y peso:** Consultas, exámenes y cirugías por año, y gráfica de peso frente a la meta.
+- **Horarios:** Comidas y rutina del día con los gramos ya calculados.
+- **Ficha y QR:** Carnet de dos caras, exportación a **PDF** y ficha pública de emergencia por **QR**. El dueño decide si es pública y qué datos muestra.
+- **Urgencias y Razas:** Guías de primeros auxilios y enciclopedia de 27 razas.
 
 ---
 
@@ -39,11 +43,11 @@
 
 | Capa | Tecnologías |
 | :--- | :--- |
-| **Interfaz** | React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`), Lucide Icons, Motion |
+| **Interfaz** | React 19, TypeScript, React Router v7, Tailwind CSS v4 (`@tailwindcss/vite`), Lucide Icons |
 | **Empaquetado y PWA** | Vite 8, `vite-plugin-pwa` (Workbox), `esbuild` |
 | **Datos y Auth** | Firebase Authentication (Google), Cloud Firestore (`persistentLocalCache`), Firebase Admin SDK, IndexedDB |
-| **Gráficas y Documentos** | Recharts, `qrcode`, `jsPDF`, `html2canvas-pro` |
-| **Backend, Pagos y Móvil** | Express, Vercel Serverless Functions (`api/`), React Router DOM v7, Wompi (COP) / PayPal (USD), Capacitor (Android) |
+| **Documentos y QR** | `qrcode`, `jsPDF`, `html2canvas-pro` |
+| **Backend y Pagos** | Vercel Serverless Functions (`api/`), Express, Wompi (COP) / PayPal (USD) |
 
 ---
 
@@ -106,46 +110,60 @@ npm run dev
 | `npm run preview` | Previsualiza localmente el build de producción. |
 | `npm start` | Ejecuta el servidor compilado en producción (`dist/server.cjs`). |
 | `npm run lint` | Ejecuta la verificación de tipos con TypeScript (`tsc --noEmit`). |
+| `npx tsx herramientas/prueba-alimentos.mts` | Comprueba el catálogo de alimentos y las alergias. Debe terminar en `FALLOS 0`. |
+
+---
+
+## Cambios y Publicación
+
+Cada subida a `main` se publica automáticamente en Vercel. Por eso:
+
+1. Todo cambio se hace en una rama nueva: `git switch -c app/<tema>`.
+2. Antes de unirla se ejecutan `npm run lint`, `npm run build` y, si toca alimentos, la prueba de alimentos.
+3. Solo se une y se sube a `main` con la aprobación del dueño del proyecto.
+
+Las reglas de `firestore.rules` se publican aparte, en Firebase.
 
 ---
 
 ## Estructura General
 
 ```text
-api/                              # Endpoints serverless (trial, suscripción, Wompi, PayPal, borrado de cuenta)
-server/                           # Firebase Admin, pasarelas de pago y rate limiting en memoria
-firestore.rules                   # Reglas multi-inquilino de Firestore (aislamiento por uid)
-vercel.json                       # Rewrites SPA y cabeceras HTTP de seguridad (CSP, HSTS, etc.)
+api/                              # Funciones de Vercel (prueba gratis, suscripción, Wompi, PayPal, borrado de cuenta)
+server/                           # Firebase Admin, pasarelas de pago y límite de peticiones
+server.ts                         # Servidor local y alternativa a Vercel
+firestore.rules                   # Permisos de Firestore (cada usuario accede solo a sus datos)
+vercel.json                       # Rutas y cabeceras de seguridad
+herramientas/                     # Prueba de alimentos, figuras 3D e iconos (ver LEEME.md)
+public/                           # Figuras de alimentos, iconos y páginas legales
 src/
-├── App.tsx                       # Layout principal, vistas internas y pie de página
-├── index.css                     # Tokens de color, tipografía y modo oscuro
-├── main.tsx                      # Enrutamiento bilingüe (/inicio, /porciones, /en/..., /sign-in)
-├── config/                       # Inicialización de Firebase y caché persistente
-├── context/                      # AuthContext, PetContext y LanguageContext (ES/EN)
-├── data/                         # Catálogos de marcas por país, guías y mascota demo
-├── i18n/                         # Traducciones EN de alimentos, razas y guías clínicas
-├── services/                     # Consulta pública de fichas SOS (publicPets)
-├── utils/                        # Conversión métrico/imperial, exportación PDF y seguridad de ingredientes
-├── pages/
-│   ├── LoginPage.tsx             # Acceso con Google y modo exploración
-│   └── LegalPage.tsx             # Términos, privacidad y aviso legal
+├── main.tsx                      # Rutas públicas, legales y de la app
+├── App.tsx                       # Estructura general y cambio de sección
+├── index.css                     # Colores, letras, tamaños y modo oscuro
+├── config/                       # Inicio de Firebase y caché
+├── context/                      # Sesión, mascotas e idioma
+├── data.ts, data/                # Razas, raciones, alimentos, marcas y guías
+├── i18n/                         # Textos en inglés de razas y guías
+├── services/                     # Fichas públicas del QR
+├── utils/                        # Unidades, edad, comidas, alergias y PDF
+├── pages/                        # Entrada y páginas legales
 └── components/
-    ├── HomeDashboard.tsx         # Pantalla de inicio inteligente (Hoy con tu mascota / Demo)
-    ├── Sidebar.tsx               # Menú lateral agrupado y barra inferior móvil
-    ├── PetHeaderBar.tsx          # Selector de mascota y menú unificado de preferencias
-    ├── CalculatorView.tsx        # Vista de porciones y timeline de salud
-    ├── UnifiedFoodCalculator.tsx # Rendimiento por saco/lote, dietas y presupuesto
-    ├── PetTechSheet.tsx          # Credencial clínica, modo SOS QR e historial de peso
-    ├── PublicPetProfile.tsx      # Ficha pública de emergencia al escanear el QR
-    ├── RoutineSchedule.tsx       # Organizador de rutina y horarios
-    ├── MedicalHistory.tsx        # Expediente clínico por categorías
-    ├── RemindersModule.tsx       # Vacunas, calendario y protocolos preventivos
-    ├── FoodTrafficLight.tsx      # Semáforo toxicológico de alimentos
-    ├── BarfRecipeGenerator.tsx   # Generador de recetas caseras y BARF
-    ├── BreedEncyclopedia.tsx     # Enciclopedia de razas y susceptibilidades
-    ├── CountryFoodAdvisor.tsx    # Comparativa de marcas por país y dieta mixta
-    ├── TipsAndGuidesModule.tsx   # Guías clínicas y triaje rápido
-    └── SpotlightTour.tsx         # Tour interactivo bilingüe bajo demanda
+    ├── navigation.ts             # Los cuatro lugares del menú y sus secciones
+    ├── HomeDashboard.tsx         # Hoy
+    ├── CalculatorView.tsx        # Porciones
+    ├── FoodTrafficLight.tsx      # Semáforo
+    ├── BarfRecipeGenerator.tsx   # Recetas
+    ├── CountryFoodAdvisor.tsx    # Marcas
+    ├── RemindersModule.tsx       # Vacunas, higiene y calendario
+    ├── MedicalHistory.tsx        # Expediente y peso
+    ├── RoutineSchedule.tsx       # Horarios
+    ├── TipsAndGuidesModule.tsx   # Urgencias
+    ├── PetTechSheet.tsx          # Ficha y QR
+    ├── PublicPetProfile.tsx      # Ficha pública al escanear el QR
+    ├── BreedEncyclopedia.tsx     # Razas
+    ├── pet-sheet/                # Carnet, edición y meta de peso
+    ├── reminders/                # Piezas de vacunas e higiene
+    └── salud/                    # Botones, tarjetas y ventanas compartidas
 ```
 
 ---
@@ -159,4 +177,6 @@ NutriPet OTB ofrece herramientas de cálculo y organización orientadas al cuida
 ## Comunidad Oficial
 
 - Facebook: [@NutriPet.v2](https://www.facebook.com/NutriPet.v2)
-- TikTok: [@nutripetv2](https://www.tiktok.com/@nutripetv2)
+- Instagram: [@nutripet_otb](https://www.instagram.com/nutripet_otb/)
+- TikTok: [@nutripetotb](https://www.tiktok.com/@nutripetotb)
+- YouTube: [NutriPet OTB](https://www.youtube.com/channel/UC2X0nvFOdDYcE8t8-o-SNZQ)
